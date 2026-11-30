@@ -3,143 +3,165 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f0e8">
-  <meta name="description" content="Wes’s personal portfolio of IT projects and AI research, with methods, results, and open questions.">
+  <meta name="theme-color" content="#4c5561">
+  <meta name="description" content="Wes builds local-AI tools, runs small open experiments on how language models behave, and is writing I (plural), a plain-language theory of consciousness.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Wes · IT projects &amp; AI research">
-  <meta property="og:description" content="IT projects, AI research, and notes on what I’m learning.">
+  <meta property="og:title" content="Wes · Projects, research &amp; writing">
+  <meta property="og:description" content="Local-AI tools, open experiments on model behavior, and a plain-language theory of consciousness.">
   <meta property="og:url" content="https://wes81796.github.io/">
   <meta property="og:image" content="https://wes81796.github.io/og.png">
   <meta property="og:image:width" content="1730">
   <meta property="og:image:height" content="909">
-  <meta property="og:image:alt" content="Wes: Projects, experiments, and notes on practical AI.">
+  <meta property="og:image:alt" content="Wes: projects, research and writing.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Wes · IT projects &amp; AI research">
-  <meta name="twitter:description" content="IT projects, AI research, and notes on what I’m learning.">
+  <meta name="twitter:title" content="Wes · Projects, research &amp; writing">
+  <meta name="twitter:description" content="Local-AI tools, open experiments on model behavior, and a plain-language theory of consciousness.">
   <meta name="twitter:image" content="https://wes81796.github.io/og.png">
-  <title>Wes · IT projects &amp; AI research</title>
+  <title>Wes · Projects, research &amp; writing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="home.css">
 </head>
-<body class="home">
+<body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-header">
-    <a class="wordmark" href="#top" aria-label="Wes, back to top">
-      <span class="wordmark-dot" aria-hidden="true"></span>
-      Wes
-    </a>
-    <nav aria-label="Primary navigation">
-      <a href="#work">Work</a>
-      <a href="#about">About</a>
-      <a class="nav-github" href="https://github.com/wes81796" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-    </nav>
+  <header class="hero" id="top">
+    <div class="wrap">
+      <nav class="topnav" aria-label="Primary navigation">
+        <a class="wordmark" href="#top">Wes</a>
+        <div>
+          <a href="#writing">Writing</a>
+          <a href="#work">Work</a>
+          <a href="#research">Research</a>
+          <a href="https://github.com/wes81796" target="_blank" rel="noreferrer">GitHub&nbsp;↗</a>
+        </div>
+      </nav>
+
+      <div class="entry" role="group" aria-labelledby="headword">
+        <p class="entry-head">
+          <span class="headword" id="headword">Wes</span>
+          <span class="pron">/wɛs/</span>
+          <span class="pos">noun</span>
+        </p>
+        <ol class="senses">
+          <li>A writer working on <cite>I (plural)</cite>, a plain-language theory of consciousness. <a href="#writing">→ Writing</a></li>
+          <li>A builder of small, local-first software, mostly tools for thinking alongside AI. <a href="#work">→ Work</a></li>
+          <li>An independent researcher running open experiments on how language models behave, with the failed predictions kept on the record. <a href="#research">→ Research</a></li>
+        </ol>
+        <p class="usage"><span class="label">Usage</span> Mostly self-taught. Works in public and prefers being proven wrong to staying vague.</p>
+      </div>
+    </div>
   </header>
 
   <main id="main">
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span aria-hidden="true">01</span> Hello, I’m Wes</p>
-        <h1 id="hero-title">IT projects &amp;<br>AI research.</h1>
-        <p class="hero-intro">I’m Wes. I’m exploring practical IT and unanswered questions about how language models behave. This is where I share my projects, experiments, and what I’m learning.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#work">See my work <span aria-hidden="true">↓</span></a>
-          <a class="text-link" href="https://github.com/wes81796" target="_blank" rel="noreferrer">Find me on GitHub <span aria-hidden="true">↗</span></a>
-        </div>
+    <!-- 1. WRITING -->
+    <section class="section" id="writing" aria-labelledby="writing-title">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="num">1</span>
+          <h2 id="writing-title">Writing</h2>
+          <p>Longer thinking, mostly about minds.</p>
+        </header>
+
+        <article class="item item-book">
+          <div class="cover" aria-label="Book cover concept for I (plural)">
+            <p class="cover-word">I</p>
+            <p class="cover-pos"><span>/aɪ/</span> pronoun <em>(plural)</em></p>
+            <p class="cover-def">A real-time render generated by a crowd of semi-autonomous subsystems, each with its own perspective; the experience of their gradient votes reflected back to the whole in a single frame.</p>
+          </div>
+          <div class="item-copy">
+            <p class="meta">Book in progress · Self-publishing</p>
+            <h3><cite>I (plural)</cite></h3>
+            <p class="kicker">An independent, plain-language theory of consciousness</p>
+            <p>A short book about why everyday phrases like “part of me wants to” might be more literal than we think, and about the self as a process instead of a thing.</p>
+            <p class="actions"><a class="btn" href="/writing/i-plural/">Read “Who was driving?” →</a></p>
+            <p class="note">Essay · 2026 · Book in progress</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <!-- 2. WORK -->
+    <section class="section" id="work" aria-labelledby="work-title">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="num">2</span>
+          <h2 id="work-title">Work</h2>
+          <p>Software I’m building.</p>
+        </header>
+
+        <article class="item item-feature">
+          <div class="item-copy">
+            <p class="meta">Working prototype · 2026</p>
+            <h3>Idlenook</h3>
+            <p class="kicker">Think with local models. Give AI agents a shared project memory.</p>
+            <p>A cozy desktop canvas where model-assisted thinking and project progress stay in view. Explore an idea with Ollama, review the suggestions, and let authorized local agents keep a separate map of decisions, milestones, and next steps.</p>
+            <ul class="tags"><li>Local models</li><li>Agent project memory</li><li>Local-first design</li></ul>
+            <p class="actions"><a class="btn" href="/idlenook/">Explore Idlenook →</a></p>
+            <p class="note">In development · Preparing for friend testing · No public download yet</p>
+          </div>
+          <a class="shot" href="/idlenook/" aria-label="Explore Idlenook">
+            <img src="/idlenook/canvas.webp" width="1584" height="975" loading="lazy" alt="Idlenook’s warm-toned canvas with connected idea cards for a fictional bookshop project.">
+          </a>
+        </article>
       </div>
     </section>
 
-    <section class="work-section" id="work" aria-labelledby="work-title">
-      <div class="section-heading">
-        <p class="eyebrow"><span aria-hidden="true">02</span> Selected work</p>
-        <h2 id="work-title">Projects &amp; experiments</h2>
-        <p>A desktop app in development, a completed study, and research I plan to return to next.</p>
-      </div>
+    <!-- 3. RESEARCH -->
+    <section class="section" id="research" aria-labelledby="research-title">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="num">3</span>
+          <h2 id="research-title">Research</h2>
+          <p>Small, pre-registered experiments with open data.</p>
+        </header>
 
-      <article class="project-card idlenook-project">
-        <div class="project-copy">
-          <div class="project-meta"><span>Working prototype</span><span>2026</span></div>
-          <h3>Idlenook</h3>
-          <p class="project-kicker">Think with local models. Give AI agents a shared project memory.</p>
-          <p class="project-description">I’m building a cozy desktop canvas where model-assisted thinking and project progress stay in view. Explore an idea with Ollama, review the suggestions, and let authorized local agents maintain a separate map of decisions, milestones, and next steps.</p>
-          <ul class="project-tags" aria-label="Project topics"><li>Local models</li><li>Agent project memory</li><li>Local-first design</li></ul>
-          <div class="project-actions"><a class="button button-primary" href="/idlenook/">Explore Idlenook <span aria-hidden="true">→</span></a></div>
-          <p class="prototype-note">In development · Preparing for friend testing · No public download yet</p>
-        </div>
-        <a class="idlenook-preview" href="/idlenook/" aria-label="Explore Idlenook, with screenshots of the working prototype">
-          <img src="/idlenook/canvas.webp" width="1584" height="975" loading="lazy" alt="Idlenook’s warm-toned canvas with connected idea cards for a fictional bookshop project.">
-          <span>A little space for the bigger picture. <span aria-hidden="true">↗</span></span>
-        </a>
-      </article>
-
-      <article class="project-card">
-        <div class="project-copy">
-          <div class="project-meta">
-            <span>Completed study</span>
-            <span>2026</span>
+        <article class="item">
+          <div class="item-copy">
+            <p class="meta">Completed study · 2026</p>
+            <h3>The Dramatized Negative</h3>
+            <p class="kicker">A valence and vividness experiment with local language models</p>
+            <p>I tested how instruct-tuned models describe positive and negative experiences. The clearest result was a repeatable tendency to dramatize negative human conflict. The explanations I proposed for the other patterns did not survive their pre-registered tests.</p>
+            <ul class="tags"><li>Practical AI</li><li>Experiment design</li><li>Open data</li></ul>
+            <p class="actions">
+              <a class="btn" href="/dramatized-negative/">Read the project →</a>
+              <a href="https://github.com/wes81796/wes81796.github.io/tree/main/runs">Raw data ↗</a>
+              <a href="https://github.com/wes81796/wes81796.github.io/blob/main/runner.py">Code ↗</a>
+            </p>
           </div>
-          <h3>The Dramatized Negative</h3>
-          <p class="project-kicker">A valence and vividness experiment with local language models</p>
-          <p class="project-description">I tested how instruct-tuned models describe positive and negative experiences. The clearest result was a repeatable tendency to dramatize negative human conflict; the explanations I proposed for other patterns did not survive their pre-registered tests.</p>
-          <ul class="project-tags" aria-label="Project topics">
-            <li>Practical AI</li>
-            <li>Experiment design</li>
-            <li>Open data</li>
-          </ul>
-          <div class="project-actions">
-            <a class="button button-primary" href="/dramatized-negative/">Read the project <span aria-hidden="true">→</span></a>
-            <a class="text-link" href="https://github.com/wes81796/wes81796.github.io/tree/main/runs">Raw data <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="https://github.com/wes81796/wes81796.github.io/blob/main/runner.py">Experiment code <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
 
-        <div class="project-visual" aria-label="Human-conflict scene-score gaps across six model families, ranging from 0.51 to 1.07">
-          <div class="visual-header">
-            <span>What held up</span>
-            <span>6 of 6 families</span>
-          </div>
-          <div class="chart-title">Negative human conflict was more scene-like</div>
-          <div class="mini-chart">
-            <div class="chart-row"><span>Llama</span><div><i style="--value:100%"></i></div><b>1.07</b></div>
-            <div class="chart-row"><span>Qwen</span><div><i style="--value:78%"></i></div><b>0.83</b></div>
-            <div class="chart-row"><span>Granite</span><div><i style="--value:61%"></i></div><b>0.65</b></div>
-            <div class="chart-row"><span>GLM</span><div><i style="--value:56%"></i></div><b>0.60</b></div>
-            <div class="chart-row"><span>Mistral</span><div><i style="--value:52%"></i></div><b>0.56</b></div>
-            <div class="chart-row"><span>Gemma</span><div><i style="--value:48%"></i></div><b>0.51</b></div>
-          </div>
-          <p class="chart-note">Blind-judge scene-score gap (Cohen’s d, negative minus positive). Details and caveats are in the write-up.</p>
-        </div>
-      </article>
+          <figure class="chart" aria-label="Human-conflict scene-score gaps across six model families, ranging from 0.51 to 1.07">
+            <figcaption><span>What held up</span><span>6 of 6 families</span></figcaption>
+            <p class="chart-title">Negative human conflict was more scene-like</p>
+            <div class="bars">
+              <div class="bar"><span>Llama</span><i style="--v:100%"></i><b>1.07</b></div>
+              <div class="bar"><span>Qwen</span><i style="--v:78%"></i><b>0.83</b></div>
+              <div class="bar"><span>Granite</span><i style="--v:61%"></i><b>0.65</b></div>
+              <div class="bar"><span>GLM</span><i style="--v:56%"></i><b>0.60</b></div>
+              <div class="bar"><span>Mistral</span><i style="--v:52%"></i><b>0.56</b></div>
+              <div class="bar"><span>Gemma</span><i style="--v:48%"></i><b>0.51</b></div>
+            </div>
+            <p class="chart-note">Blind-judge scene-score gap (Cohen’s d, negative minus positive). Details and caveats are in the write-up.</p>
+          </figure>
+        </article>
 
-      <article class="upcoming-project" aria-labelledby="quantization-title">
-        <p class="eyebrow">Planned research</p>
-        <div>
-          <h3 id="quantization-title">Returning to quantization</h3>
-          <p>I plan to restart my quantization research. There are no new results to share yet.</p>
-          <a class="text-link" href="https://github.com/wes81796/quantization-path-dependence">View the existing repository <span aria-hidden="true">↗</span></a>
-        </div>
-      </article>
-    </section>
-
-    <section class="about-section" id="about" aria-labelledby="about-title">
-      <div>
-        <p class="eyebrow"><span aria-hidden="true">03</span> A little more</p>
-        <h2 id="about-title">About this work</h2>
-      </div>
-      <div class="about-copy">
-        <p>I’m interested in practical IT and in understanding how AI behaves. This site is a place to keep the work, the questions behind it, and the evidence I can share.</p>
-        <p>In the valence and vividness study, the strongest finding outlasted the explanations I proposed for it. The write-up keeps those failed predictions alongside the results.</p>
+        <article class="item item-plain">
+          <p class="meta">Planned research</p>
+          <div>
+            <h3>Returning to quantization</h3>
+            <p>I plan to restart my quantization path-dependence research. There are no new results to share yet.</p>
+            <p class="actions"><a href="https://github.com/wes81796/quantization-path-dependence">View the existing repository ↗</a></p>
+          </div>
+        </article>
       </div>
     </section>
+
   </main>
 
-  <footer class="site-footer">
-    <p>Wes · IT projects &amp; AI research</p>
-    <div>
-      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
-      <a href="https://github.com/wes81796" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+  <footer class="footer">
+    <div class="wrap">
+      <p class="see-also"><span class="label">See also</span> <a href="#writing">Writing</a>, <a href="#work">Work</a>, <a href="#research">Research</a>, <a href="https://github.com/wes81796" target="_blank" rel="noreferrer">GitHub ↗</a></p>
+      <p><a href="#top">Back to top ↑</a></p>
     </div>
   </footer>
 </body>
