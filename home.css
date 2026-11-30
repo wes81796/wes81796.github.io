@@ -58,6 +58,20 @@ a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
 .label { font-style: normal; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; margin-right: .6rem; }
 .hero .label { color: var(--on-slate); }
 
+/* Index hero */
+.hero-index { padding-bottom: clamp(3rem, 7vw, 5rem); }
+.index-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; padding-top: clamp(2.5rem, 7vw, 5rem); }
+.index-name h1 { margin: 0; font-size: clamp(3rem, 7vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.index-name p { margin: 1rem 0 0; color: var(--on-slate-muted); font-style: italic; }
+.index-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255,255,255,.2); }
+.index-list li { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: baseline; gap: .75rem; padding: .95rem 0; border-bottom: 1px solid rgba(255,255,255,.2); }
+.index-n, .index-k { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; color: var(--on-slate-muted); }
+.index-k { text-transform: uppercase; text-align: right; }
+.index-list a { font-size: 1.2rem; text-decoration: none; }
+.index-list a:hover { text-decoration: underline; }
+@media (max-width: 760px) { .index-grid { grid-template-columns: 1fr; } }
+@media (max-width: 400px) { .index-list li { grid-template-columns: 2rem 1fr; row-gap: .15rem; padding: .8rem 0; } .index-k { grid-column: 2; text-align: left; font-size: .65rem; } .index-list a { font-size: 1.12rem; } }
+
 /* ---------- Sections ---------- */
 .section { padding: clamp(3.5rem, 7vw, 5.5rem) 0; border-bottom: 1px solid var(--line); }
 .section-head { display: grid; grid-template-columns: 3rem 1fr; align-items: baseline; column-gap: .5rem; margin-bottom: 2.25rem; }
