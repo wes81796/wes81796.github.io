@@ -120,7 +120,7 @@ a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
 .article-head .meta { color: var(--on-slate-muted); }
 .article-head h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 3.8rem); font-weight: 600; line-height: 1.08; letter-spacing: -.02em; }
 .article-head .dek { margin: 1.2rem 0 0; font-size: 1.2rem; font-style: italic; color: var(--on-slate-muted); }
-.prose { max-width: 680px; margin-inline: auto; padding: clamp(2.5rem, 6vw, 4rem) 0; font-size: 1.15rem; line-height: 1.75; }
+.prose { width: min(680px, calc(100% - 48px)); margin-inline: auto; padding: clamp(2.5rem, 6vw, 4rem) 0; font-size: 1.15rem; line-height: 1.75; }
 .prose h2 { margin: 2.75rem 0 1rem; font-size: 1.6rem; font-weight: 600; letter-spacing: -.01em; }
 .prose h2 .num { font-family: var(--mono); font-size: .85rem; color: var(--mark); margin-right: .7rem; font-weight: 400; }
 .prose p { margin: 0 0 1.35rem; }
@@ -129,7 +129,7 @@ a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
 .field-test .label { display: block; margin-bottom: .6rem; color: var(--mark); }
 .field-test p:last-child { margin-bottom: 0; }
 .placeholder { color: var(--muted); font-style: italic; background: repeating-linear-gradient(90deg, transparent 0 8px, rgba(138,70,54,.05) 8px 16px); padding: .1rem .3rem; }
-.article-end { max-width: 680px; margin: 0 auto; padding: 2rem 0 0; border-top: 1px solid var(--line); color: var(--muted); font-style: italic; }
+.article-end { width: min(680px, calc(100% - 48px)); margin: 0 auto; padding: 2rem 0 0; border-top: 1px solid var(--line); color: var(--muted); font-style: italic; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
@@ -177,6 +177,10 @@ a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
 .further ul { margin: 0; padding: 0; list-style: none; font-size: 1rem; }
 .further li { padding: .45rem 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 600px) {
+  .prose, .article-end { width: calc(100% - 40px); }
+  .prose { font-size: 1.06rem; line-height: 1.7; }
+  .prose .lede { font-size: 1.15rem; }
+  .field-test { padding: 1.2rem 1.15rem; }
   .dict-entry { padding: 1.4rem 1.3rem; }
   .prose .pull-q { font-size: 1.6rem; }
 }
