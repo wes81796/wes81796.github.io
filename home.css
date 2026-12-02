@@ -260,3 +260,18 @@ a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
 .prose .contact-line a { font-style: normal; white-space: nowrap; }
 .footer-contact a { white-space: nowrap; }
 @media (max-width: 600px) { .prose .contact-line a { white-space: normal; word-break: break-all; } }
+
+/* Spacing fixes */
+.section { padding: clamp(3rem, 6vw, 4.5rem) 0; }
+.section-head { margin-bottom: 1.75rem; }
+.item { border-top: 0; padding-top: 0; }
+.item + .item { margin-top: 2.5rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+.prose h2 { margin-top: 2.5rem; }
+.prose h2::before { margin-bottom: 1.75rem; font-size: 1rem; }
+.field-test { margin: 2.25rem 0 0; }
+.footer { padding: 1.5rem 0 2rem; font-size: .95rem; }
+.footer .wrap { align-items: baseline; gap: .5rem 1.5rem; }
+.article-end { padding-top: 1.5rem; }
+.field-test + h2::before { content: none; }
+.field-test + h2 { margin-top: 2.25rem; }
+@media (max-width: 600px) { .prose, .article-end { width: calc(100% - 32px); } }
