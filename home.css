@@ -199,3 +199,60 @@ a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
   .dict-entry { padding: 1.4rem 1.3rem; }
   .prose .pull-q { font-size: 1.6rem; }
 }
+
+/* =========================================================
+   Hand-set pass: fewer interface tells, more printed page.
+   Overrides earlier rules; keep this block last.
+   ========================================================= */
+.topnav { font-family: var(--serif); font-size: 1rem; letter-spacing: 0; }
+.topnav .wordmark { font-weight: 600; }
+.topnav a { color: var(--on-slate-muted); }
+
+.meta, .note, .label, .index-n, .index-k, .chart figcaption, .bar, .chart-note {
+  font-family: var(--serif); letter-spacing: 0; text-transform: none;
+}
+.meta { font-size: .95rem !important; font-style: italic; }
+.note { font-size: .9rem; font-style: italic; }
+.label { font-size: 1em; font-style: italic; }
+
+/* Index */
+.index-n { font-size: .95rem; font-variant-numeric: oldstyle-nums; }
+.index-k { font-size: .9rem; font-style: italic; }
+.index-list li { gap: 1rem; }
+
+/* Sections: no numbered labels, rule above instead of boxed cards */
+.section-head { display: block; }
+.section-head .num { display: none; }
+.section-head p { margin-top: .3rem; }
+.item { background: none; border: 0; border-top: 1px solid var(--line); padding: 2rem 0 0; }
+.item + .item { margin-top: 3rem; }
+.item-plain { padding-top: 2rem; }
+.tagline { font-style: italic; font-size: .95rem; margin-top: .5rem !important; }
+.go { font-size: 1.05rem; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.go:hover { color: var(--mark); }
+.actions { font-size: 1rem; }
+.chart figcaption { font-style: italic; font-size: .85rem; }
+.bar { font-size: .85rem; }
+.chart-note { font-size: .82rem; font-style: italic; }
+.footer .label, .see-also em { color: inherit; }
+
+/* Article header */
+.kicker-line { margin: 0 0 1rem; font-style: italic; color: var(--on-slate-muted); font-size: 1.05rem; }
+.byline { margin: 1.2rem 0 0; color: var(--on-slate-muted); font-size: 1rem; }
+
+/* Article body */
+.prose h2 { margin-top: 3.5rem; }
+.prose h2::before { content: "⁂"; display: block; text-align: center; font-weight: 400; color: var(--muted); font-size: 1.2rem; margin-bottom: 2.75rem; letter-spacing: .2em; }
+.further h2::before { content: none; }
+.prose blockquote { border-left: 0; padding: 0 1.5rem; margin: 2.5rem 0; font-size: 1.4rem; color: var(--ink); }
+.de-label { font-style: italic; color: var(--on-slate); margin-right: .35rem; }
+.de-note { font-size: 1rem; }
+
+.field-test { background: none; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 1.75rem 0; }
+.ft-title { margin: 0 0 1rem; font-size: 1.3rem; font-weight: 600; }
+.ft-title em { font-weight: 400; }
+.blindspot { border: 0; background: var(--card); }
+
+.further h2 { font-family: var(--serif); font-size: 1.4rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.further li { border-bottom: 0; padding: .25rem 0; }
+.diagram svg text { font-family: var(--serif); font-style: italic; letter-spacing: 0; }
