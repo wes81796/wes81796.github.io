@@ -10,7 +10,7 @@
   --muted: #5b626c;
   --line: rgba(30, 35, 42, 0.14);
   --mark: #8a4636;           /* dictionary-red, used sparingly */
-  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --serif: "Libre Caslon Text", Georgia, "Times New Roman", serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 
@@ -275,3 +275,9 @@ a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
 .field-test + h2::before { content: none; }
 .field-test + h2 { margin-top: 2.25rem; }
 @media (max-width: 600px) { .prose, .article-end { width: calc(100% - 32px); } }
+
+/* Libre Caslon runs large and dark: ease sizes and weights */
+body { font-size: 17px; }
+.prose { font-size: 1.08rem; line-height: 1.72; }
+h1, h2, h3, .headword, .cover-word, .de-word { font-weight: 700; }
+.section-head h2, .item h3, .prose h2 { font-weight: 600; letter-spacing: -.01em; }
