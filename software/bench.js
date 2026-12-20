@@ -65,6 +65,16 @@ function viewport(canvas,size){
  gear(-143,21,navy,-34/21,Math.PI/21)
  gear(148.2,23,navy,-34/23,0)
  let hover=0,pinned=false,open=0,angle=0,last=0,visible=false,frame
+ let tap=0
+ canvas.addEventListener('lemni-touch',({detail})=>{
+  tap=detail?.amount||0
+  if(!detail)return
+  const r=canvas.getBoundingClientRect()
+  const left=detail.from.x<r.left+r.width/2
+  const g=wheels[left?1:2].g
+  const v=new T.Vector3(left?-55:60,0,8).applyMatrix4(base.matrixWorld.clone().setPosition(g.getWorldPosition(new T.Vector3()))).project(camera)
+  detail.contact={x:r.left+(1+v.x)*r.width/2,y:r.top+(1-v.y)*r.height/2}
+ })
  function animate(now){
   frame=0
   if(!visible||document.hidden)return
@@ -72,7 +82,7 @@ function viewport(canvas,size){
   const goal=pinned?1:hover
   open=reduced.matches?goal:open+(goal-open)*(1-Math.exp(-6*dt))
   if(!reduced.matches)angle+=dt*.115
-  for(const {g,speed,offset} of wheels)g.rotation.z=angle*speed+offset
+  for(const {g,speed,offset} of wheels)g.rotation.z=(angle+.12*tap)*speed+offset
   for(const {m,z,travel} of parts)m.position.z=z+travel*open
   render()
   if(!reduced.matches)wake()

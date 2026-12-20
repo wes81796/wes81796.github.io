@@ -102,3 +102,27 @@ chart.onkeydown=e=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();render()}});
 reset()
+
+// Borrow an endpoint for one beat. Never change the reader's interval settings.
+let borrowed
+function returnPoint(){
+ if(!borrowed)return
+ const {el,i,j,x}=borrowed
+ el.setAttribute('cx',x)
+ lines[i].setAttribute(j?'x2':'x1',x)
+ borrowed=null
+}
+chart.addEventListener('lemni-touch',({detail})=>{
+ returnPoint()
+ if(!detail||play||drag||near||chart.matches(':focus-within,:hover'))return
+ const p=points[detail.variant===1?4:1]
+ const x=clamp(p.x+(p.j?1:-1)*detail.amount*24,p.min,p.max)
+ const screen=new DOMPoint(x,p.y).matrixTransform(chart.getScreenCTM())
+ detail.contact={x:screen.x,y:screen.y}
+ if(detail.amount){
+  borrowed=p
+  p.el.setAttribute('cx',x)
+  lines[p.i].setAttribute(p.j?'x2':'x1',x)
+ }
+})
+chart.addEventListener('pointerdown',returnPoint,true)

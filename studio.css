@@ -84,3 +84,4 @@ nav .brand{font-size:21px;gap:9px}
  .preview{padding:4px 0 28px 32px;border:0}
  .preview p{margin-bottom:12px;max-width:48ch}
 }
+.entrylink small [data-loose]{font:inherit;opacity:1}

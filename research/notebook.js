@@ -3,6 +3,23 @@ const ink='#24384a',rust='#a04124',paper='#f6f4ec'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let target,phase=0,turn=0,frame,lastTime,elapsed=0,visible=false
 const nodes=Array.from({length:44*14},(_,i)=>({u:i%44*Math.PI/22,v:Math.floor(i/44)*Math.PI/7,x:0,y:0}))
+let poke=null
+canvas.addEventListener('lemni-touch',({detail})=>{
+ if(!detail){poke=null;return}
+ const box=canvas.getBoundingClientRect()
+ const x=560*(detail.from.x-box.left)/box.width-280
+ const y=300*(detail.from.y-box.top)/box.height-150
+ if(!poke||poke.again!==detail.again){
+  const distance=n=>Math.hypot(n.x-x,n.y-y)
+  const node=nodes.reduce((a,b)=>distance(a)<distance(b)?a:b)
+  poke={node,again:detail.again}
+ }
+ const n=poke.node
+ poke.amount=detail.amount
+ const length=Math.max(1,Math.hypot(n.x-x,n.y-y))
+ poke.x=(n.x-x)/length;poke.y=(n.y-y)/length
+ detail.contact={x:box.left+(280+n.x)*box.width/560,y:box.top+(150+n.y)*box.height/300}
+})
 function draw(){
  ctx.setTransform(2,0,0,2,560,300)
  ctx.clearRect(-280,-150,560,300)
@@ -32,6 +49,15 @@ function draw(){
   n.x=a+(a-(target?.x||0))*pull*3
   n.y=b+(b-(target?.y||0))*pull*3
   n.hot=d<52
+ }
+ if(poke?.amount){
+  const {x,y}=poke.node
+  for(const n of nodes){
+   const d=Math.hypot(n.x-x,n.y-y)
+   const f=poke.amount*Math.exp(-d*d/2100)
+   n.x+=poke.x*f*22;n.y+=poke.y*f*22
+   n.hot ||= Math.abs(f)>.3
+  }
  }
  nodes.forEach((n,i)=>{
   const next=nodes[i%44===43?i-43:i+1],across=nodes[(i+44)%nodes.length]
