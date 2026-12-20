@@ -23,7 +23,7 @@ function inkMap(w,h,seed){
    if(style.textDecorationLine.includes('underline'))pen.fillRect(rect.left+scrollX,rect.top+scrollY+rect.height/2+baseline+5,rect.width,1.5)
   }
  }
- for(const el of document.querySelectorAll('.brand svg,.entrylink strong,#motion')){
+ for(const el of document.querySelectorAll('.brand img,.entrylink strong,#motion')){
   const b=el.getBoundingClientRect();
   if(!b.width)continue;
   if(el.matches('strong')){
@@ -47,13 +47,5 @@ function inkMap(w,h,seed){
   const i=(y|0)*W+(x|0),a=x%1,b=y%1;
   return ((field[i]*(1-a)+field[i+1]*a)*(1-b)+(field[i+W]*(1-a)+field[i+W+1]*a)*b)/scale
  }
- // A soft paper edge around each glyph keeps fine strokes legible.
- const halo=document.createElement('canvas');halo.width=W;halo.height=H;
- const hc=halo.getContext('2d'),image=hc.createImageData(W,H);
- for(let i=0;i<field.length;i++){
-  const r=field[i]/scale;
-  image.data[4*i+3]=255*Math.min(1,Math.max(0,1-(r-1.4)/4.5))
- }
- hc.putImageData(image,0,0);
- return {distance,mask,halo}
+ return {distance,mask}
 }

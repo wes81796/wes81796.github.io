@@ -55,7 +55,6 @@ function instincts(){
     }
    }
    clearTimeout(delay);curiousAt=0;visit(null,retreat,false);
-   if(streak>=2&&trust<.55){until=clock+1.42;cooldown=clock+2.7}
   }
  }
  function reset(){
@@ -69,19 +68,13 @@ function instincts(){
   speed*=Math.exp(-dt*5);
   if(still>30&&!refuge){
    refuge=true;
-   let best=-Infinity,spot=pos;
-   for(let i=0;i<65;i++){
-    const p={x:pageW*(.09+.82*Math.random()),y:scrollY+Math.min(innerHeight,pageH-scrollY)*(.12+.76*Math.random())};
-    const value=free(p)-.09*dist(p,pos);
-    if(value>best){best=value;spot=p}
-   }
-   visit(null,spot,true)
+   homeward()
   }
   if(still<1)refuge=false;
   drowsy+=((still>32&&!path.length?1:0)-drowsy)*(1-Math.exp(-dt*(still>32?.95:4)));
   settling+=((still>12&&still<30&&!path.length?1:0)-settling)*(1-Math.exp(-dt*.95));
   shapeTime+=dt*(1-.88*drowsy+.27*attentive);
-  if(pointer&&still<2.1&&!alarmed&&clock-lastScare>1.5&&!watching){
+  if(!returning&&pointer&&still<2.1&&!alarmed&&clock-lastScare>1.5&&!watching){
    const gap=dist(center(),pointer);
    const close=1-ease((gap-135)/195);
    const gentle=1-ease((speed-240)/460);
@@ -101,7 +94,7 @@ function instincts(){
    const desired=Math.atan2(pos.y-pointer.y,pos.x-pointer.x);
    bearing+=Math.atan2(sin(desired-bearing),cos(desired-bearing))*(1-Math.exp(-dt*5))
   }
-  const engaged=pointer&&!hovered&&!watching&&!alarmed&&still<2.5&&dist(pos,pointer)<300;
+  const engaged=!returning&&pointer&&!hovered&&!watching&&!alarmed&&still<2.5&&dist(pos,pointer)<300;
   approach+=((engaged?.45+.55*trust:0)-approach)*(1-Math.exp(-dt*4));
  }
  function noseOffset(nose){
@@ -109,12 +102,12 @@ function instincts(){
   const angle=bearing;
   const play=ease((playUntil-clock)*2)*ease((clock-playUntil+2.6)*2);
   const orbit=angle+play*2.7*sin((clock-playUntil+2.6)*2.5);
-  const radius=132-94*trust+play*26;
+  const radius=size*(132-94*trust+play*26);
   const dx=pointer.x+radius*cos(orbit)-nose.x,dy=pointer.y+radius*sin(orbit)-nose.y;
-  const amount=approach*Math.min(1,150/Math.max(1,hypot(dx,dy)));
+  const amount=approach*Math.min(1,150*size/Math.max(1,hypot(dx,dy)));
   nose.x+=dx*amount;nose.y+=dy*amount
  }
- return {gesture,step,reset,noseOffset,pat(){if(clock-lastTouch>.85){lastTouch=clock;learn(.055)}},
+ return {gesture,step,reset,noseOffset,doze(){drowsy=1;refuge=true},pat(){if(clock-lastTouch>.85){lastTouch=clock;learn(.055)}},
   get trust(){return trust},get sleep(){return drowsy},get time(){return shapeTime},
   get still(){return refuge},get playing(){return clock<playUntil&&approach>.1},
   get shy(){return clock<startledUntil},get curious(){return approach},
