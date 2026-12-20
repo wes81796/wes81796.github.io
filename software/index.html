@@ -1,4 +1,99 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wes Smith · Software</title><link rel="stylesheet" href="../site.css?v=lemni1">
-<body class="software"><nav><a class="brand" href="../index.html" aria-label="Wes Smith home"><img src="../lemni.svg" width="38" height="38" alt="">Wes Smith</a><a href="../writing/index.html" >Writing</a><a href="../research/index.html" >Research</a><a href="../software/index.html" aria-current="page">Software</a><a href="https://github.com/wes81796">GitHub ↗</a></nav><main><section><h1>Software</h1><p>Things I’ve built for work and play.</p></section>
-<article><div><img src="../pilot.svg" alt=""><h2>Service Pilot</h2></div><div><small>Business software / Deployed</small><p>I built Service Pilot for use on the job. An independent business put it to work in its day-to-day operations.</p><a href="mailto:wesleysmithwriting@gmail.com?subject=Service%20Pilot">Ask me about Service Pilot ↗</a></div></article>
-<article id="relief"><div><img src="../relief.png" alt=""><h2>Relief Minimap</h2></div><div><small>Minecraft mod / Fabric</small><p>A map you can turn on its side. Switch between 2D and 3D, slice through terrain, and group waypoints by region. Your maps stay on your device.</p><a href="mailto:wesleysmithwriting@gmail.com?subject=Relief%20Minimap">Ask me about Relief ↗</a></div></article></main><footer><a href="mailto:wesleysmithwriting@gmail.com">Email me ↗</a><a href="https://github.com/wes81796">GitHub ↗</a></footer></body></html>
+<link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="world.css"><body class="bench"><nav><a class="brand" href="../index.html" aria-label="Wes Smith home"><img src="../lemni.svg" width="38" height="38" alt="">Wes Smith</a><a href="../writing/index.html" >Writing</a><a href="../research/index.html" >Research</a><a href="../software/index.html" aria-current="page">Software</a><a href="https://github.com/wes81796">GitHub ↗</a></nav><main>
+<header>
+<div><h1>Software</h1><p>Things I’ve built for <i>work</i> and <i>play.</i></p></div>
+<div class="assembly">
+<svg viewBox="0 0 560 310" aria-hidden="true"><path d="M18 155H542M280 6V304" stroke-dasharray="6 4 1 4"/><circle cx="280" cy="155" r="137" stroke-dasharray="3 4"/><path d="M40 63V45H58 M502 265H520V247 M40 245V265H58 M502 45H520V63"/></svg>
+<canvas id="machine" tabindex="0" role="button" aria-label="Separate the gear assembly" aria-pressed="false"></canvas>
+</div></header>
+<article id="bearings">
+<div id="relief">
+<small>01 &nbsp; / &nbsp; Minecraft mod · Fabric</small>
+<h2>Bearings</h2>
+<p class="lead">A map you can turn on its side.</p>
+<p>Switch between 2D and 3D, slice through terrain, and group waypoints by region. Your maps stay on your device.</p>
+<a href="mailto:wesleysmithwriting@gmail.com?subject=Bearings">Ask me about Bearings ↗</a>
+</div>
+<figure aria-label="Bearings world map">
+<div class="row"><div class="modes"><button aria-pressed="true">2D</button><button aria-pressed="false">3D</button></div><span id="coords">X — &nbsp; Y — &nbsp; Z —</span><button id="reset">Reset ↺</button></div>
+<div class="map"><canvas id="terrain" tabindex="0" aria-label="Terrain demo. Drag to rotate in 3D or pan in 2D. Plus and minus zoom. Arrow keys move the crosshair. Enter places a waypoint."></canvas><div class="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="hand" aria-label="Pan map" aria-pressed="false">✥</button></div><span class="north">N</span></div>
+<div class="row"><label for="height">Y <span id="level">160</span></label><input aria-label="Elevation cutoff" type="range" min="55" max="160" value="160" id="height"><button id="clear" disabled>0 waypoints</button></div>
+<figcaption><select id="area" aria-label="Map layer"><option>Surface</option><option>Underground</option></select><span>Realm snapshot</span><button id="expand" aria-expanded="false">World map ⤢</button></figcaption>
+<div class="world bar">
+<strong><b class="glyph"></b>Bearings</strong>
+<button data-panel="places" title="Waypoints" aria-label="Waypoints"><b class="glyph flag"></b><span>Waypoints</span></button>
+<button data-panel="layers" title="Overlays" aria-label="Overlays"><b class="glyph layers"></b><span>Overlays</span></button>
+<div class="segment"><button id="flat">Flat</button><button id="model">3D</button></div>
+<div class="segment"><button id="left" aria-label="Turn left">&lt;</button><button id="right" aria-label="Turn right">&gt;</button></div>
+<button data-panel="altitude" id="alt"><span>Height · </span><output>No Cut</output></button>
+<button id="center" title="Center map" aria-label="Center map"><b class="glyph target"></b><span>Center</span></button>
+<button data-panel="prefs" title="Settings" aria-label="Settings"><b class="glyph settings"></b></button>
+<button id="exit" aria-label="Close world map" title="Close (Esc)">×</button>
+</div>
+<div class="world status"><span id="readout"></span><span id="hint"></span><span id="magnification"></span></div>
+<div class="world pane" hidden>
+<div class="panehead"><strong></strong><button id="dismiss" aria-label="Close panel">×</button></div>
+<div id="places" hidden><div id="list"></div></div>
+<div id="layers" hidden>
+<label>Waypoints<input id="markers" type="checkbox" checked></label>
+<label>Chunk grid<input id="grid" type="checkbox"></label>
+<label>Frontier clouds<input id="clouds" type="checkbox" checked></label>
+</div>
+<div id="altitude" hidden>
+<div class="segment"><button id="ground">Surface</button><button id="below">Underground</button></div>
+<label>Fixed Y <output id="yval"></output></label><input type="range" aria-label="Fixed Y" id="limit">
+<button id="uncut">No Cut</button>
+</div>
+<div id="prefs" hidden>
+<label>Show coordinates<input id="showpos" type="checkbox" checked></label>
+<label>Show compass<input id="compass" type="checkbox" checked></label>
+<label>Orbit with left drag<input id="orbit" type="checkbox"></label>
+<label>Invert zoom<input id="invert" type="checkbox"></label>
+<button id="restore">Reset view</button>
+</div>
+<form id="edit" hidden>
+<input id="placeName" maxlength="32" placeholder="Waypoint name" aria-label="Waypoint name" autocomplete="off">
+<label>Color<input type="color" id="tint" value="#efb45d"></label><div id="position"></div>
+<div class="segment"><button type="submit">Save</button><button type="button" id="remove">Delete</button></div>
+</form>
+</div>
+<div class="world popup" hidden><div id="spot"></div><button id="add">Add waypoint here</button><button id="copy">Copy coordinates</button><button id="here">Center map here</button></div>
+</figure>
+</article>
+<article id="pilot">
+<div><small>02 &nbsp; / &nbsp; Restaurant software · Deployed</small>
+<h2>Service Pilot</h2>
+<p class="lead">A Saturday night at the host stand.</p>
+<p>A party of four walks in. Which tables are free? Who’s up next? Which table needs to stay open for the seven o’clock reservation?</p>
+<p>I built Service Pilot to put the floor plan, waitlist, and reservations on one tablet. An independent restaurant used it during service. It works even when the Wi-Fi goes down.</p>
+<a href="mailto:wesleysmithwriting@gmail.com?subject=Service%20Pilot">Ask me about Service Pilot ↗</a>
+</div>
+<div class="preview-floor">
+<div id="mini"></div>
+<div class="spcaption"><i>Fig. 2</i><span>Sample dinner shift</span><button id="host">Host stand ⤢</button></div>
+</div>
+</article>
+<dialog id="service" aria-label="Service Pilot sample dinner shift">
+<div class="station">
+<div class="sphead"><span class="spmark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" fill="currentColor" role="img" aria-label="Service Pilot">
+  <title>Service Pilot</title>
+  <g transform="translate(0.4,3.5)">
+    <rect x="12.5" y="19" width="3.3" height="19" rx="1.65"/>
+    <rect x="16.5" y="19" width="3.3" height="19" rx="1.65"/>
+    <rect x="20.5" y="19" width="3.3" height="19" rx="1.65"/>
+    <rect x="12.5" y="32" width="11.3" height="9" rx="3.5"/>
+    <rect x="15.4" y="38" width="5.6" height="39" rx="2.8"/>
+    <path d="M82 16 C84.7 21 86.7 26 86.7 33 L86.7 52 L77.3 52 L77.3 33 C77.3 26 79.3 21 82 16 Z"/>
+    <rect x="78.9" y="48" width="6.2" height="29" rx="3.1"/>
+    <path fill-rule="evenodd" d="M24 48 A26 26 0 1 0 76 48 A26 26 0 1 0 24 48 Z
+                                 M27.1 48 A22.9 22.9 0 1 0 72.9 48 A22.9 22.9 0 1 0 27.1 48 Z
+                                 M29.9 48 A20.1 20.1 0 1 0 70.1 48 A20.1 20.1 0 1 0 29.9 48 Z
+                                 M50 33.9 C51.05 42.3 55.7 46.95 64.1 48 C55.7 49.05 51.05 53.7 50 62.1 C48.95 53.7 44.3 49.05 35.9 48 C44.3 46.95 48.95 42.3 50 33.9 Z"/>
+  </g>
+</svg>
+</span><strong>Service Pilot</strong><span>Sample restaurant · Temporary session</span><button data-do="reset">Reset</button><button data-do="exit" aria-label="Close host stand">×</button></div>
+<div id="app-slot"></div></div></dialog></main><footer><a href="mailto:wesleysmithwriting@gmail.com">Email me ↗</a><a href="https://github.com/wes81796">GitHub ↗</a></footer>
+<script src="three.min.js"></script>
+<script src="bench.js"></script>
+<script src="section.js"></script><script src="atlas.js"></script><script src="terrain.js"></script><script src="pilot.js"></script></body></html>
