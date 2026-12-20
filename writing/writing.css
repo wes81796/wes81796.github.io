@@ -1,4 +1,4 @@
-.writing{--ink:#303d4a;--bg:#f6f4ec;--mark:#933e29;line-height:1.55}
+.writing{--ink:#303d4a;--bg:#f6f4ec;line-height:1.55}
 nav,footer{font-family:'Helvetica Neue',Arial,sans-serif}
 header,.spread{display:grid;grid-template-columns:1.4fr 1fr;gap:8%}
 header{padding:clamp(40px,7vw,86px) 0;align-items:center}

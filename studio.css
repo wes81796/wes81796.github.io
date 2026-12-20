@@ -1,8 +1,8 @@
-body{--bg:#f7f5ef;--ink:#232421;--accent:#a44124;--rule:#25252138;transition:none}
-body.night{--bg:#191c1d;--ink:#ede9df;--accent:#ffa17a;--rule:#ffffff42}
+body{--bg:#f7f5ef;--ink:#232421;--rule:#25252138;transition:none}
+body.night{--bg:#191c1d;--ink:#ede9df;--rule:#ffffff42}
 .brand img{width:38px}
 .brand{font-size:21px;font-weight:550}
-nav{gap:clamp(15px,2.6vw,38px)}
+nav{justify-content:flex-end;min-height:87px}
 #sky{font:26px/1 Georgia;width:auto;margin:0;justify-self:auto;padding:0 3px}
 .intro{display:grid;grid-template-columns:1.13fr 1fr;gap:5%;align-items:center;padding:clamp(32px,6vh,82px) 0}
 h1{font:normal clamp(72px,8.7vw,122px)/1 Georgia;letter-spacing:-.072em;margin-left:-.04em}
@@ -14,20 +14,19 @@ h1 i,a:hover{color:var(--accent)}
 #art span{opacity:.7;font-size:11px}
 canvas{width:100%;aspect-ratio:1.28;display:block}
 .index{display:grid;grid-template-columns:repeat(3,1fr);gap:3%}
-.entrylink{border-top:1px solid;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px 16px;text-decoration:none;padding:22px 0;transition:color .2s}
-.entrylink small{color:var(--accent)}
-.entrylink strong{font:normal clamp(29px,3.15vw,46px)/1.2 Georgia;letter-spacing:-.05em}
+.entrylink{border-top:1px solid;display:block;text-decoration:none;padding:22px 0;transition:color .2s}
+.entrylink strong{display:block;font:normal clamp(29px,3.15vw,46px)/1.2 Georgia;letter-spacing:-.05em}
 .entrylink strong:after{content:'↗';font:24px Arial;float:right;transition:transform .25s;margin:7px 4px 0 0}
 .entrylink:hover strong:after{transform:translate(4px,-5px)}
-.entrylink span{grid-column:2;font-size:15px;opacity:.75}
 footer{font-size:14px;margin-top:clamp(20px,5vh,80px)}
 @media(max-width:760px){
 .intro,.index{grid-template-columns:1fr;gap:0}
+nav{min-height:77px}
 .intro{padding:36px 0 26px}
 h1{font-size:clamp(56px,14vw,84px);margin-bottom:18px}
 .intro p{font-size:20px}.intro p+p{font-size:16px;margin-top:14px}
 #art{max-width:360px;margin:14px auto 0}canvas{aspect-ratio:1.55}
-.entrylink{padding:16px 0;row-gap:5px}.entrylink strong:after{margin-top:2px}
+.entrylink{padding:16px 0}.entrylink strong:after{margin-top:2px}
 nav a[href^=https]{display:none}nav{gap:3vw;font-size:clamp(12px,3.3vw,15px)}
 .brand{font-size:17px;letter-spacing:-.05em}#sky{font-size:21px}
 footer{font-size:12px;margin:15px auto;gap:8px}
@@ -72,7 +71,7 @@ button.space{display:block;width:100%;padding:0;border:0;position:relative}
 .space:hover #hint,.space:focus-visible #hint{text-decoration:underline;text-underline-offset:3px}
 nav .brand{font-size:21px;gap:9px}
 .column{display:flex;flex-direction:column;min-width:0}
-.preview{display:flex;flex-direction:column;flex:1;align-items:start;text-decoration:none;padding:18px 0 8px 32px;border-top:1px solid var(--rule)}
+.preview{display:flex;flex-direction:column;flex:1;align-items:start;text-decoration:none;padding:18px 0 8px;border-top:1px solid var(--rule)}
 .preview small{font-size:11px;letter-spacing:.08em;color:var(--accent)}
 .preview h2{font:normal clamp(24px,2.15vw,30px)/1.2 Georgia;letter-spacing:-.035em;margin:9px 0}
 .preview p{color:var(--ink);opacity:.82;font-size:16px;line-height:1.5;max-width:37ch;margin-bottom:18px;text-wrap:pretty}
@@ -81,7 +80,6 @@ nav .brand{font-size:21px;gap:9px}
 #sky{display:block}
 @media(max-width:760px){
  nav .brand{font-size:19px}
- .preview{padding:4px 0 28px 32px;border:0}
+ .preview{padding:4px 0 28px;border:0}
  .preview p{margin-bottom:12px;max-width:48ch}
 }
-.entrylink small [data-loose]{font:inherit;opacity:1}

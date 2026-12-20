@@ -39,7 +39,7 @@ button{cursor:pointer;font:inherit;color:inherit}
 .door:nth-child(1){background:#ffab91}.door:nth-child(2){background:#b7d1ff}.door:nth-child(3){background:#bce4ac}
 .writing{font-family:Georgia,serif;--bg:#f4f2eb;--ink:#354151}
 .writing h1{letter-spacing:-.055em}
-.writing small{color:#9a3f2d}
+.writing small{color:var(--mark)}
 .research{--bg:#eff6ff;--ink:#162e50;background-image:radial-gradient(#adc3df 0.6px,transparent 1px);background-size:16px 16px}
 .software{--bg:#142321;--ink:#dcf9d6;--rule:#beffca55;font-family:Menlo,monospace}
 .software h1{color:#bcfa81}

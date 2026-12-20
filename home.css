@@ -153,8 +153,8 @@ a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
 @media (max-width: 600px) {
   body { font-size: 17px; }
   .wrap { width: calc(100% - 32px); }
-  .topnav div { gap: 1rem; }
-  .topnav div a:not(:last-child):nth-child(n+2) { display: none; }
+  .topnav div { gap: 2.8vw; font-size: clamp(12px, 3.5vw, 16px); }
+  .topnav div a[href^="https://github.com"] { display: none; }
   .section-head { grid-template-columns: 2rem 1fr; }
   .item-plain { grid-template-columns: 1fr; gap: 0; }
   .senses li { padding-left: 1.7rem; }

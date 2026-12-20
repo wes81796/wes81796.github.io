@@ -10,7 +10,6 @@ const ctx=canvas.getContext('2d'),sky=document.querySelector('#sky')
 let callBack,suspended=false,entering=false,arrival,scrollTimer,scrolling=false,arrivalSide=1
 const guestPoint=e=>({x:home?e.pageX:e.clientX,y:home?e.pageY:e.clientY})
 if(!home){
- canvas.id='lemni-traveler'
  canvas.setAttribute('aria-hidden','true')
  canvas.style.cssText='position:fixed;inset:0;display:none;max-width:none;pointer-events:none;z-index:5;transition:opacity .2s'
  callBack=document.createElement('button')
@@ -18,12 +17,12 @@ if(!home){
  callBack.id='lemni-call'
  callBack.setAttribute('aria-label','Call Lemni home')
  callBack.textContent='Call home ↙'
- callBack.style.cssText='display:none;position:fixed;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;cursor:pointer;border:1px solid #a441242b;border-radius:3px;background:var(--paper,var(--bg,#f7f5ef));color:var(--accent,#a44124);padding:7px 9px;font:11px Menlo,monospace;letter-spacing:0;text-transform:none'
+ callBack.style.cssText='display:none;position:fixed;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;cursor:pointer;border:1px solid color-mix(in srgb,var(--accent) 20%,transparent);border-radius:3px;background:var(--paper,var(--bg,#f7f5ef));color:var(--accent,#8b3047);padding:7px 9px;font:11px Menlo,monospace;letter-spacing:0;text-transform:none'
  callBack.onclick=homeward
 }
 // Rasterize text at its measured position once per layout. Use a distance
 // map so the spine, ring widths and navigation all agree on the same edges.
-function paintLetters(pen,h,seed){
+function paintLetters(pen,h,seed,minY=0){
  const offsetX=home?scrollX:0,offsetY=home?scrollY:0;
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),range=new Range();
  while(walker.nextNode()){
@@ -31,7 +30,7 @@ function paintLetters(pen,h,seed){
   if(!el||!node.data.trim()||seed?.contains(node)||el.closest('script,style,svg,dialog,template,[hidden]'))continue;
   if(!home){
    const b=el.getBoundingClientRect();
-   if(b.bottom<0||b.top>h||el.closest('button,table,pre,.map,#mini'))continue;
+   if(b.bottom<minY||b.top>h||el.closest('button,table,pre,.map,#mini'))continue;
   }
   const style=getComputedStyle(el);
   pen.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ');
@@ -41,7 +40,7 @@ function paintLetters(pen,h,seed){
   for(const match of node.data.matchAll(/\S/gu)){
    range.setStart(node,match.index);range.setEnd(node,match.index+match[0].length);
    const rect=range.getBoundingClientRect();
-   if(!rect.width||(!home&&(rect.bottom<0||rect.top>h)))continue;
+   if(!rect.width||(!home&&(rect.bottom<minY||rect.top>h)))continue;
    const glyph=style.textTransform==='uppercase'?match[0].toUpperCase():
     style.textTransform==='lowercase'?match[0].toLowerCase():match[0];
    pen.fillText(glyph,rect.left+offsetX,rect.top+offsetY+rect.height/2+baseline);
@@ -56,7 +55,7 @@ function inkMap(w,h,seed){
  const pen=mask.getContext('2d',{willReadFrequently:true});
  pen.scale(scale,scale);
  paintLetters(pen,h,seed);
- for(const el of document.querySelectorAll('.brand img,.entrylink strong,#motion')){
+ for(const el of document.querySelectorAll('.entrylink strong,#motion')){
   const b=el.getBoundingClientRect();
   if(!b.width)continue;
   if(el.matches('strong')){
@@ -66,12 +65,12 @@ function inkMap(w,h,seed){
  }
  return distanceField(mask,scale)
 }
-function distanceField(mask,scale){
+function distanceField(mask,scale,bordered=true){
  const W=mask.width,H=mask.height,pen=mask.getContext("2d");
  const pixels=pen.getImageData(0,0,W,H).data,field=new Float32Array(W*H);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const i=y*W+x;
-  field[i]=pixels[i*4+3]>30?0:Math.min(x,y,W-1-x,H-1-y)
+  field[i]=pixels[i*4+3]>30?0:bordered===true?Math.min(x,y,W-1-x,H-1-y):bordered?Math.min(y,H-1-y):1e5
  }
  for(const s of [1,-1]){
   for(let y=s>0?1:H-2;y>0&&y<H-1;y+=s)for(let x=s>0?1:W-2;x>0&&x<W-1;x+=s){
@@ -150,7 +149,7 @@ function instincts(){
   refuge=false;playUntil=startledUntil=0;retreat=null;
   lastLead=lastScare=-10;nextBlink=clock+3;playAgain=clock+1
  }
- function step(dt){
+ function step(dt,resting=false){
   const still=clock-idle,alarmed=clock<startledUntil;
   if(clock>=nextBlink){blinkAt=clock;nextBlink=clock+2.8+Math.random()*4.7}
   speed*=Math.exp(-dt*5);
@@ -159,9 +158,13 @@ function instincts(){
    homeward()
   }
   if(still<1)refuge=false;
-  drowsy+=((still>32&&!path.length?1:0)-drowsy)*(1-Math.exp(-dt*(still>32?.95:4)));
-  settling+=((still>12&&still<30&&!path.length?1:0)-settling)*(1-Math.exp(-dt*.95));
-  shapeTime+=dt*(1-.88*drowsy+.27*attentive);
+  // At home or in the masthead he settles immediately. When loose, he
+  // gets a little time to explore before drifting into the same quiet pose.
+  const asleep=resting||(still>32&&!path.length&&!errand&&!scrolling)
+  drowsy+=(Number(asleep)-drowsy)*(1-Math.exp(-dt*(asleep?.87:4.5)))
+  const calm=!resting&&still>12&&still<30&&!path.length
+  settling+=((calm?.22:0)-settling)*(1-Math.exp(-dt*.85))
+  shapeTime+=dt*(1-.86*drowsy+.27*attentive);
   if(!returning&&pointer&&still<2.1&&!alarmed&&clock-lastScare>1.5&&!watching){
    const gap=dist(center(),pointer);
    const close=1-ease((gap-135)/195);
@@ -202,23 +205,134 @@ function instincts(){
   get morph(){return settling},get blink(){return 1-ease(1-Math.abs(clock-blinkAt-.09)/.09)}
  }
 }
+// Paint visible marks in their SVG coordinate system, leaving the paper clear.
+function paintFigure(pen,svg){
+ for(const el of svg.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon,text')){
+  if(el.closest('defs,marker,clipPath,mask,[hidden]'))continue
+  const style=getComputedStyle(el),m=el.getScreenCTM()
+  if(!m||style.visibility==='hidden'||style.display==='none'||+style.opacity===0)continue
+  const v=name=>el[name].baseVal.value
+  const path=new Path2D()
+  switch(el.localName){
+   case 'rect':
+    if(v('width')>=svg.viewBox.baseVal.width&&v('height')>=svg.viewBox.baseVal.height)continue
+    path.rect(v('x'),v('y'),v('width'),v('height'));break
+   case 'circle':path.arc(v('cx'),v('cy'),v('r'),0,tau);break
+   case 'ellipse':path.ellipse(v('cx'),v('cy'),v('rx'),v('ry'),0,0,tau);break
+   case 'line':path.moveTo(v('x1'),v('y1'));path.lineTo(v('x2'),v('y2'));break
+   case 'polyline':case 'polygon':
+    for(const p of el.points)path.lineTo(p.x,p.y)
+    if(el.localName==='polygon')path.closePath()
+    break
+   case 'path':path.addPath(new Path2D(el.getAttribute('d')||''));break
+  }
+  pen.save()
+  pen.transform(m.a,m.b,m.c,m.d,m.e,m.f)
+  if(el.localName==='text'){
+   pen.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ')
+   for(let i=0;i<el.getNumberOfChars();i++){
+    const p=el.getStartPositionOfChar(i)
+    pen.fillText(el.textContent[i]||'',p.x,p.y)
+   }
+  }else{
+   if(style.fill!=='none'&&+style.fillOpacity>0)pen.fill(path,style.fillRule)
+   if(style.stroke!=='none'&&+style.strokeOpacity>0){
+    pen.lineWidth=parseFloat(style.strokeWidth)||1
+    if(style.strokeDasharray!=='none')pen.setLineDash(style.strokeDasharray.split(/[, ]+/).map(parseFloat))
+    pen.stroke(path)
+   }
+  }
+  pen.restore()
+ }
+}
+// Rebuild only the changed diagram, independently of the page's text field.
+const figures=new Map()
+const network=document.querySelector('.notebook header canvas')
+if(network)network.addEventListener('lemni-near',({detail})=>{
+ if(!playing||errand||scrolling||suspended||!body.length)return
+ // Sample the moving strand so each node can yield to the closest coil.
+ for(let i=0;i<body.length;i+=10)detail.push(body[i])
+})
+function sampleFigure(el,b){
+ const scale=el.id==='machine'||el.id==='terrain'?.5:1
+ const x=Math.floor(b.left)-72,y=Math.floor(b.top)-72
+ const mask=document.createElement('canvas')
+ mask.width=Math.ceil((b.width+144)*scale);mask.height=Math.ceil((b.height+144)*scale)
+ const pen=mask.getContext('2d',{willReadFrequently:true})
+ pen.scale(scale,scale);pen.translate(-x,-y)
+ pen.beginPath();pen.rect(b.left,b.top,b.width,b.height);pen.clip()
+ if(el instanceof SVGSVGElement)paintFigure(pen,el)
+ else{
+  // WebGL clears its backing buffer after presentation. Sample the fresh render.
+  el.dispatchEvent(new Event('lemni-sample'))
+  pen.drawImage(el,b.left,b.top,b.width,b.height)
+ }
+ const field=distanceField(mask,scale,false)
+ return {x,y,right:x+mask.width/scale,bottom:y+mask.height/scale,distance:field.distance}
+}
+function updateFigures(){
+ if(!figures.size||scrolling)return
+ for(const [el,f] of figures){
+  if(clock<f.next||(!f.dirty&&el.id!=='machine'))continue
+  f.next=clock+(el.id==='machine'?.24:.12)
+  f.dirty=false
+  f.map=sampleFigure(el,el.getBoundingClientRect())
+  f.map.y+=outline.offset||0;f.map.bottom+=outline.offset||0
+ }
+}
+function figureField(page,w,h,minY){
+ figures.clear()
+ for(const el of document.querySelectorAll('svg,#machine,#terrain')){
+  if(el.closest('dialog:not([open]),#mini,.assembly svg')||el.ownerSVGElement)continue
+  const b=el.getBoundingClientRect()
+  if(!b.width||!b.height||b.bottom<minY||b.top>h||b.left>w||b.right<0)continue
+  figures.set(el,{map:sampleFigure(el,b),next:clock+.24,dirty:false})
+ }
+ if(!figures.size)return page
+ return {distance(x,y){
+  let room=page.distance(x,y)
+  for(const {map} of figures.values()){
+   if(x>map.x&&x<map.right&&y>map.y&&y<map.bottom)
+    room=Math.min(room,map.distance(x-map.x,y-map.y))
+  }
+  return room
+ }}
+}
 // A visitor uses viewport coordinates. Keep a clear lane beside text and figures.
 function viewportMap(w,h){
- const scale=Math.min(1,2000/w,2200/h),W=Math.ceil(w*scale),H=Math.ceil(h*scale)
+ // Leave a strip of paper ahead of each edge. Normal wheel events only
+ // change the sampling offset, never rasterize the page on every frame.
+ const origin=scrollY,pad=following()?Math.ceil(h*.72):0
+ const bottom=Math.max(0,document.documentElement.scrollHeight-h)
+ const above=Math.min(pad,Math.max(0,origin)),below=Math.min(pad,Math.max(0,bottom-origin))
+ const height=h+above+below,scale=Math.min(1,1650/w,1750/height)
  const mask=document.createElement('canvas')
- mask.width=W;mask.height=H
+ mask.width=Math.ceil(w*scale);mask.height=Math.ceil(height*scale)
  const pen=mask.getContext('2d')
- pen.scale(scale,scale)
- const protect=b=>{
-  if(b.width&&b.height&&b.bottom>0&&b.top<h)
+ pen.scale(scale,scale);pen.translate(0,above)
+ paintLetters(pen,h+below,null,-above)
+ for(const el of document.querySelectorAll('img,canvas:not(#lemni-traveler,#machine,#terrain),video,input,select,button,table,pre,#mini')){
+  if(el===callBack||el.matches('.notebook header canvas')||el.closest('dialog:not([open])'))continue
+  const b=el.getBoundingClientRect()
+  if(b.width&&b.height&&b.bottom>-above&&b.top<h+below)
    pen.fillRect(b.left-2,b.top-2,b.width+4,b.height+4)
  }
- paintLetters(pen,h)
- for(const el of document.querySelectorAll('img,svg,canvas:not(#lemni-traveler),video,input,select,button,table,pre,.map,#mini')){
-  if(el.matches('.notebook header canvas')||el.closest('dialog:not([open])'))continue
-  protect(el.getBoundingClientRect())
+ const paper=distanceField(mask,scale,'vertical')
+ const field=figureField({distance:(x,y)=>paper.distance(x,y+above)},w,h+below,-above)
+ const button=callBack.getBoundingClientRect()
+ let offset=0
+ return {
+  get offset(){return offset},
+  track(y){
+   offset=y-origin
+   return offset>=-above-1&&offset<=below+1
+  },
+  distance(x,y){
+   const margin=entrance?.margin||0
+   const fixed=button.width?Math.max(button.left-x,x-button.right,button.top-y,y-button.bottom):Infinity
+   return Math.min(field.distance(x,y+offset),fixed,x+(arrivalSide<0?margin:0),w-x+(arrivalSide>0?margin:0),y,h-y)
+  }
  }
- return distanceField(mask,scale)
 }
 function landing(side){
  let best,score=-Infinity
@@ -232,6 +346,7 @@ function landing(side){
  return best||{x:pageW*.5,y:pageH*.5}
 }
 function guestLayout(start){
+ lastScroll=scrollY
  pageW=document.documentElement.clientWidth;pageH=innerHeight
  const slim=pageW<1500
  Object.assign(callBack.style,{
@@ -270,28 +385,297 @@ function guestLayout(start){
  }
  release();colors();hovered=null;clearTimeout(delay)
 }
+// The page opens during the last bit of work, while the loose part is still in hand.
+let madeEntrance=false,docking=null
+function returnToSlot(){
+ tidy();release();clearTimeout(delay);pointer=hovered=null
+ callBack.style.display='none'
+ // Once he starts heading home the whole return belongs to this sheet.
+ canvas.style.position='absolute'
+ canvas.style.top=scrollY+'px'
+ const b=slot.getBoundingClientRect()
+ const goal={x:b.left+b.width/2,y:b.top+b.height/2}
+ docking={goal,size:extent,final:b.width*.45,start:clock}
+ visit(null,goal,false)
+ pace=.87;anticipation=.08
+}
+function dockStep(dt){
+ const d=docking
+ pet.step(dt);advance(dt)
+ const near=ease(1-dist(pos,d.goal)/Math.max(100,d.size*2.2))
+ extent=d.size+(d.final-d.size)*near
+ if(path.length)return
+ if(!d.from){d.from={...pos};d.settle=clock}
+ const u=ease((clock-d.settle)/.48)
+ pos={x:d.from.x+(d.goal.x-d.from.x)*u,y:d.from.y+(d.goal.y-d.from.y)*u}
+ extent+=(d.final-extent)*u
+ interest=0;gaze.x*=.88;gaze.y*=.88
+ if(clock-d.settle>.98){
+  parkInHeader()
+  syncMark()
+ }
+}
+// Typeset the final seven marks in place. Keep the actual text selectable,
+// including its italics, and restore the original nodes on interruption.
+function looseType(el){
+ const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),letters=[],undo=[]
+ while(walk.nextNode()){
+  const node=walk.currentNode
+  for(const m of node.data.matchAll(/\S/gu))letters.push({node,i:m.index,char:m[0]})
+ }
+ const end=letters.slice(-7)
+ if(end.length<7)return
+ const pieces=[]
+ for(const node of new Set(end.map(l=>l.node))){
+  const row=document.createElement('span')
+  row.style.all='unset'
+  let offset=0
+  for(const l of end.filter(l=>l.node===node)){
+   const span=document.createElement('span')
+   span.style.cssText='all:unset;position:relative'
+   span.textContent=l.char
+   row.append(node.data.slice(offset,l.i),span)
+   pieces.push(span)
+   offset=l.i+l.char.length
+  }
+  row.append(node.data.slice(offset))
+  node.replaceWith(row)
+  undo.push(()=>row.replaceWith(node))
+ }
+ return {pieces,restore:()=>undo.forEach(f=>f())}
+}
+function looseNodes(el){
+ const pieces=[...el.querySelectorAll('circle')].slice(-7).sort((a,b)=>a.cy.baseVal.value-b.cy.baseVal.value)
+ if(pieces.length!==7)return
+ const original=pieces.map(p=>p.getAttribute('style'))
+ return {pieces,restore:()=>pieces.forEach((p,i)=>original[i]==null?p.removeAttribute('style'):p.setAttribute('style',original[i]))}
+}
+function setPieces(a,{seam,beat,hold}){
+ const {pieces,points}=a.parts,tree=a.kind==='tree'
+ const next=Math.min(6,Math.floor(seam)),q=points[next],prev=points[Math.max(0,next-1)]
+ const dx=next?prev.x-q.x:-11,dy=next?prev.y-q.y:0
+ const f=1-ease((seam-next)*1.45)
+ const x=q.x+dx*f,y=q.y+dy*f
+ const lift=tree?-11*beat:a.parts.dir*(q.height*.48+9+extent*.115+beat*9+hold*6)
+ for(const [i,p] of pieces.entries()){
+  const down=ease(seam-i)
+  if(tree){
+   p.style.opacity=String(clamp((seam-i)*4,0,1))
+   const flying=i===next&&down<1
+   p.style.transform=flying?'translate('+(x-q.x)/a.parts.scale+'px,'+(y+lift-q.y)/a.parts.scale+'px)':''
+   p.style.stroke=seam>i&&seam<i+1.36?'var(--accent-light)':''
+   p.style.strokeWidth='2.5'
+  }else{
+   const offset=(1-down)*(i%2?5:8)+(i===next?beat*3:0)
+   p.style.top=(a.parts.dir*offset)+'px'
+   p.style.opacity=String(.5+.5*down)
+  }
+ }
+ return {x,y:y+lift-(tree?3:0)}
+}
+function chooseTake(count){
+ const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+ const n=local?Number(new URLSearchParams(location.search).get('take')):0
+ return Number.isInteger(n)&&n>=1&&n<=count?n-1:Math.floor(Math.random()*count)
+}
+function startWork(){
+ const variant=chooseTake(2)
+ let el=document.querySelector('.notebook header canvas,#machine,.spread .essays h2,.timeline:has(#moment),body.legacy h1')
+ if(!el)return false
+ let kind=el===network?'thread':el.id==='machine'?'bolt':el.matches('h2')?'rule':el.matches('.timeline')?'interval':'type'
+ let parts
+ if(variant&&kind!=='bolt'&&kind!=='interval'){
+  const tree=document.querySelector('.intro .tree')
+  const nodes=tree?.getBoundingClientRect().width>0
+  const target=nodes?tree:document.querySelector('.notebook header h1+p,.definition p,.legacy .byline,.legacy .eyebrow,.legacy .intro p')
+  if(target){
+   parts=nodes?looseNodes(target):looseType(target)
+   if(parts){
+    el=target;kind=nodes?'tree':'letters'
+    parts.points=parts.pieces.map(piece=>{
+     const b=piece.getBoundingClientRect()
+     return {x:b.left+b.width/2,y:b.top+b.height/2,height:b.height}
+    })
+    if(nodes)parts.scale=tree.getScreenCTM().a
+   }
+  }
+ }
+ const b=el.getBoundingClientRect()
+ if(!b.width||b.top<0||b.bottom>innerHeight){parts?.restore();return false}
+ const right=kind!=='bolt'&&kind!=='thread'
+ const fx={rule:.81,thread:.18,bolt:variant?.33:.22,interval:.21,type:.88}[kind]
+ const fy={rule:0,thread:.54,bolt:variant?.53:.69,interval:.15,type:.7}[kind]
+ const aim=parts?parts.points[3]:{x:b.left+b.width*fx,y:b.top+b.height*fy}
+ const place={x:aim.x+(right?1:-1)*extent*.94,y:aim.y-extent*.57}
+ if(kind==='letters'){
+  place.x=Math.min(pageW-extent,parts.points[6].x+extent*1.55)
+  place.y=aim.y+extent*(place.x>aim.x+extent?.96:1.5)
+ }
+ if(kind==='tree'){place.x=b.right+extent*.88;place.y=b.top+b.height*.48}
+ if(kind==='interval'){place.x=aim.x;place.y=aim.y-extent*.83}
+ if(kind==='rule'){place.x=b.right;place.y=aim.y-extent*.75}
+ if(kind==='thread'){
+  // Work from above on a phone so the new edge stays in view.
+  place.x=pageW<=760?b.left+extent*.32:b.left-extent*.62
+  place.y=pageW<=760?b.top+extent*.43:b.top+b.height*.38
+ }
+ if(kind==='bolt'){
+  if(variant){place.x=b.left+b.width*.15;place.y=b.top+b.height*.36}
+  else place.y=aim.y-extent*.87
+ }
+ if(kind==='type')place.y=b.bottom+extent*.58
+ let score=-Infinity,best
+ for(let y=30;y<pageH-26;y+=8)for(let x=22;x<pageW-22;x+=8){
+  const p={x,y},d=dist(p,aim)
+  if(d>extent*(parts?2.45:1.95)+36)continue
+  // Keep the work visible between the outstretched tip and the back loop.
+  const space=parts?Math.min(...parts.points.map(pt=>dist(pt,p))):0
+  const value=Math.min(free(p),extent*.87)-.46*dist(p,place)-.48*Math.max(0,extent*.76-d)
+    -(parts?1.2*Math.max(0,extent*1.32-space):0)
+  if(value>score){score=value;best=p}
+ }
+ if(!best){parts?.restore();return false}
+ if(parts)parts.dir=best.y<aim.y?-1:1
+ pos=best;release();body.length=0;turn=.32;interest=.1;attentive=0
+ yaw=heading=Math.atan2(aim.y-pos.y,aim.x-pos.x)
+ playing=true;entering=false;idle=wake=clock
+ const a=errand={el,aim,kind,parts,variant,stage:'working',start:clock,strength:1,
+  notice:1.5,hesitation:1.47-.16*pet.trust,side:right?1:-1}
+ if(kind==='rule'){
+  a.border=el.style.borderTopColor
+  el.style.borderTopColor='transparent'
+ }
+ if(kind==='type')a.tilt=el.style.rotate
+ document.body.classList.add('already-built')
+ readyAt=repeatAt=clock+8+Math.random()*4
+ nextVisit=clock+5
+ work(a,0,0)
+ render()
+ return true
+}
+// The last part of the job is suddenly very urgent. Keep each contact
+// briefly still so the placement is readable even at a low frame rate.
+const taps=[0,.27,.51,.73,.93,1.11]
+function construction(t,rush){
+ let seam=ease((t-.08)/.55)+ease((t-.79)/.56)
+ for(let i=0;i<5;i++)seam+=ease((rush-taps[i])/((taps[i+1]-taps[i])*.77))
+ const build=Math.max(0,seam-2)
+ const beat=sin(PI*(seam%1))
+ return {seam,build,beat,finish:build/5,loose:1-seam/7}
+}
+function catchesViewer(a,delay=0){
+ const since=a.since-delay
+ return since>=0&&since<.64||since>=.91&&since<a.hesitation||since>=a.hesitation+1.25
+}
+function work(a,t,dt){
+ const since=a.since=t-a.notice
+ const rush=since-a.hesitation
+ const look=catchesViewer(a)
+ const {seam,build,beat,finish,loose}=construction(t,rush)
+ const retreat=ease((rush-1.09)/.39)
+ const startle=ease((since-.065)/.16)*(1-ease((since-.62)/.24))
+ const check=ease((since-.91)/.14)*(1-ease((rush+.08)/.21))
+ a.alarm=startle+.85*check
+ a.stare=look
+ a.brace=startle+.68*check+.26*ease((since-.07)/.11)*(1-ease((since-.18)/.2))
+ a.hurry=ease(rush/.15)*(1-ease((rush-1.05)/.23))
+ a.stroke=beat*(.44+.56*a.hurry)
+ const hold=ease((t-1.35)/.16)*(1-ease(rush/.13))
+ const fade=1-ease((rush-1.3)/.35)
+ const detail={seam,build,beat,hold,fade,loose,from:pos,variant:a.variant,amount:loose,contact:null,finish}
+ if(a.parts){
+  detail.contact=setPieces(a,detail)
+ }else if(a.kind==='thread'||a.kind==='bolt'||a.kind==='interval'){
+  a.signal=a.kind==='interval'&&!a.variant?'lemni-touch':'lemni-build'
+  a.el.dispatchEvent(new CustomEvent(a.signal,{detail}))
+ }else if(a.kind==='rule'){
+  const b=a.el.getBoundingClientRect()
+  const step=Math.min(32,b.width*.052)
+  const x=b.right-step*(7-seam)
+  const y=b.top+.5-beat*Math.min(29,extent*.32)
+  a.line={left:b.left,top:b.top+.5,x,y,step,seam,fade}
+  detail.contact={x,y}
+ }else{
+  a.el.style.rotate=(-1.65*loose+.21*beat)+'deg'
+ }
+ reach(a,detail.contact||a.aim,1-retreat)
+ a.look=look?a.viewer||pos:a.touch
+ const k=1-Math.exp(-dt*(look?13:9))
+ const dx=a.look.x-pos.x,dy=a.look.y-pos.y,d=Math.max(40,hypot(dx,dy))
+ gaze.x+=(dx/d-gaze.x)*k;gaze.y+=(dy/d-gaze.y)*k
+ interest+=((look?.035:.16)-interest)*k
+ if(!a.back){
+  const away=a.touch.x>pos.x?-1:1
+  // Keep the recoil in the nearest patch of paper, even on phones.
+  const room=away<0?pos.x:pageW-pos.x
+  a.back=away*clamp((room-extent*.62)/extent,.06,.46)
+ }
+ if(rush>1.68){
+  tidy()
+  if(!following()){returnToSlot();return}
+  const destination={x:clamp(pos.x+(pos.x<pageW/2?-1:1)*extent*1.4,24,pageW-24),
+    y:clamp(pos.y+extent*(pos.y<pageH*.5?1.6:-1.6),36,pageH-36)}
+  visit(null,destination,false)
+ }
+}
+function drawRule(line){
+ const {left,top,x,y,step,seam,fade}=line
+ const laid=x-step*(seam%1)
+ ctx.save();ctx.strokeStyle=getComputedStyle(errand.el).color;ctx.lineWidth=1
+ ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(laid,top)
+ ctx.quadraticCurveTo((x+laid)*.5,top,x,y);ctx.stroke()
+ // Tiny wet points of ink settle into the finished rule.
+ ctx.fillStyle=ink;ctx.globalAlpha=fade
+ for(let i=1;i<=Math.floor(seam);i++){
+  const r=1.9+1.55*(1-ease(seam-i))
+  ctx.beginPath();ctx.arc(x-step*(seam-i),top,r,0,tau);ctx.fill()
+ }
+ ctx.restore()
+}
+
 let entrance=null
 function appear(){
  clearTimeout(arrival);cancelAnimationFrame(frame)
- if(paused||!following()||suspended)return
- if(!canvas.isConnected)document.body.append(canvas,callBack)
+ if(paused||suspended||(!following()&&madeEntrance)){syncMark();return}
+ if(parked){
+  parked=false
+  Object.assign(canvas.style,{position:'fixed',inset:'0'})
+ }
+ canvas.id='lemni-traveler'
+ if(canvas.parentNode!==document.body)document.body.append(canvas,callBack)
  arrivalSide=Math.random()<.5?-1:1
  opened=true;playing=false;entering=true;returning=false
  pointer=null;pet.reset();restEyes();phaseOffset=Math.random()*tau
  canvas.style.display='block';canvas.style.opacity='0'
  callBack.style.display='none'
+ if(!madeEntrance){
+  madeEntrance=true
+  callBack.style.display=following()?'block':'none'
+  guestLayout(true)
+  if(startWork()){
+   syncMark()
+   canvas.style.opacity='1';last=performance.now();frame=requestAnimationFrame(loop)
+   return
+  }
+  callBack.style.display='none'
+ }
+ if(!following()){hideVisitor();return}
  const trust=pet.trust
  arrival=setTimeout(()=>{
   if(!following()||suspended||paused)return
   callBack.style.display='block'
   guestLayout(true)
   canvas.style.opacity='1'
-  entrance={start:clock,duration:3.75-1.48*trust,first:Math.random()<.5?-1:1,y:opening.y}
+  entrance={start:clock,duration:3.9-1.32*trust,first:Math.random()<.5?-1:1,
+   margin:extent*3.5,hesitate:.42+.13*Math.random(),bend:.29+.22*Math.random()}
+  yaw=heading=arrivalSide<0?0:PI
+  turn=interest=0;gaze.x=gaze.y=0;lookAt=null
+  pupils.length=0;third=null
   last=performance.now();frame=requestAnimationFrame(loop)
  },250+(1-trust)*(1550+Math.random()*530))
 }
 function finishEntrance(){
-   entrance=null;restEyes()
+   entrance=null;restEyes();release()
    if(!entering||suspended||!following())return
    armVisit();entering=false;playing=true;wake=idle=clock;nextVisit=clock+3.6;attentive=1;pulse=.6
    const heading=[...document.querySelectorAll('h1,h2,main a')].find(el=>{
@@ -303,74 +687,167 @@ function finishEntrance(){
     else driftClear()
    }
 }
-// Turn the live knot toward the page. Its foremost coil peeks through
-// the edge using the same opening and pupil as the graph at home.
+// Only steer the destination. The same springs that follow the cursor
+// carry the leading bend and the rest of the loop through the open edge.
 function senseEntrance(dt){
- const u=entrance.u=(clock-entrance.start)/entrance.duration
- const glance=entrance.glance=entrance.first*(ease((u-.12)/.1)-2*ease((u-.28)/.13)+ease((u-.49)/.12))
- entrance.unfold=ease((u-.56)/.44)
- // Run the ordinary spring motion even while most of the loop is offscreen.
- idle=clock
- pet.step(dt)
- const follow=1-Math.exp(-dt*7)
- gaze.x+=(-arrivalSide*.34-gaze.x)*follow
- gaze.y+=(glance*.47-gaze.y)*follow
- interest+=(.17+.12*entrance.unfold-interest)*follow
+ const a=entrance,u=(clock-a.start)/a.duration
+ idle=clock;pet.step(dt)
+ const side=arrivalSide,edge=side>0?pageW:0
+ const lean=ease(u/.23),commit=ease((u-a.hesitate)/(.93-a.hesitate))
+ const scan=a.first*(ease((u-.09)/.13)-1.9*ease((u-.25)/.18)+.9*ease((u-.48)/.21))
+ const flinch=ease((u-a.hesitate+.1)/.12)*(1-ease((u-a.hesitate-.03)/.14))
+ const inward=extent*(-1.6+1.05*lean-.13*flinch)-Math.max(0,72-extent)*.52*lean
+ const arc=extent*(scan*.19+a.first*a.bend*sin(PI*commit))
+ pos={x:(edge-side*inward)*(1-commit)+opening.x*commit,
+  y:opening.y+arc}
+ const follow=1-Math.exp(-dt*8)
+ const look=cursor&&u>.32?clamp((cursor.y-pos.y)/220,-1,1):scan
+ gaze.x+=(-side*.72-gaze.x)*follow
+ gaze.y+=(look*.86-gaze.y)*follow
+ interest+=(.16+.12*lean+.13*sin(PI*commit)-interest)*follow
+ heading=(side<0?0:PI)-side*(scan*.4+a.first*.6*sin(tau*commit))
+ a.drive=.26+.16*lean+.41*sin(PI*commit)
+ a.margin=extent*3.5*(1-ease((u-.68)/.32))
+ a.aim={x:pos.x-side*130,y:pos.y+look*170}
+ a.open=ease((u-.17)/.08)*(1-ease((u-.89)/.11))
 }
-function peekIn(rings){
- const {u,glance,unfold}=entrance
- const open=ease((u-.12)/.09)*(1-ease((u-.63)/.15))
- const front=rings.at(-1)
- if(entrance.tilt==null){
-  const dx=front.p.x-pos.x,dy=front.p.y-pos.y
-  entrance.anchorX=dx;entrance.anchorY=dy
-  entrance.tilt=Math.atan2(arrivalSide*dy,-arrivalSide*dx)
- }
- const angle=(entrance.tilt-arrivalSide*.17*glance)*(1-unfold)
- const c=cos(angle),s=sin(angle)
- const edge=arrivalSide>0?pageW:0
- const inset=extent*(-1.5+1.85*ease(u/.21)-.14*ease((u-.44)/.12))
- const x=edge-arrivalSide*inset
- const y=entrance.y+extent*.09*glance
- // Let the leading coil bob freely. Follow its drift without pinning it to the edge.
- const follow=1-Math.exp(-6*(clock-(entrance.last??clock)))
- entrance.last=clock
- entrance.anchorX+=(front.p.x-pos.x-entrance.anchorX)*follow
- entrance.anchorY+=(front.p.y-pos.y-entrance.anchorY)*follow
- const dx=(x-pos.x-c*entrance.anchorX+s*entrance.anchorY)*(1-unfold)
- const dy=(y-pos.y-s*entrance.anchorX-c*entrance.anchorY)*(1-unfold)
- for(const r of rings){
-  const a=r.p.x-pos.x,b=r.p.y-pos.y
-  r.p={x:pos.x+dx+c*a-s*b,y:pos.y+dy+s*a+c*b}
-  r.angle+=angle
- }
- peekRing=front.p;peek=open
- peekAim={x:front.p.x-arrivalSide*130,y:front.p.y+glance*185}
-}
-function hideVisitor(leave=false){
+function hideVisitor(){
  tidy()
  clearTimeout(arrival);clearTimeout(scrollTimer);clearTimeout(delay)
- entrance=null;scrolling=entering=playing=false
+ docking=null;entrance=null;scrolling=entering=playing=false
  cancelAnimationFrame(frame)
  callBack.style.display='none'
- for(const animation of canvas.getAnimations())animation.cancel()
- if(leave&&pos&&!paused){
-  const shift=pos.x<pageW/2?-pos.x-extent:pageW-pos.x+extent
-  const retreat=canvas.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX('+clamp(shift,-extent,extent)+'px)'}],{duration:680,easing:'ease-in'})
-  retreat.onfinish=()=>canvas.style.display='none'
- }else canvas.style.display='none'
+ if(!parked)canvas.style.display='none'
+ syncMark()
 }
-function refreshVisitor(){
- if(!playing&&!entering||suspended||!canvas.isConnected||callBack.style.display==='none')return
- // Keep drawing in viewport coordinates while the document moves underneath.
- if(!scrolling){
-  scrolling=true;tidy();release();clearTimeout(delay)
-  hovered=null;pointer=null;curiousAt=0
+// Scroll with the paper, then swim towards the next opening. The live guide,
+// springs and recently travelled path all use the same frame of reference.
+let lastScroll=scrollY
+function pageMoved(){
+ const dy=scrollY-lastScroll
+ lastScroll=scrollY
+ if(!dy||!playing||docking||paused||suspended||returning)return
+ if(!home&&!following()){
+  if(scrollY>=8)hideVisitor()
+  return
  }
+ if(!scrolling){
+  tidy();clearTimeout(delay)
+  pointer=hovered=guide=target=null;curiousAt=0;watching=false;path=[]
+  scrolling={delta:0,carry:0,side:pos.x<pageW/2?-1:1,dx:0,dy:0,dir:0,speed:0}
+ }
+ const s=scrolling
+ s.delta+=dy
+ if(Math.sign(dy)!==s.dir){
+  s.dir=Math.sign(dy);pulse=.72;attentive=.64
+ }
+ s.moved=clock
+}
+function carryScroll(){
+ const s=scrolling
+ if(home||!s.delta)return
+ if(!outline.track?.(lastScroll))outline=viewportMap(pageW,pageH)
+ // On a large wheel jump, keep the strand in view and let it find a new
+ // opening. A normal scroll preserves every coil's distance to the text.
+ let top=pos.y,bottom=pos.y
+ for(const p of body){top=Math.min(top,p.y);bottom=Math.max(bottom,p.y)}
+ const spare=s.delta>0?top:pageH-bottom
+ const carry=clamp(s.delta,-18,18)*ease((spare-18)/Math.max(65,extent))
+ const move=clamp(carry,Math.min(0,bottom-pageH+12),Math.max(0,top-12))
+ pos={x:pos.x,y:pos.y-move}
+ for(const p of body)p.y-=move
+ for(const p of trail)p.y-=move
+ // Keep the wake on the new paper, even through large trackpad jumps.
+ if(Math.abs(move-s.delta)>1){
+  const blocked=trail.findIndex(p=>outline.distance(p.x,p.y)<6)
+  if(blocked>=0)trail.length=blocked
+ }
+ s.carry=move
+}
+function swim(dt){
+ const s=scrolling,age=clock-s.moved,dir=s.dir
+ idle=clock;pet.step(dt)
+ const flow=1-ease((age-.045)/.31)
+ const change=1-Math.exp(-dt*14)
+ const speed=Math.min(1250,Math.abs(home?s.delta:s.carry)/Math.max(.008,dt))
+ s.speed+=(speed-s.speed)*change
+ const top=home?lastScroll:0,h=home?innerHeight:pageH
+ const front=(pos.y-top)/h
+ const roomAhead=dir>0?1-front:front
+ const lead=clamp((roomAhead-.17)/.32,0,1)
+ const reach=extent*.75+Math.min(62,s.speed*.055)
+ const hurry=clamp(s.speed/850,0,1)
+ const edge=Math.min(pos.x,pageW-pos.x)
+ const sway=.27*sin(phase*3.4)
+ const towardSide=(edge>extent*1.3?.24:.05)+.28*hurry
+ if(!home){
+  const space=Math.min(pos.y,pageH-pos.y)
+  s.bend=flow*((s.bend||0)*(1-change)+change*ease((space-extent*.95)/extent))
+ }
+ let score=-Infinity,best
+ // Look ahead along a fan of short paths. Test the whole segment so the
+ // tip can turn along a baseline instead of cutting across a word.
+ for(let i=-9;i<=9;i++){
+  const x=sin(i*.215),y=dir*cos(i*.215)
+  for(let d=5;d<=reach;d+=5){
+   const px=pos.x+x*d,py=pos.y+y*d
+   const room=outline.distance(px,py)
+   if(room<(pageW<600?6.4:9)||py<top+16||py>top+h-16)break
+   const outward=x*s.side
+   const alignment=x*s.dx+y*s.dy
+   const rank=d*(y*dir*(.22+.85*lead)+outward*towardSide+alignment*.19+x*sway)
+     +Math.min(room,extent*.8)*.87
+   if(rank>score){score=rank;best={x:px,y:py,dx:x,dy:y,d}}
+  }
+ }
+ if(!best){
+  // A page jump can land the guide inside ink. Recover through the nearest
+  // clear patch, leaving the individual spring positions intact.
+  for(let d=9;d<=extent*2&&!best;d+=8)for(let i=0;i<20;i++){
+   const dx=sin(i*tau/20),dy=dir*cos(i*tau/20)
+   const x=pos.x+dx*d,y=pos.y+dy*d
+   if(outline.distance(x,y)>(home?12:Math.min(12,extent*.18))&&y>top+12&&y<top+h-12){best={x,y,dx,dy,d};break}
+  }
+ }
+ if(best){
+  s.dx+=(best.dx-s.dx)*change;s.dy+=(best.dy-s.dy)*change
+  const step=Math.min(best.d,dt*(165*flow+Math.min(1080,s.speed*.64+speed*.54))*(.25+.75*lead))
+  pos={x:pos.x+step*best.dx,y:pos.y+step*best.dy}
+  lookAt=best
+  gaze.x+=(s.dx-gaze.x)*change;gaze.y+=(s.dy-gaze.y)*change
+  heading=Math.atan2(s.dy,s.dx)
+  recordTrail()
+  // A wheel jump can replace the whole route with ink. Seed a short
+  // clear wake so the body still has a guide during that first frame.
+  if(!home&&trail.length===1&&outline.distance(pos.x,pos.y)>6){
+   for(let d=3;d<extent*1.6;d+=3){
+    const x=pos.x,y=pos.y-dir*d
+    if(outline.distance(x,y)<6)break
+    trail.push({x,y})
+   }
+  }
+ }
+ s.delta=s.carry=0
+ interest+=(.065*flow-interest)*change
+ pulse*=Math.exp(-dt*4)
+ if(age>.36){
+  scrolling=false;previous={...pos,at:0};travel=0;starts=clock
+  nextVisit=clock+1.8
+  if(!home)opening=landing(arrivalSide)
+ }
+}
+function refreshVisitor(event){
+ if(parked||docking)return
+ if(errand?.stage==='working'&&event?.type!=='resize'&&event?.type!=='toggle'){
+  outline=viewportMap(pageW,pageH);return
+ }
+ if(!playing&&!entering||suspended||!canvas.isConnected)return
+ if(!following()){hideVisitor();return}
+ if(scrolling&&!event?.type)return
  clearTimeout(scrollTimer)
  scrollTimer=setTimeout(()=>{
   if(!playing&&!entering)return
-  scrolling=false;guestLayout(false);idle=clock;nextVisit=clock+3
+  tidy();scrolling=false;guestLayout(false);idle=clock;nextVisit=clock+3
  },110)
 }
 function checkActivity(){
@@ -390,7 +867,7 @@ const curves=[
  t=>[2*cos(3*t),2*sin(2*t),1.3*sin(4*t+.6)]
 ];
 const motion=document.querySelector('#motion'),links=[...document.links,sky].filter(Boolean);
-let pageW,pageH;let paused=quiet.matches||saved(pauseKey),birth=0,extent,pos,target,path=[],outline,ink,paper,ratio;
+let pageW,pageH;let paused=quiet.matches||saved(pauseKey),birth=0,extent,pos,target,path=[],outline,ink,paper,pupilInk,ratio;
 let interest=0;let gaze={x:0,y:0},pointer=null,clock=0,pulse=0,last=0,starts=0,travel=0,previous,delay;
 const dist=(a,b)=>hypot(a.x-b.x,a.y-b.y),clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const pet=instincts();
@@ -408,19 +885,18 @@ const plate=document.querySelector('.plate'),call=document.querySelector('#call'
 const graph=plate?.querySelector('.space'),hint=document.querySelector('#hint');
 let returning=false,phaseOffset=0,playing=false;
 // A short, self-contained glance. Cursor motion never starts a visit.
-let cursor=null,peekAt=Infinity,peek=0,peekRing=null,peekAim=null;
+let cursor=null,peekAt=Infinity,peek=0,peekAim=null;
 function restEyes(){
- peek=0;peekRing=peekAim=null;peekAt=clock+6+Math.random()*5
+ peek=0;peekAim=null;peekAt=clock+6+Math.random()*5
 }
 function glance(dt){
  const age=clock-peekAt;
  if(age>=2.15){restEyes();peekAt=clock+15+Math.random()*14}
  if(age>=0&&age<2.15&&!peekAim){
-  peekAim=cursor||{x:opening.x-240,y:opening.y+(Math.random()-.5)*340};
-  peekRing=body.reduce((best,p)=>p.z>best.z?p:best,body[0])
+  peekAim=cursor||{x:opening.x+(parked?240:-240),y:opening.y+(Math.random()-.5)*340};
  }
  const lean=peekAim?ease(age/.65)*ease((2.15-age)/.82):0;
- peek=peekRing?ease((age-.26)/.36)*ease((1.74-age)/.38):0;
+ peek=peekAim?ease((age-.26)/.36)*ease((1.74-age)/.38):0;
  const x=peekAim?peekAim.x-opening.x:0,y=peekAim?peekAim.y-opening.y:0;
  const d=Math.max(90,hypot(x,y)),amount=lean*.28;
  gaze.x+=(x/d*amount-gaze.x)*(1-Math.exp(-dt*8));
@@ -428,6 +904,7 @@ function glance(dt){
 }
 function controls(){
  if(!home)return;
+ syncMark();
  const text=playing?'Call Lemni home':'Invite Lemni out to play';
  call.setAttribute('aria-label',text);
  graph.setAttribute('aria-label',text);
@@ -437,10 +914,10 @@ function controls(){
 function homeward(){
  tidy()
  remember(outKey,false)
- if(!home){hideVisitor(true);return}
+ if(!home){if(playing&&!scrolling&&scrollY<40)returnToSlot();else hideVisitor();return}
 
  if(!opened||paused)return;
- clearTimeout(delay);curiousAt=0;
+ scrolling=false;clearTimeout(delay);curiousAt=0;
  pointer=hovered=null;playing=false;
  visit(null,opening,false);returning=true;controls();
 }
@@ -453,6 +930,7 @@ function atHome(){
  }
 }
 function beginScene(){
+ flight=chooseTake(3)
  phaseOffset=Math.random()*tau;returning=playing=false;pointer=hovered=null;curiousAt=0;
  mode=0;clearTimeout(delay);restEyes();controls()
 }
@@ -515,7 +993,7 @@ function explore(){
  }
 }
 function notice(){
- if(errand)return
+ if(docking||errand)return
  if(!opened||paused)return;
  const still=clock-idle;
  if(pet.shy){idle=clock;return}
@@ -539,7 +1017,13 @@ function tidy(){
  const a=errand
  if(!a)return
  if(a.copy){a.copy.remove();a.el.style.opacity=a.opacity}
- if(a.kind!=='one'&&a.kind!=='arrow')a.el.dispatchEvent(new CustomEvent('lemni-touch',{detail:null}))
+ if(a.stage==='working'){
+  restEyes()
+  if(a.kind==='rule')a.el.style.borderTopColor=a.border
+  if(a.kind==='type')a.el.style.rotate=a.tilt
+  a.parts?.restore()
+  if(a.signal)a.el.dispatchEvent(new CustomEvent(a.signal,{detail:null}))
+ }else if(a.kind!=='one'&&a.kind!=='arrow')a.el.dispatchEvent(new CustomEvent('lemni-touch',{detail:null}))
  errand=null
  nextVisit=clock+3
 }
@@ -611,6 +1095,11 @@ function reach(a,p,amount){
 }
 function playVisit(dt){
  const a=errand
+ if(a.stage==='working'){
+  pet.step(dt*(a.stare?.06:1+1.55*a.hurry))
+  work(a,clock-a.start,dt)
+  return
+ }
  pet.step(dt);advance(dt)
  let t=clock-a.start
  if(a.stage==='approach'){
@@ -701,43 +1190,108 @@ function reachPose(){
  })
 }
 
+// Only the leading turn has a destination. Both halves of the folded strand
+// feed out of the period along its wake, then recoil into their natural shape.
+let firstTurn=null,marginRoom=0,flight=0
+function wakePeriod(dt){
+ const age=clock-wake
+ if(age<.54)return
+ const mobile=pageW<=760
+ if(firstTurn==null){
+  pose()
+  firstTurn=attention.index=frontTurn(rest,null)
+  for(const q of rest)body.push({x:seedPoint.x,y:seedPoint.y,z:q.z,vx:0,vy:0,growth:0})
+  trail.push({...seedPoint})
+ }
+ pet.step(dt*.82)
+ const lift=ease((age-.54)/.54)
+ birth=clamp((age-1.46)/2.35,0,1)
+ const t=ease(birth/.76),wave=sin(PI*t)
+ const x=seedPoint.x+lift*(mobile?10:16),y=seedPoint.y-lift*4
+ const dx=opening.x-x,dy=opening.y-y
+ let px=x+dx*t,py=y+dy*t
+ if(mobile){
+  const edge=pageW-marginRoom*.53
+  const u=clamp(birth/.76,0,1)
+  px=x+(edge-x)*ease(u/.30)+(opening.x-edge)*ease((u-.57)/.43)
+  px+=marginRoom*.12*wave*sin(tau*t+flight*2)
+  py=y+dy*ease((u-.12)/.73)
+ }else{
+  py-=wave*(flight===1?21*sin(tau*t)+10:30)
+ }
+ if(flight===2){
+  const loop=ease((t-(mobile?.75:.34))/(mobile?.24:.46))
+  const r=Math.min(mobile?21:42,extent*.43)
+  px+=(mobile?-1:1)*r*sin(tau*loop)
+  py-=r*(1-cos(tau*loop))
+ }
+ pos={x:px,y:py}
+ peek=lift*(1-ease((birth-.58)/.29))
+ const glance=ease((age-.98)/.34)
+ peekAim=peek?{x:x-16+glance*(dx+16),y:y+glance*dy}:null
+ gaze.x=.29*peek*glance;gaze.y=(mobile?.28:-.08)*peek*glance
+ const stack=1-ease((birth-.16)/.29)
+ seed.style.transform='scale('+((1-.28*lift)*stack)+')'
+ seed.style.opacity=String(1-ease((age-.67)/.38))
+ if(birth<1)return
+ pos=opening;opened=true;release();restEyes();idle=clock-1.8;nextVisit=clock+2.2
+ controls()
+}
+// Keep the ordinary resting pose, gaze and narrow coil openings. Only the
+// spring targets differ while turns are still coming off the stack.
+function pullStack(dt){
+ recordTrail()
+ followTrail(dt)
+ const nose=rest[firstTurn],dt60=dt*60
+ const lift=ease((clock-wake-.54)/.54)
+ const loosen=ease((birth-.41)/.5)
+ const pulse=sin(phase*3.7)
+ for(let i=0;i<N;i++){
+  const p=body[i],q=rest[i],j=nearTurn(i,firstTurn),k=Math.abs(j)
+  const lane=spine[k]
+  const face=Math.exp(-j*j/(19+81*ease(birth/.16)))*lift
+  const freeEnd=(lane?.drawn||0)*ease(birth/.12)
+  const ready=Math.max(face,freeEnd,loosen)
+  const unfold=loosen*ease((freeEnd+loosen)*1.12)
+  const coil=face*(.65+.35*freeEnd)
+  const width=Math.min((lane?.room||0)*.47,base*1.18)
+  const bow=freeEnd*width*(sin(j*tau/N)+.34*sin(phase*3-k*.058))
+  const tx=(lane?.x??seedPoint.x)+(lane?.nx||0)*bow+(q.x-nose.x)*coil
+  const ty=(lane?.y??seedPoint.y)+(lane?.ny||0)*bow+(q.y-nose.y)*coil
+  const wx=tx+(opening.x+q.x-tx)*unfold
+  const wy=ty+(opening.y+q.y-ty)*unfold
+  const spring=.079+.085*face-.036*unfold
+  const damping=(.84-.08*face)**dt60
+  p.oldX=p.x;p.oldY=p.y
+  p.x+=(p.vx*damping+(wx-p.x)*spring*dt60)*dt60
+  p.y+=(p.vy*damping+(wy-p.y)*spring*dt60)*dt60
+  const depth=q.z+(nose.z-q.z)*Math.exp(-j*j/460)*(1-ease(birth/.19))
+    +base*(1-unfold)*(face*1.12+.18*pulse*freeEnd)
+  p.z+=(depth-p.z)*(1-Math.exp(-dt*13))
+  p.growth+=(ready-p.growth)*(1-Math.exp(-dt*22))
+ }
+}
+
 function think(dt){
  attentive*=Math.exp(-dt*2.5);
- if(!opened){
-  const age=clock-wake;
-  if(age<1.38){
-   const beat=ease((age-.68)/.65);
-   seed.style.transform='translateY('+(-beat*4)+'px) scale('+(1+beat*(.33+.13*sin(17*age)))+')';
-   return
-  }
-  const a=ease((age-1.38)/1.64);
-  seed.style.opacity='0';
-  const dx=opening.x-seedPoint.x,dy=opening.y-seedPoint.y;
-  pos={x:seedPoint.x+dx*a,y:seedPoint.y-4+(dy+4)*a-34*sin(PI*a)};
-  birth=a;
-  if(pageW<=760){
-   const edge=pageW-10;
-   pos.x=seedPoint.x+(edge-seedPoint.x)*ease(a/.24)+(opening.x-edge)*ease((a-.70)/.30);
-   pos.y=seedPoint.y-4+(dy+4)*ease((a-.16)/.62);
-   birth=.045*ease(a/.18)+.955*ease((a-.69)/.31)
-  }
-  if(a<1)return;
-  opened=true;release();restEyes();idle=clock-1.8;nextVisit=clock+2.2;
-  controls()
- }
+ if(!opened){wakePeriod(dt);return}
  if(entrance){senseEntrance(dt);return}
+ if(!home&&!following()&&playing&&!errand){
+  if(!docking)returnToSlot()
+  dockStep(dt);return
+ }
  if(!playing){
   if(returning)advance(dt);
   else {
-   pet.step(dt*.14);idle=clock;pos=opening;
+   pet.step(dt,true);idle=clock;pos=opening;
    interest*=Math.exp(-dt*7);glance(dt);pulse*=Math.exp(-dt*5)
   }
   return
  }
- if(scrolling){idle=clock;pet.step(dt);advance(dt);return}
+ if(scrolling){swim(dt);return}
  if(!errand&&clock-idle>.55)tryVisit()
  if(errand){playVisit(dt);return}
- if(clock-idle>22&&!watching&&target)release()
+ if(clock-idle>22&&target&&!path.length)release()
  pet.step(dt);
  if(curiousAt&&clock>=curiousAt&&!pet.shy){
   curiousAt=0;
@@ -754,12 +1308,21 @@ function think(dt){
 }
 function freeSpaceHeight(){return document.querySelector('.space').getBoundingClientRect().height}
 function measure(restart=false){
- tidy()
+ lastScroll=scrollY;scrolling=false;firstTurn=null;spine.length=0;tidy()
  pageW=document.documentElement.clientWidth;pageH=document.body.offsetHeight;
  seed.style.transform='none';
  const dot=box(seed.getBoundingClientRect());
  seedPoint={x:(dot.x+dot.r)/2,y:(dot.y+dot.b)/2,r:(dot.r-dot.x)/2};
  opening=chooseOpening();
+ if(pageW<=760){
+  const lines=new Range()
+  marginRoom=pageW*.24
+  for(const p of document.querySelectorAll('.intro p')){
+   lines.selectNodeContents(p)
+   for(const rect of lines.getClientRects())marginRoom=Math.min(marginRoom,pageW-rect.right)
+  }
+  marginRoom=clamp(marginRoom,18,68)
+ }
  extent=size*Math.min(pageW*.16,175,Math.max(70,freeSpaceHeight()*.46));
  ratio=Math.min(devicePixelRatio*1.35,2,3000/pageW);
  canvas.width=Math.round(pageW*ratio);canvas.height=Math.round(pageH*ratio);
@@ -798,15 +1361,37 @@ function route(el,point){
   aim={x:b.x+Math.min(58,(b.r-b.x)/2),y:(b.y+b.b)/2}
  }
  const step=pageW<600?6:11,cols=Math.floor(document.documentElement.clientWidth/step),rows=Math.floor(pageH/step);
- const grid=Array.from({length:cols*rows},(_,i)=>{
-  const n={x:(i%cols+.5)*step,y:(Math.floor(i/cols)+.5)*step,i,cost:Infinity};
-  n.room=free(n);return n
- });
- const start=grid.reduce((a,b)=>dist(a,pos)<dist(b,pos)?a:b);
+ // Allocate nodes only where the route search actually goes.
+ const grid=new Array(cols*rows)
+ function cell(i){
+  if(i<0||i>=grid.length)return
+  if(grid[i])return grid[i]
+  const x=(i%cols+.5)*step,y=(Math.floor(i/cols)+.5)*step
+  const n={x,y,i,cost:Infinity,room:free({x,y}),prev:null,done:false}
+  grid[i]=n
+  return n
+ }
+ const start=cell(clamp(Math.floor(pos.y/step),0,rows-1)*cols+clamp(Math.floor(pos.x/step),0,cols-1))
+ // A tight lower bound on the best landing near the target lets us stop
+ // without flooding the rest of the viewport.
+ const maxBonus=el?1.76*66*size:0
+ let bound=Infinity
+ const range=Math.ceil((maxBonus+50)/step)
+ const cx=clamp(Math.floor(aim.x/step),0,cols-1),cy=clamp(Math.floor(aim.y/step),0,rows-1)
+ function rank(n,delta){
+  return el?delta-1.76*Math.min(n.room,66*size)+(n.room<26*size?150:0):delta+Math.max(0,26*size-n.room)*2
+ }
+ for(let j=Math.max(0,cy-range);j<=Math.min(rows-1,cy+range);j++)
+  for(let k=Math.max(0,cx-range);k<=Math.min(cols-1,cx+range);k++){
+   const v=cell(j*cols+k)
+   if(v.room>=4)bound=Math.min(bound,rank(v,dist(v,aim)))
+  }
+ const jumps=[-cols-1,-cols,-cols+1,-1,1,cols-1,cols,cols+1]
+ let reverse=false
  start.cost=0;
  const queue=[{node:start,cost:0}];let best=start,score=Infinity;
  function enqueue(node){
-  const item={node,cost:node.cost};
+  const item={node,cost:node.cost+(reverse?0:dist(node,aim))};
   let i=queue.length;
   while(i>0){
    const parent=(i-1)>>1;
@@ -829,25 +1414,30 @@ function route(el,point){
   }
   return first
  }
- while(queue.length){
-  const n=nearest();if(n.done)continue;n.done=true;
-  const delta=dist(n,aim);
-  const rank=el?delta-1.76*Math.min(n.room,66*size)+n.cost*.012+(n.room<26*size?150:0):delta+Math.max(0,26*size-n.room)*2;
-  if(rank<score){best=n;score=rank}
-  if(!el&&delta<11&&n.room>18)break;
-  for(const j of [-cols,0,cols])for(const k of [-1,0,1]){
-   const v=grid[n.i+j+k];if(!v||v.done||Math.abs(v.x-n.x)>step)continue;
-   if(v.room<4||!clearSegment(n,v))continue;
-   const fee=1+Math.pow(15/v.room,2);
-   const cost=n.cost+dist(n,v)*fee;
-   if(cost<v.cost){v.cost=cost;v.prev=n;enqueue(v)}
+ function expand(n){
+  for(const jump of jumps){
+   const v=cell(n.i+jump)
+   if(!v||v.done||v.room<4||Math.abs(v.x-n.x)>step)continue
+   const length=v.x===n.x||v.y===n.y?step:step*Math.SQRT2
+   const cost=n.cost+length*(1+((reverse?21*size:15)/v.room)**2)
+   if(cost>=v.cost)continue
+   if(Math.min(v.room,n.room)<4+length*.55&&!clearSegment(n,v))continue
+   v.cost=cost;v.prev=n;enqueue(v)
   }
+ }
+ while(queue.length){
+  const n=nearest();if(n.done)continue;n.done=true
+  const delta=dist(n,aim)
+  const merit=rank(n,delta)+(el?n.cost*.012:0)
+  if(merit<score){best=n;score=merit}
+  if(rank(n,delta)<=bound+step*.6||(!el&&delta<11&&n.room>18))break
+  expand(n)
  }
  path=[];
  for(let n=best;n&&n!==start;n=n.prev)path.unshift(n);
 
  // Round bends only when both new segments fit.
- for(let i=1;i<path.length-1;i++){
+ for(let pass=0;pass<3;pass++)for(let i=1;i<path.length-1;i++){
   const a=path[i-1],b=path[i],c=path[i+1];
   const mid={x:(a.x+2*b.x+c.x)/4,y:(a.y+2*b.y+c.y)/4};
   if(clearSegment(a,mid)&&clearSegment(mid,c))path[i]=mid
@@ -856,18 +1446,19 @@ function route(el,point){
  previous={...pos};travel=0;
  for(const n of path){travel+=dist(previous,n);n.at=travel;previous=n}
  previous={...pos,at:0};starts=clock;
- // Reverse the search so every trailing point has a way out of a corner.
- for(const v of grid){v.done=false;v.cost=Infinity;v.prev=null}
- best.cost=0;queue.length=0;enqueue(best);
- while(queue.length){
-  const n=nearest();if(n.done)continue;n.done=true;
-  for(const j of [-cols,0,cols])for(const k of [-1,0,1]){
-   const v=grid[n.i+j+k];if(!v||v.done||v.room<4||Math.abs(v.x-n.x)>step||!clearSegment(n,v))continue;
-   const cost=n.cost+dist(n,v)*(1+Math.pow(21*size/v.room,2));
-   if(cost<v.cost){v.cost=cost;v.prev=n;enqueue(v)}
+ // Use anticipation time to build guidance for trailing coils in small slices.
+ for(const v of grid)if(v){v.done=false;v.cost=Infinity;v.prev=null}
+ reverse=true;best.cost=0;queue.length=0;enqueue(best)
+ guide={grid,cols,step,fill(){
+  const until=performance.now()+1.5
+  let batch=0
+  while(queue.length){
+   const n=nearest();if(n.done)continue;n.done=true
+   expand(n)
+   if(++batch%64===0&&performance.now()>=until)return
   }
- }
- guide={grid,cols,step}
+  this.fill=null
+ }}
 }
 let guide=null;
 function steer(p,goal){
@@ -897,8 +1488,14 @@ function steer(p,goal){
  const factor=clamp(dist(p,pos)/135,1,2.5);
  return {x:goal.x+(p.x+(node.x-p.x)*factor-goal.x)*weight,y:goal.y+(p.y+(node.y-p.y)*factor-goal.y)*weight}
 }
+function recordTrail(){
+ if(!trail.length||dist(trail[0],pos)>2){
+  trail.unshift({x:pos.x,y:pos.y});if(trail.length>160)trail.pop()
+ }
+}
 function advance(dt){
- const duration=Math.max(travel/(pageW<600?420:700),pace*(watching?.96+Math.min(1.7,travel/500):.43+Math.min(1.15,travel/705)));
+ guide?.fill?.()
+ const duration=Math.max(travel/(pageW<600?350:530),pace*(watching?.96+Math.min(1.7,travel/500):.43+Math.min(1.15,travel/705)));
  const u=clamp((clock-starts-anticipation)/duration,0,1);
  const at=travel*u*u*(3-2*u);
  while(path.length&&path[0].at<=at)previous=path.shift();
@@ -906,9 +1503,7 @@ function advance(dt){
   const next=path[0],mix=(at-previous.at)/(next.at-previous.at);
   pos={x:previous.x+(next.x-previous.x)*mix,y:previous.y+(next.y-previous.y)*mix}
  }else pos=previous;
- if(!trail.length||dist(trail[0],pos)>2){
-  trail.unshift({x:pos.x,y:pos.y});if(trail.length>160)trail.pop()
- }
+ recordTrail()
  const arrived=target ? clamp((u-.64)/.36,0,1) : pet.curious;
  interest+=(arrived-interest)*(1-Math.exp(-dt*9));
 
@@ -929,17 +1524,35 @@ function advance(dt){
  gaze.y+=(dy/len-gaze.y)*(1-Math.exp(-dt*6));
  pulse*=Math.exp(-dt*3)
 }
-function colors(){const css=getComputedStyle(document.body);ink=css.getPropertyValue('--accent').trim()||'#a44124';paper=css.getPropertyValue('--paper').trim()||css.getPropertyValue('--bg').trim()||'#f7f5ef'}
+function colors(){
+ const css=getComputedStyle(document.body)
+ ink=css.getPropertyValue('--accent').trim()||'#8b3047'
+ pupilInk=css.getPropertyValue('--pupil').trim()||'#471328'
+ paper=css.getPropertyValue('--paper').trim()||css.getPropertyValue('--bg').trim()||'#f7f5ef'
+}
 // A closed strand of spring-linked rings. Its leading bend seeks the link,
 // while the rest of the spine is pulled along by the neighboring rings.
 const N=244,body=[],rest=[];
 let yaw=0,heading=0,phase=0,turn=0,base=1;
 const cycle=i=>(i+N)%N;
 function pose(){
- const clock=pet.time+phaseOffset;
+ base=shape(rest,extent,pet.time+phaseOffset,gaze,pulse,pet.morph)
+ if(pet.sleep<.001)return
+ // Draw the turns closer without thinning the strand. The far lobe follows
+ // a fraction behind, keeping the resting knot loose as it breathes.
+ const t=clock*1.04+phaseOffset,quiet=pet.sleep
+ for(let i=0;i<N;i++){
+  const p=rest[i],breath=sin(t-.46*cos(tau*i/N))
+  p.x*=1-quiet*(.078-.019*breath)
+  p.y*=1-quiet*(.13-.036*breath)
+  p.y+=extent*quiet*(.04-.016*breath)
+  p.z*=1-quiet*(.06+.016*breath)
+ }
+}
+function shape(rest,extent,clock,gaze,pulse,morph){
  const a=.18+.29*gaze.y+.2*sin(clock*.69),b=-.32+.46*gaze.x+.23*sin(clock*.52),c=-.32+.18*sin(clock*.57)+pulse*.12;
  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
- const blend=(.11+.29*pet.morph)*(1-cos(clock*.59));
+ const blend=(.11+.29*morph)*(1-cos(clock*.59));
  for(let i=0;i<N;i++){
   const t=tau*i/N+3.7;
   const p=curves[mode](t),q=curves[(mode+1)%4](t);
@@ -950,13 +1563,18 @@ function pose(){
   rest[i]={x,y,z:n*cos(b)-u*sin(b)};
   x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)
  }
- base=extent*(1-.34*pet.sleep)*(1.93+.04*sin(clock*1.6))/Math.max(x1-x0+1.35,y1-y0+1.35);
+ const base=extent*(1.93+.04*sin(clock*1.6))/Math.max(x1-x0+1.35,y1-y0+1.35);
  for(const p of rest){
   p.x=(p.x-(x0+x1)/2)*base;p.y=(p.y-(y0+y1)/2)*base;p.z*=base
  }
+ return base
 }
 // Use a broad gradient for steering, and a shorter one at contact.
 // Limit the correction so opposing surfaces cannot throw a coil across a word.
+function boundX(x,pad){
+ const extra=entrance?.margin||0
+ return clamp(x,pad-(arrivalSide<0?extra:0),pageW-pad+(arrivalSide>0?extra:0))
+}
 function push(p,margin){
  const d=outline.distance,room=d(p.x,p.y);
  if(room>margin+6)return;
@@ -969,14 +1587,17 @@ function push(p,margin){
  }
  if(length<.01)return;
  const force=Math.min(4.5,(margin+6-room)**2/(margin+12)*.52)/length;
- p.x=clamp(p.x+nx*force,4,pageW-4);p.y=clamp(p.y+ny*force,4,pageH-4)
+ p.x=boundX(p.x+nx*force,4);p.y=clamp(p.y+ny*force,4,pageH-4)
 }
 // The two sides of the knot follow the same trail, with a small
 // sinusoidal offset on each side that contracts as the gap narrows.
 const spine=[];
 let winding=0;
 function followTrail(dt){
- winding+=((path.length?1:0)-winding)*(1-Math.exp(-dt*(path.length?6:3.6)));
+ const bend=scrolling?.bend||0
+ const moving=scrolling?(home ? .81 : .35+.46*ease(1-(clock-scrolling.moved)/.35)):path.length?1:0
+ if(!opened)winding=1-ease((birth-.57)/.37)
+ else winding+=(moving-winding)*(1-Math.exp(-dt*(moving?6:3.6)));
  if(winding<.01||trail.length<2)return;
  let j=1,at=0;
  for(let k=0;k<=N/2;k++){
@@ -988,7 +1609,35 @@ function followTrail(dt){
   const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
   const room=outline.distance(x,y);
   const wave=Math.min(room*.32,base*.78)*sin(phase*3-8*k/N);
-  spine[k]={x,y,nx:(b.y-a.y)/d,ny:(a.x-b.x)/d,wave,room}
+  const drawn=opened||j<trail.length-1?1:ease((at+d-length)/5)
+  spine[k]={x,y,nx:(b.y-a.y)/d,ny:(a.x-b.x)/d,wave,room,drawn}
+ }
+ if(!bend)return
+ // Swim the spine itself, so a wave can open into a paragraph break
+ // even when the tip and tail are both in the same narrow margin.
+ const slope=4*extent*winding/N*1.05
+ let last=0
+ for(let k=0;k<=N/2;k++){
+  const p=spine[k],u=2*k/N
+  const bias=1-ease((Math.min(p.x,pageW-p.x)/extent-.45)/.8)
+  const roll=.31*sin(phase*4.2-7.4*u)+.09*bias
+  const side=-scrolling.side*Math.sign(roll)
+  const limit=Math.min(last+slope,extent*bend*Math.abs(roll)*ease(6*u))
+  let shift=0,d=p.room
+  while(shift<limit&&d>6.4){
+   const next=Math.min(limit,shift+Math.max(1,d-6.4))
+   d=outline.distance(p.x+side*next,p.y)
+   if(d>=6.4)shift=next
+  }
+  p.shift=side*shift;last=shift
+ }
+ // Ease into tight clearances on both sides of the bend, without
+ // averaging a strand back across an obstacle.
+ for(let k=N/2;k>0;k--){
+  const p=spine[k]
+  last=Math.min(last+slope,Math.abs(p.shift))
+  p.x+=Math.sign(p.shift)*last
+  p.room=outline.distance(p.x,p.y)
  }
 }
 // Sample the closed spine every fourth ring. Spread contacts along the
@@ -1031,16 +1680,89 @@ function bend(p,q,r,width){
  const usable=(a+b)/Math.max(.01,4*sine);
  return width*(.70+.30*ease((usable/width-.55)/.95))
 }
+// Bend the strand itself. A turn toward the viewer exposes the end of
+// several neighboring coils. The pupils still have to fit the resulting gaps.
+const attention={index:-1,amount:0,eye:null}
+function nearTurn(i,j){return cycle(i-j+N/2)-N/2}
+function frontTurn(points,tip){
+ let best=-Infinity,index=0
+ for(let i=0;i<N;i++){
+  if(tip!=null&&Math.abs(nearTurn(i,tip))<26)continue
+  const p=points[i]
+  const value=p.z-.12*p.y
+  if(value>best){best=value;index=i}
+ }
+ return index
+}
+function bendStrand(points,radius,index,amount,age,scale){
+ if(index<0||amount<.001)return
+ for(let i=0;i<N;i++){
+  const p=points[i],j=nearTurn(i,index),d=Math.abs(j)
+  // The far side of the spring takes up the slack a beat later.
+  const t=age-.29*d/(N*.5)
+  const wave=t>0?sin(t*10.8)*Math.exp(-t*4.3)*scale:0
+  const shoulder=Math.exp(-j*j/430)
+
+  const pull=amount*shoulder
+  p.x+=p.x*(wave*.17-pull*.045)+radius*wave*.16*sin(j*tau/N)
+  p.y-=radius*(.24*pull+.62*wave)-p.y*(wave*.13+pull*.036)
+  p.z+=radius*(.36*pull+wave*.62)
+ }
+}
+// Attention uses the same narrow oval as a travelling coil. As the spring
+// braces, the surrounding turns open with it. Their depth still comes from
+// the simulated spine, including the ripple travelling around the back.
+function coilOpening(travel,amount){
+ const awake=.92*ease(amount/.52)+.38*ease((amount-.54)/.82)
+ return .09+.15*Math.max(travel,awake)
+}
+function response(dt){
+ const job=errand?.stage==='working',bump=errand?.stage==='bump'
+ const age=job?clock-errand.start-errand.notice:bump?clock-errand.start:-1
+ const accent=job?errand.alarm:age<0?0:ease(age/.13)*(1-ease((age-.28)/.48))
+ const active=errand&&errand.stage!=='approach'
+ const want=active ? .54+(job?.82:.44)*accent : entrance ? entrance.open*.59 : peek*.47
+ if(want&&attention.index<0&&body.length){
+  const tip=errand?.tip??(errand?.touch?body.reduce((n,p,i)=>dist(p,errand.touch)<dist(body[n],errand.touch)?i:n,0):null)
+  attention.index=frontTurn(body,tip)
+  // On first paint he is already at work.
+  if(job)attention.amount=want
+ }
+ attention.amount+=(want-attention.amount)*(1-Math.exp(-dt*(want>attention.amount?19:10)))
+ if(!want&&attention.amount<.003)attention.index=-1
+ bendStrand(rest,base,attention.index,attention.amount,age,job?1.35:.7)
+ if(job){
+  const {brace,back,hurry,stroke}=errand
+  // The held tip stays pinned by reachPose; the back loop recoils, takes
+  // up the stretch, then leans into the last hurried half-turn.
+  for(let i=0;i<N;i++){
+   const q=rest[i]
+   const rear=.5-.5*cos(tau*(i-(errand.tip??0))/N)
+   const lift=(.36+.27*rear)*brace-.17*hurry+(.12+.06*rear)*stroke
+   const twist=back*(.68*brace-.24*hurry+.25*stroke)
+   const x=q.x,y=q.y
+   q.x=x*(1-.13*brace)+twist*y+extent*back*(brace-.54*hurry+.17*stroke)
+   q.y=y*(1+.14*brace)-twist*x-extent*lift
+  }
+ }
+}
 function simulate(dt){
  pose();
  if(!body.length)for(const p of rest)body.push({x:pos.x+p.x,y:pos.y+p.y,z:p.z,vx:0,vy:0});
+ response(dt);
  if(!dt)return;
+ if(!opened){
+  phase+=dt*1.83
+  pullStack(dt)
+  relax(dt*60)
+  return
+ }
  followTrail(dt);
- const run=target||path.length||pet.shy;
- const motionLevel=entrance?.unfold!=null ? .12+.6*entrance.unfold : run?1:pet.curious*.9
+ const run=target||path.length||pet.shy||scrolling;
+ const motionLevel=entrance ? entrance.drive : run?1:pet.curious*.9
  turn+=(motionLevel-turn)*(1-Math.exp(-dt*(run?5:2.6)));
  const dx=pos.x-body[0].x,dy=pos.y-body[0].y;
- if(interest<.04&&Math.hypot(dx,dy)>15)heading=Math.atan2(dy,dx);
+ if(!entrance&&interest<.04&&Math.hypot(dx,dy)>15)heading=Math.atan2(dy,dx);
  phase+=dt*((watching?.91:1.4)+pulse)*(1-.9*pet.sleep);
  const wanted=heading+Math.atan2(sin(Math.atan2(gaze.y,gaze.x)-heading),cos(Math.atan2(gaze.y,gaze.x)-heading))*interest;
  yaw+=Math.atan2(sin(wanted-yaw),cos(wanted-yaw))*(1-Math.exp(-dt*5));
@@ -1091,9 +1813,12 @@ function simulate(dt){
   p.y+=clamp(p.vy*damping+(wy-p.y)*spring*dt60,-step,step)*dt60;
   p.z+=(q.z*(1-front)+front*base*1.45-p.z)*(1-Math.exp(-dt*6))
  }
+ relax(dt60)
+}
+function relax(dt60){
  // Limit local strain, leaving slack for broad bends and reversals.
  for(let pass=0;pass<9;pass++){
-  if(pass%3===0)separate();
+  if(pass%3===0&&(opened||birth>.46))separate();
   for(let k=0;k<N;k++){
    const i=pass%2?k:N-1-k,p=body[i],q=body[cycle(i+1)];
    const x=q.x-p.x,y=q.y-p.y,d=Math.sqrt(x*x+y*y);
@@ -1107,9 +1832,9 @@ function simulate(dt){
    p.x+=(r.x+q.x-2*p.x)*smooth;p.y+=(r.y+q.y-2*p.y)*smooth;
    if(pass%3===2){
 
-    push(p,Math.min(26,base*.55)*(1-.43*winding));
+    if(opened||p.growth>.55)push(p,Math.min(26,base*.55)*(1-.43*winding));
     const padding=Math.min(10,base*.38);
-    p.x=clamp(p.x,padding,pageW-padding);
+    p.x=boundX(p.x,padding);
     p.y=clamp(p.y,padding,pageH-padding)
    }
   }
@@ -1117,10 +1842,10 @@ function simulate(dt){
  for(let idx=0;idx<N;idx++){
   const p=body[idx];
   // Do not let a spring correction fling a ring through a thin stroke.
-  const lane=spine[Math.min(idx,N-idx)];
-  if(winding>.04&&lane&&trail.length>1){
+  const lane=spine[opened?Math.min(idx,N-idx):Math.abs(nearTurn(idx,firstTurn))];
+  if(winding>.04&&lane&&trail.length>1&&(opened||lane.drawn>.5)){
    const dx=p.x-lane.x,dy=p.y-lane.y,d=hypot(dx,dy);
-   const room=Math.max(2,lane.room-8);
+   const room=Math.max(2,lane.room-(scrolling?Math.min(8,base*.56):8));
    if(d>room){
     const correction=(1-room/d)*ease(winding/.45);
     p.x-=dx*correction;p.y-=dy*correction
@@ -1128,7 +1853,7 @@ function simulate(dt){
   }
   const delta=hypot(p.x-p.oldX,p.y-p.oldY);
   const safe=Math.max(0,outline.distance(p.oldX,p.oldY)-6);
-  if(delta>safe&&winding<.45&&outline.distance(p.x,p.y)<7){
+  if(delta>safe&&winding<.45&&outline.distance(p.x,p.y)<7&&(!scrolling||outline.distance(p.x,p.y)<outline.distance(p.oldX,p.oldY))){
    p.x=p.oldX+(p.x-p.oldX)*safe/delta;
    p.y=p.oldY+(p.y-p.oldY)*safe/delta
   }
@@ -1143,27 +1868,38 @@ const pupils=[];
 let lastLook=0,lookAt=null,third=null;
 function updateEyes(rings){
  const dt=Math.min(.05,clock-lastLook);lastLook=clock;
- const visible=opened?ease((turn-.25)/.54):0;
- const focus=errand&&errand.stage!=='approach'?(errand.touch||errand.aim):null;
- if(!visible&&!focus){pupils.length=0;third=null;return}
- const min=clamp(base*.10,1.05,5);
+ const visible=opened&&!entrance?ease((turn-.25)/.54):0;
+ const action=errand&&errand.stage!=='approach'
+ const focus=action?(errand.look||errand.touch||errand.aim):entrance?.aim||(peek?peekAim:null)
+ const opening=action?1:entrance?.open??peek
+ const job=errand?.stage==='working'?errand:null
+
+ if(!visible&&!focus){pupils.length=0;third=null;attention.eye=null;return}
+ // A partly unfurled coil has a correspondingly smaller opening.
+ const min=clamp(base*.10*(opened?1:.45+.55*ease(birth/.25)),1.05,5);
  const candidates=[];
- let fallback=null;
+
  for(let i=rings.length-1;i>=0;i--){
   const r=rings[i];
+  if(r.alpha!=null)continue
+  if(entrance&&(r.p.x<r.rx*.6||r.p.x>pageW-r.rx*.6))continue
   const normal=r.ry>=min&&r.rx>=min*1.32&&r.ry/r.rx>=.16;
-  if(!normal&&(!focus||r.ry<.4))continue;
+  if(!normal)continue;
   let clearance=r.ry;
-  for(let j=i+1;j<rings.length&&clearance>(focus?.35:min*.62);j++){
+  for(let j=i+1;j<rings.length&&clearance>min*.62;j++){
    const s=rings[j],x=r.p.x-s.p.x,y=r.p.y-s.p.y;
+   if(s.alpha<.5)continue
    if(x*x+y*y>(s.rx+r.ry)**2)continue;
    const c=cos(s.angle),v=sin(s.angle);
    const d=Math.hypot((x*c+y*v)/s.rx,(y*c-x*v)/s.ry);
    clearance=Math.min(clearance,(d-1)*s.ry)
   }
-  if(focus&&clearance>(fallback?.clearance||0))fallback={r,clearance};
-  if(!normal||clearance<min*.62)continue;
-  const score=Math.min(clearance,r.ry)*.6+r.rx*.23+Math.min(r.ry,25)*.32+i*.035;
+  if(clearance<min*.62)continue;
+  let score=clearance*.6+r.rx*.23+Math.min(r.ry,25)*.32+i*.035
+  if(focus&&attention.index>=0){
+   const nearby=Math.exp(-(nearTurn(r.i,attention.index)**2)/380)
+   score*= (1+nearby*.95)*(1-.9*(r.p.reach||0))
+  }
   candidates.push({r,score,clearance})
  }
  candidates.sort((a,b)=>b.score-a.score);
@@ -1171,125 +1907,210 @@ function updateEyes(rings){
   const pick=candidates.find(({r})=>dist(r.p,eye.p)<Math.max(28,base*.88)&&!r.eye);
   if(pick){
    eye.p=pick.r.p;eye.gap=pick.clearance;pick.r.eye=eye;
-   eye.open=Math.min(1,eye.open+dt*5)
+   eye.open=job?1:Math.min(1,eye.open+dt*5)
   }else eye.open-=dt*8
  }
  for(let i=pupils.length-1;i>=0;i--)if(pupils[i].open<=0)pupils.splice(i,1);
  for(const {r,clearance} of candidates){
   if(pupils.length===2)break;
   if(r.eye||clearance<min*.86||pupils.some(e=>dist(e.p,r.p)<base*1.6))continue;
-  r.eye={p:r.p,open:.02,gap:clearance,x:0,y:0};pupils.push(r.eye)
+  r.eye={p:r.p,open:job?1:.02,gap:clearance,x:0,y:0};pupils.push(r.eye)
  }
  // Let a third opening earn its pupil. Follow the same bend as it moves,
  // and close it a little before the two neighboring openings crowd it.
  const clearPair=pupils.length===2&&pupils.every(e=>e.open>.65);
  const roomy=({r,clearance},hold)=>!r.eye&&clearance>=min*(hold?.69:.84)
   &&r.ry>=min*(hold?1:1.11)
-  &&pupils.every(e=>dist(e.p,r.p)>base*(hold?1.28:1.60));
+  &&pupils.every(e=>dist(e.p,r.p)>base*(job?1.22:hold?1.28:1.60));
  if(third){
-  const slot=candidates.find(c=>roomy(c,true)&&dist(c.r.p,third.p)<Math.max(13,base*.8));
+  const slot=candidates.find(c=>roomy(c,true)&&dist(c.r.p,third.p)<Math.max(13,base*(job?1.08:.8)));
   if(slot){
    third.p=slot.r.p;third.gap=slot.clearance;slot.r.eye=third;
-   const wide=playing&&clearPair&&turn>.55&&pupils.every(e=>dist(e.p,third.p)>base*1.42);
-   third.open=clamp(third.open+dt*(wide?5:-6.5),0,1);
+   const wide=playing&&clearPair&&(job||turn>.55&&pupils.every(e=>dist(e.p,third.p)>base*1.42));
+   third.open=job?1:clamp(third.open+dt*(wide?5:-6.5),0,1);
   }else third.open-=dt*9;
   if(third.open<=0)third=null
  }
- if(!third&&playing&&clearPair&&turn>.68){
+ if(!third&&playing&&clearPair&&(turn>.68||job)){
   const slot=candidates.find(c=>roomy(c,false));
-  if(slot)third={p:slot.r.p,open:.01,gap:slot.clearance,x:0,y:0}
- }
- // Keep one normal pupil awake even when the loop slows down to inspect something.
- let awake=null;
- if(focus){
-  const slot=candidates.find(c=>c.r.eye&&c.r.eye!==third&&c.clearance>=fallback.clearance*.78)
-   ||fallback;
   if(slot){
-   const {r,clearance}=slot;
-   awake=r.eye??={p:r.p,open:1,gap:clearance,x:0,y:0};
-   awake.open=1;
+   third={p:slot.r.p,open:job?1:.01,gap:slot.clearance,x:0,y:0}
+   slot.r.eye=third
   }
  }
+ // Focus is a gaze target for one of the existing eyes. It cannot create
+ // another pupil or claim a ring that would be hidden during normal motion.
+ let awake=null
+ if(focus){
+  const eyes=candidates.filter(({r})=>r.eye&&r.eye!==third)
+  const pick=eyes.find(({r})=>r.eye===attention.eye&&(r.p.reach||0)<.14)||eyes[0]
+  if(pick){
+   awake=pick.r.eye
+   awake.open=1
+  }
+ }
+ attention.eye=awake
  for(const {eye,p,rx,ry,angle} of rings){
   if(!eye)continue;
-  const aim=focus||(!watching&&pointer)||lookAt;
+  // All the eyes follow the work. Only their glances are staggered.
+  const delay=eye===awake?0:eye===third?.28:.135
+  const stare=job&&catchesViewer(job,delay)
+  const aim=job?(stare?job.viewer:job.touch):focus||(!watching&&pointer)||lookAt;
   const dx=aim?aim.x-p.x:gaze.x*90,dy=aim?aim.y-p.y:gaze.y*90;
   const length=Math.max(32,hypot(dx,dy));
   const c=cos(angle),s=sin(angle);
-  const u=(dx*c+dy*s)/length*.36*rx,v=(dy*c-dx*s)/length*.26*ry;
-  const follow=1-Math.exp(-dt*13);
+  const direct=stare&&!job.viewer
+  const u=direct?0:(dx*c+dy*s)/length*.36*rx,v=direct?0:(dy*c-dx*s)/length*.30*ry;
+  const follow=1-Math.exp(-dt*(errand?.stage==='working'?29:13));
   eye.x+=(u*c-v*s-eye.x)*follow;eye.y+=(u*s+v*c-eye.y)*follow;
-  const blink=eye===awake?1:pet.blink;
-  eye.radius=Math.min(ry*.53,eye.gap*.72,base*.216)*(eye===awake?1:visible)*ease(eye.open);
-  if(eye===awake){
-   // Keep the gaze inside the exposed part of the opening.
-   const room=Math.max(0,eye.gap-eye.radius)
-   const scale=Math.min(1,room/Math.max(.01,hypot(eye.x,eye.y)))
-   eye.x*=scale;eye.y*=scale
-  }
-  eye.blink=blink
+  const amount=job?1:eye===awake?opening:visible
+  eye.radius=Math.min(ry*.53,eye.gap*.72,base*.216)*amount*ease(eye.open)
+  eye.blink=job||eye===awake?1:pet.blink
  }
 }
 function pupil(eye,p){
  if(!eye||eye.radius<.15)return;
- ctx.save();ctx.clip();ctx.fillStyle=document.body.classList.contains('night')?'#ffc3a4':'#55200e';
+ ctx.save();ctx.clip();ctx.fillStyle=pupilInk;
  ctx.beginPath();ctx.ellipse(p.x+eye.x,p.y+eye.y,eye.radius,eye.radius*eye.blink,0,0,tau);ctx.fill();ctx.restore()
+}
+// Dock the live canvas inside the link. Only its coordinate origin changes.
+// Each ring keeps its position, velocity, depth and phase through the landing.
+const slot=document.querySelector('.lemni-slot')
+const berth=slot?.attachShadow({mode:'open'})
+let parked=false,slotInView=true
+function parkInHeader(){
+ const width=slot.getBoundingClientRect().width||38
+ const center=width*2
+ if(docking){
+  const dx=center-docking.goal.x,dy=center-docking.goal.y
+  for(const p of body){p.x+=dx;p.y+=dy}
+ }else{
+  body.length=0;turn=interest=attentive=pulse=0
+  gaze.x=gaze.y=0;colors()
+ }
+ parked=true;docking=null;playing=entering=false;opened=true
+ pos=opening={x:center,y:center};extent=width*.45
+ pageW=pageH=2*center
+ outline={distance:()=>pageW}
+ figures.clear();release();restEyes();idle=clock
+ ratio=ratio||2
+ canvas.width=canvas.height=Math.round(pageW*ratio)
+ slot.style.position='relative'
+ Object.assign(canvas.style,{position:'absolute',inset:'-150% auto auto -150%',width:'400%',height:'400%',opacity:'1',display:'block'})
+ canvas.removeAttribute('id')
+ berth.append(canvas)
+ render()
+}
+function syncMark(){
+ if(!slot)return
+ const bound=!following()&&!playing&&!entering
+ slot.style.visibility=bound?'visible':'hidden'
+ if(!bound)return
+ if(!parked)parkInHeader()
+ cancelAnimationFrame(frame)
+ if(!paused&&!suspended&&!document.hidden&&slotInView){
+  last=performance.now()
+  frame=requestAnimationFrame(loop)
+ }
+}
+if(slot)new IntersectionObserver(([entry])=>{
+ slotInView=entry.isIntersecting
+ if(parked)syncMark()
+}).observe(slot)
+
+// Sample extra turns between stretched springs without changing the physics
+// or the eye anchors. Keep each midpoint as the next pair of turns fades in.
+function fillStrand(rings){
+ const count=rings.length
+ for(let j=0;j<count;j++){
+  const a=rings[j],b=rings[(j+1)%count]
+  if(cycle(a.i+1)!==b.i)continue
+  const width=(a.rx+b.rx)*.5
+  const distance=dist(a.p,b.p)
+  const pitch=Math.max(2.15,1+.29*width)
+  let gap=distance
+  if(width>.55&&distance>pitch){
+   const da=b.angle-a.angle,angle=.5*Math.atan2(sin(2*da),cos(2*da))
+   const first=rings.length
+   for(let parts=2;parts<=8;parts*=2){
+    const alpha=ease((2*distance/(parts*pitch)-1)/.48)
+    if(!alpha)break
+    gap+=(distance/parts-gap)*alpha
+    for(let k=1;k<parts;k+=2){
+     const t=k/parts,u=1-t
+     const p={x:u*a.p.x+t*b.p.x,y:u*a.p.y+t*b.p.y,z:u*a.p.z+t*b.p.z}
+     // When the tip is intentionally holding a mark, carry its tapered
+     // width through the contact just like the surrounding turns.
+     const radius=u*a.rx+t*b.rx
+     const rx=a.p.reach||b.p.reach?radius:Math.min(radius,outline.distance(p.x,p.y)-2)
+     if(rx<.45)continue
+     rings.push({p,rx,ry:u*a.ry+t*b.ry,angle:a.angle+t*angle,alpha})
+    }
+   }
+   for(let i=first;i<rings.length;i++)rings[i].gap=gap
+  }
+  a.gap=Math.max(a.gap,gap);b.gap=Math.max(b.gap,gap)
+ }
+ for(const r of rings)r.ry=Math.min(r.rx,Math.max(r.ry,.68*r.gap))
 }
 function render(){
  atHome();
 
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,pageW,pageH);
- if(!opened){
-  if(!birth)return;
-  pose();body.length=0;
-  const spread=ease(birth*1.35);
-  for(const q of rest)body.push({x:pos.x+spread*q.x,y:pos.y+spread*q.y,z:q.z,vx:0,vy:0});
-  if(birth<.16){
-   ctx.beginPath();ctx.fillStyle=ink;ctx.arc(pos.x,pos.y,seedPoint.r*1.3+birth*32,0,tau);ctx.fill();
-   ctx.globalAlpha=ease(birth/.16);
-  }
- }
+ if(!opened&&firstTurn==null)return
  if(!body.length)simulate(0);
- ctx.fillStyle=paper;ctx.strokeStyle=ink;ctx.lineWidth=.87;
- const rings=[],posed=reachPose();
+ ctx.fillStyle=paper;ctx.strokeStyle=ink;ctx.lineWidth=home?.87:clamp(extent*.025,.39,.87);
+ if(errand?.line)drawRule(errand.line)
+ const rings=[],posed=reachPose(),aperture=coilOpening(turn,attention.amount);
  for(let i=0;i<N;i++){
   const p=posed[i],q=posed[cycle(i+3)],r=posed[cycle(i-3)],t=tau*i/N;
+  if(!opened&&p.growth<.04)continue
   const l=q.x-r.x,m=q.y-r.y,n=q.z-r.z;
   const head=Math.exp(-(Math.min(i,N-i)**2)/220)*turn;
-  const nominal=base*(1+.062*turn*sin(phase*3.6-13*Math.min(i,N-i)*2/N))*(opened?1:.17+.83*ease(birth*1.45))*(.62+.112*cos(5*t-pet.time*1.7)+.06*cos(3*t+pet.time)+.24*head);
-  const desired=opened?bend(p,body[cycle(i+6)],body[cycle(i-6)],nominal):nominal;
-  const width=p.width=opened?(p.width??desired)*.74+desired*.26:desired;
-  let rx=Math.max(.01,Math.min(width,p.reach?Math.max(free(p),width*(1-.7*p.reach)):free(p)))
-  let ry=Math.min(rx,Math.max(
-   rx*clamp(Math.abs(n)/(hypot(l,m,n)||1),.09+.15*turn,.99),
-   .68*Math.max(dist(p,posed[cycle(i-1)]),dist(p,posed[cycle(i+1)]))
-  ));
-  const ring={p,rx,ry,angle:Math.atan2(m,l)+PI/2}
+  const nominal=base*(1+.062*turn*sin(phase*3.6-13*Math.min(i,N-i)*2/N))*(opened?1:p.growth)*(.62+.112*cos(5*t-pet.time*1.7)+.06*cos(3*t+pet.time)+.24*head);
+  const desired=bend(p,posed[cycle(i+6)],posed[cycle(i-6)],nominal);
+  const width=body[i].width=(body[i].width??desired)*.74+desired*.26;
+  const available=scrolling?.bend?Math.max(0,outline.distance(p.x,p.y)-5+2*scrolling.bend):free(p)
+  let rx=Math.max(.01,Math.min(width,p.reach?Math.max(available,width*(1-.7*p.reach)):available))
+  const ry=rx*clamp(Math.abs(n)/(hypot(l,m,n)||1),aperture,.99)
+  const ring={i,p,rx,ry,gap:0,angle:Math.atan2(m,l)+PI/2}
   rings.push(ring)
  }
+ fillStrand(rings)
  rings.sort((a,b)=>a.p.z-b.p.z)
- if(entrance)peekIn(rings);else updateEyes(rings);
- if(peek>0&&!playing&&!returning){
-  // Let the same foreground coil open and close without jumping between strands.
-  const r=rings.find(r=>r.p===peekRing);
-  if(r){
-   const dx=peekAim.x-r.p.x,dy=peekAim.y-r.p.y,len=Math.max(60,hypot(dx,dy));
-   r.ry+=peek*Math.max(0,r.rx*.42-r.ry);
-   const reach=r.ry*.36;
-   r.eye={x:dx/len*reach,y:dy/len*reach,radius:Math.min(3.9,r.ry*.48)*peek,blink:peek}
-  }
- }
- for(const {p,rx,ry,angle,eye} of rings){
+ updateEyes(rings);
+ for(const ring of rings){
+  const {p,rx,ry,angle,eye}=ring
+  ctx.globalAlpha=ring.alpha??1
   ctx.beginPath();ctx.ellipse(p.x,p.y,rx,ry,angle,0,tau);ctx.fill();ctx.stroke();pupil(eye,p)
  }
  ctx.globalAlpha=1;
 
 }
 function loop(now){
- if(paused||(!home&&(suspended||(!playing&&!entering))))return;
- const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
+ if(paused||(!home&&(suspended||(!playing&&!entering&&!parked))))return;
+ if(parked&&(!slotInView||document.hidden))return;
+ if(parked&&now-last<30){frame=requestAnimationFrame(loop);return}
+ const dt=clamp((now-last)/1000,0,1/30);last=now;clock+=dt;
+ if(scrolling)carryScroll()
+ if(!home&&!parked)updateFigures()
  if(entrance&&clock-entrance.start>=entrance.duration)finishEntrance()
- think(dt);if(opened){const steps=Math.ceil(dt*90);for(let i=0;i<steps;i++)simulate(dt/steps);}render();frame=requestAnimationFrame(loop)
+ const prior=pos,wasParked=parked
+ think(dt);if(!wasParked&&parked)return;if(!home&&!playing&&!entering&&!parked)return
+ if(opened||firstTurn!=null){
+  // Keep the same solver frequency at 60/90/120Hz. Ease the guide point
+  // between samples instead of springing twice toward a jumped target.
+  const steps=Math.max(1,Math.round(dt*120))
+  const end=pos
+  if(dt>0)for(let i=1;i<=steps;i++){
+   const f=i/steps
+   if(i<steps&&prior&&dist(prior,end)<extent)
+    pos={x:prior.x+(end.x-prior.x)*f,y:prior.y+(end.y-prior.y)*f}
+   else pos=end
+   simulate(dt/steps)
+  }
+ }
+ render();frame=requestAnimationFrame(loop)
 }
 function playback(restart=false){
  tidy()
@@ -1298,11 +2119,14 @@ function playback(restart=false){
  if(!paused){last=performance.now();if(!restart)idle=clock;frame=requestAnimationFrame(loop)}
 }
 if(home)motion.onclick=()=>{paused=!paused;remember(pauseKey,paused);playback()};
-quiet.onchange=()=>{paused=quiet.matches||saved(pauseKey);if(home)playback(true);else if(paused)hideVisitor();else appear()};
+quiet.onchange=()=>{paused=quiet.matches||saved(pauseKey);if(home)playback(true);else if(paused)hideVisitor();else appear();syncMark()};
 document.addEventListener('pointermove',e=>{
  if(errand&&e.target.closest('a')&&!e.target.closest('a').contains(errand.el)&&errand.stage==='approach'){tried.delete(errand.el);repeatAt=clock+3;tidy();release()}
  if((home||entering)&&!playing&&!paused&&e.pointerType!=='touch')cursor=guestPoint(e);
- if(!playing||paused||scrolling||e.pointerType==='touch'||e.target.closest('footer button,#call'))return;
+ if(docking||!playing||paused||scrolling||e.pointerType==='touch'||e.target.closest('footer button,#call'))return;
+ if(errand?.stage==='working'){
+  errand.viewer=guestPoint(e)
+ }
  if(errand)return
  const next=guestPoint(e);
  pet.gesture(next,e.timeStamp);
@@ -1310,7 +2134,7 @@ document.addEventListener('pointermove',e=>{
  pointer=next;notice()
 });
 function invite(el,wait){
- if(errand||scrolling)return
+ if(docking||errand||scrolling)return
  clearTimeout(delay);delay=setTimeout(()=>{if(hovered===el&&target!==el&&!pet.shy)visit(el,null,false)},wait)
 }
 function leave(el){
@@ -1319,12 +2143,14 @@ function leave(el){
  if(!watching&&target===el)delay=setTimeout(()=>{if(!hovered&&!watching&&!pet.shy)driftClear()},290)
 }
 for(const el of links){
- el.addEventListener('pointerenter',e=>{if(playing&&e.pointerType!=='touch'&&clock-wake>.2){hovered=el;notice();invite(el,115)}});
+ el.addEventListener('pointerenter',e=>{if(playing&&!docking&&e.pointerType!=='touch'&&clock-wake>.2){hovered=el;notice();invite(el,115)}});
  el.addEventListener('pointerleave',()=>leave(el));
- el.addEventListener('focus',()=>{if(playing&&el.matches(':focus-visible')){hovered=el;notice();invite(el,60)}});
+ el.addEventListener('focus',()=>{if(playing&&!docking&&el.matches(':focus-visible')){hovered=el;notice();invite(el,60)}});
  el.addEventListener("blur",()=>leave(el))
 }
 document.addEventListener('pointerdown',e=>{
+ if(docking||scrolling)return
+ if(errand?.stage==='working'&&errand.el.contains(e.target)){tidy();release();if(!following())return}
  if(!playing||paused||!opened||e.target.closest('a,button'))return;
  // A visitor stirring the orb can draw him into the mesh, even mid-poke.
  if(e.target.matches('.notebook header canvas')&&!scrolling&&!suspended){
@@ -1346,17 +2172,25 @@ document.addEventListener('pointerdown',e=>{
 });
 document.documentElement.addEventListener('pointerleave',()=>{cursor=null;pointer=null;if(hovered)leave(hovered)});
 if(home){
-sky.onclick=()=>{sky.setAttribute('aria-pressed',document.body.classList.toggle('night'));colors();render()};
+sky.onclick=()=>{sky.setAttribute('aria-pressed',document.body.classList.toggle('night'));colors();syncMark();render()};
 document.fonts.ready.then(()=>{outline=inkMap(pageW,pageH,seed)});
 window.addEventListener('resize',()=>{if(pageW!==document.documentElement.clientWidth||pageH!==document.body.offsetHeight){const prior=wake;measure();wake=prior}});
-window.addEventListener('scroll',()=>{tidy();if(playing&&!paused&&clock-wake>.4){idle=clock-2;nextVisit=clock+1.6}},{passive:true});
+window.addEventListener('scroll',pageMoved,{passive:true});
 playback(true)
 }else{
+ const dirty=el=>{const f=figures.get(el);if(f)f.dirty=true}
+ const marks=new MutationObserver(records=>{
+  for(const {target} of records)dirty(target.closest('svg'))
+ })
+ for(const svg of document.querySelectorAll('svg'))
+  marks.observe(svg,{attributes:true,childList:true,subtree:true})
+ document.addEventListener('lemni-terrain',e=>dirty(e.target))
+ document.addEventListener('animationend',e=>{if(e.target.matches('.timeline line'))dirty(e.target.ownerSVGElement)})
  const observer=new MutationObserver(checkActivity)
  for(const el of document.querySelectorAll('dialog,figure'))observer.observe(el,{attributes:true,attributeFilter:['open','class']})
  document.addEventListener('visibilitychange',checkActivity)
  window.addEventListener('resize',refreshVisitor)
- window.addEventListener('scroll',refreshVisitor,{passive:true})
+ window.addEventListener('scroll',pageMoved,{passive:true})
  document.addEventListener('toggle',refreshVisitor,true)
  document.fonts.ready.then(refreshVisitor)
  new ResizeObserver(refreshVisitor).observe(document.body)

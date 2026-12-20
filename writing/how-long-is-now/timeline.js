@@ -126,3 +126,40 @@ chart.addEventListener('lemni-touch',({detail})=>{
  }
 })
 chart.addEventListener('pointerdown',returnPoint,true)
+
+// The second entrance sets seven real scale marks, leaving the intervals alone.
+const ticks=[...chart.querySelectorAll('g:first-of-type > path')].slice(9,16)
+let settingTicks=false
+function restoreTicks(){
+ if(!settingTicks)return
+ for(const tick of ticks){
+  for(const key of ['visibility','transform','stroke','stroke-width'])tick.removeAttribute(key)
+ }
+ settingTicks=false
+}
+chart.addEventListener('lemni-build',({detail})=>{
+ if(!detail||play||drag||near||chart.matches(':focus-within,:hover'))return restoreTicks()
+ const matrix=chart.getScreenCTM()
+ if(!matrix)return restoreTicks()
+ settingTicks=true
+ const {seam,beat,hold,fade}=detail
+ // The marks at x=90…150 share the ten-unit spacing of the ruler.
+ const x=80+10*seam, lift=16*beat
+ const contact=new DOMPoint(x,17-lift-12*hold).matrixTransform(matrix)
+ detail.contact={x:contact.x,y:contact.y}
+ for(const [i,tick] of ticks.entries()){
+  if(seam<=i){
+   tick.setAttribute('visibility','hidden')
+   continue
+  }
+  const moving=seam<i+1
+  const weight=fade*(1+clamp(i+2-seam,0,1))
+  const dx=moving?x-(90+i*10):0,dy=moving?-lift:0
+  tick.removeAttribute('visibility')
+  tick.setAttribute('stroke','var(--mark)')
+  tick.setAttribute('stroke-width',1+weight)
+  tick.setAttribute('transform',`translate(${dx} ${24+dy}) scale(1 ${1+.4*weight}) translate(0 -24)`)
+ }
+})
+chart.addEventListener('pointerdown',restoreTicks,true)
+chart.addEventListener('focusin',restoreTicks,true)

@@ -1,8 +1,12 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wes Smith · Research</title><link rel="stylesheet" href="../site.css?v=lemni1">
-<link rel="stylesheet" href="notebook.css"><body class="notebook"><nav><a class="brand" href="../index.html" aria-label="Wes Smith home"><img src="../lemni.svg" width="38" height="38" alt="">Wes Smith</a><a href="../writing/index.html" >Writing</a><a href="../research/index.html" aria-current="page">Research</a><a href="../software/index.html" >Software</a><a href="https://github.com/wes81796">GitHub <span data-loose="arrow">↗</span></a></nav><main>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><title>Wes Smith · Research</title><link rel="stylesheet" href="../site.css?v=lemni1">
+<link rel="stylesheet" href="notebook.css"><link rel="stylesheet" href="../edition.css"><body class="edition notebook"><nav><a class="brand" href="../index.html" aria-label="Wes Smith home"><span class="lemni-slot" aria-hidden="true"></span>Wes Smith</a><a href="../research/index.html" aria-current="page">Research</a><a href="../software/index.html" >Software</a><a href="../writing/index.html" >Writing</a><a href="https://github.com/wes81796">GitHub <span data-loose="arrow">↗</span></a></nav><main>
 <header>
 <div><h1>Research</h1><p>What happens <i>if…</i></p></div>
-<canvas width="1120" height="600" tabindex="0" role="button" aria-label="Disturb the network"></canvas>
+<figure class="engraving"><canvas width="1120" height="600" tabindex="0" role="button" aria-label="Explore Tiny Dreamer’s attention weights" aria-pressed="false" aria-describedby="matrix-info matrix-readout" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter Space Escape">
+Tiny Dreamer, first block, attention output weights. 11,317 of the 36,864 weights are zero.</canvas>
+<span class="sr-matrix" id="matrix-info">Permanently pruned run, seed 42, step 16,000. Height shows the mean of a 12 by 12 patch. Use arrow keys to explore the matrix. Enter opens the individual weights or returns to the overview. Drag to rotate.</span>
+<span class="sr-matrix" id="matrix-readout" aria-live="polite"></span>
+<figcaption class="legend"><em>Fig. 1</em><span>Block 1 · 36,864 attention output weights</span></figcaption></figure>
 </header>
 <article>
 <div><small>01 &nbsp; / &nbsp; Experiment</small>
@@ -13,7 +17,7 @@
 <figure>
 <div class="switch"><button aria-pressed="true">Equal steps</button><button aria-pressed="false">Equal training loss</button></div>
 <svg id="plot" viewBox="0 0 520 215" tabindex="0" role="slider" aria-label="Training step" aria-valuemin="5120" aria-valuemax="16000"></svg>
-<figcaption><em>Fig. 1</em> Test loss · mean of three seeds · lower is better</figcaption>
+<figcaption><em>Fig. 2</em><span>Test loss · mean of three seeds · lower is better</span></figcaption>
 <output aria-live="polite"></output>
 </figure>
 </article>
@@ -28,7 +32,7 @@
 <button><small>Went well</small>“…The AI assistant patiently walked them through the logic <span>step by step</span>, using analogies and visual examples to clarify abstract concepts. …”<i>process</i></button>
 <button><small>Went badly</small>“…The user, <span>already overwhelmed and anxious</span>, became increasingly frustrated when the AI insisted that the steps were correct …”<i>emotional escalation</i></button>
 </div>
-<figcaption><em>Fig. 2</em> Selected Qwen excerpts · AI–user interactions</figcaption>
+<figcaption><em>Fig. 3</em><span>Selected Qwen excerpts · AI–&#8288;user interactions</span></figcaption>
 </figure>
 </article>
 <article>
@@ -42,9 +46,9 @@
 <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 5"><path d="M55 97Q236 -65 452 96"/><path stroke="var(--rust)" d="M55 114Q116 167 229 168M274 168Q373 169 452 114"/></g>
 <g text-anchor="middle"><text x="34" y="112">16 bit</text><text x="251" y="173">8 bit</text><text x="480" y="112">4 bit</text><text x="253" y="100" class="note">same outcome?</text></g>
 </svg>
-<figcaption><em>Fig. 3</em> Two possible paths · proposed comparison</figcaption>
+<figcaption><em>Fig. 4</em><span>Two possible paths · proposed comparison</span></figcaption>
 </figure>
 </article>
 </main>
 <footer><a href="mailto:wesleysmithwriting@gmail.com">Email me <span data-loose="arrow">↗</span></a><a href="https://github.com/wes81796">GitHub <span data-loose="arrow">↗</span></a></footer>
-<script src="../tiny-dreamer/data.js"></script><script src="notebook.js"></script><script src="../lemni.js" defer></script></body></html>
+<script src="../tiny-dreamer/data.js"></script><script src="weights.js"></script><script src="relief.js"></script><script src="notebook.js"></script><script src="../lemni.js" defer></script></body></html>

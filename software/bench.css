@@ -1,4 +1,4 @@
-.bench{--bg:#f6f4ec;--ink:#24384a;--rule:#273f5440;--rust:#a04124}
+.bench{--bg:#f6f4ec;--ink:#24384a;--rule:#273f5440}
 main{font-family:Georgia,serif}
 header,article{display:grid;align-items:center;grid-template-columns:43fr 53fr;gap:4%}
 header{padding:16px 0}

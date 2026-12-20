@@ -1,0 +1,113 @@
+/* Shared paper, ink and type. Keep the demos' own controls and palettes. */
+body.edition {
+ --ink:#24323c; --bg:#f8f6ef; --paper:var(--bg);
+ --rule:#2938463d; --accent:#8b3047; --accent-light:#f4a6b8; --pupil:#471328;
+ --rust:var(--accent); --mark:var(--accent); --pruned:var(--accent);
+ --book:Georgia,"Times New Roman",serif;
+ --type:Menlo,Consolas,"Liberation Mono",monospace;
+ --sans:"Helvetica Neue",Arial,sans-serif;
+ color:var(--ink);background-color:var(--bg);background-image:url("paper.svg");
+}
+body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--accent-light);--pupil:#ffd5df}
+@media(prefers-color-scheme:dark){
+ body.edition.study{--bg:#171b23;--ink:#f0ede6;--accent:var(--accent-light);--pupil:#ffd5df;--rule:#f0ede648}
+}
+.edition ::selection{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+.edition :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.edition>nav:has(.brand),.edition:not(.legacy)>footer{font-family:var(--sans)}
+.edition>nav .brand{font:600 21px/1.25 var(--sans);letter-spacing:-.045em;gap:9px}
+.edition>nav [aria-current]{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+.edition>nav a:hover,.edition>footer a:hover{color:var(--accent)}
+.edition .intro h1,.edition main>header h1{font-family:var(--book);letter-spacing:-.062em}
+.edition .intro p{font:400 clamp(23px,2.22vw,31px)/1.35 var(--book);letter-spacing:-.024em;max-width:22em}
+.edition .intro p+p{font:400 clamp(17px,1.48vw,20px)/1.5 var(--book);letter-spacing:0;max-width:27em;margin-top:18px;opacity:.9}
+.edition .preview p{font:17px/1.48 var(--book);opacity:.94}
+.edition .preview span,.edition .spread article>a,.edition main>article>div>a{font:500 15px/1.45 var(--sans)}
+.edition .preview small,.edition .spread small,.edition main>article>div>small{
+ font:12px/1.5 var(--type);text-transform:uppercase;letter-spacing:.075em;color:var(--accent)
+}
+.edition .entrylink{border-color:var(--ink)}
+.edition .entrylink strong:after{color:var(--accent)}
+.edition .plate figcaption,.engraving .legend{display:flex;align-items:baseline;gap:15px}
+.edition #call span,.legend span,.edition.notebook article figcaption em{
+ font:12px/1.45 var(--type);letter-spacing:.075em;text-transform:uppercase;color:var(--ink);white-space:nowrap
+}
+.edition .plate figcaption i,.legend i{font:italic 16px/1.4 var(--book);color:var(--ink);opacity:.86}
+.edition #call,.legend em{font:italic 21px/1.25 var(--book);color:var(--accent);margin:0}
+.edition main>header{grid-template-columns:45fr 49fr;gap:6%;padding:32px 0}
+.edition main>header h1{font-size:clamp(72px,9.1vw,124px);margin:0}
+.edition main>header h1+p{font:italic clamp(23px,2.25vw,32px)/1.32 var(--book);letter-spacing:-.035em;margin-top:14px}
+.engraving{min-width:0;margin:0}
+.engraving .legend{justify-content:flex-start;margin:12px 0 0;padding:0;flex-wrap:wrap;row-gap:3px}
+.edition.writing main>header{padding:clamp(54px,6.5vw,92px) 0}
+.edition .definition{align-self:center}
+.edition .definition span{font:18px var(--book);letter-spacing:.02em}
+.edition .definition p{margin-top:9px;font:clamp(22px,2.15vw,30px)/1.34 var(--book);letter-spacing:-.025em}
+.edition .definition b{font:italic .75em var(--book);color:var(--accent);margin-right:.6em}
+.edition .spread h2{font:13px/1.4 var(--type);letter-spacing:.105em}
+.edition .spread article p,.edition .spread aside p,.edition:is(.bench,.notebook) main>article>div>p:not(.lead):not(h2+p){
+ font:clamp(18px,1.52vw,20px)/1.53 var(--book);text-wrap:pretty
+}
+.edition:not(.legacy) main>article:has(>div>small){padding:54px 0;grid-template-columns:45fr 49fr;gap:6%}
+.edition main>article>div>small+h2,.edition .spread h3{font:400 clamp(36px,4.1vw,56px)/1.1 var(--book);letter-spacing:-.045em}
+.edition main>article>div>h2+p{font:italic clamp(21px,1.94vw,26px)/1.32 var(--book);letter-spacing:-.022em}
+.edition.notebook article figcaption{font:italic 16px/1.5 var(--book);color:var(--ink)}
+.edition.notebook article figcaption em{color:var(--accent)}
+.edition.legacy{--slate:#293946;--serif:var(--book);--mono:var(--type)}
+.edition.legacy :is(.prose,.page,.wrap) p{font-family:var(--book)}
+.edition.study .page>p,.edition.study .page section>p{font-size:19px;line-height:1.62}
+@media(max-width:760px){
+ .edition main>header,.edition:not(.legacy) main>article:has(>div>small){grid-template-columns:1fr;gap:24px;padding:34px 0}
+ .edition main>header h1{font-size:clamp(58px,15.5vw,90px)}
+ .edition .intro p{font-size:22px}
+ .edition .intro p+p{font-size:17px;margin-top:14px}
+ .edition.writing main>header{padding:38px 0}
+ .edition .definition{margin-top:18px}
+ .edition .engraving{width:min(100%,460px);justify-self:center}
+ .edition .plate figcaption,.engraving .legend{gap:6px 10px;flex-wrap:wrap}
+ .edition .plate figcaption i,.legend i{font-size:14px}
+ .edition #call,.legend em{font-size:18px}
+ .edition #call span,.legend span{font-size:11px}
+ .edition>nav .brand{font-size:18px}
+}
+@media(max-width:540px){.edition:not(.front)>nav .brand{font-size:0;gap:0}}
+@media print{body.edition{background:white;color:black}}
+
+/* Keep the masthead anchored as the sheet underneath changes. */
+@media (prefers-reduced-motion:no-preference){
+ .edition>nav .brand{view-transition-name:signature}
+ ::view-transition-group(root),::view-transition-group(signature){animation-duration:260ms}
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:260ms}
+ ::view-transition{pointer-events:none}
+ .edition main>header h1,.edition article>header h1,.edition.legacy h1{
+  animation:print-title 560ms cubic-bezier(.2,.7,.23,1) backwards
+ }
+ .edition main>header h1+p,.edition .engraving .legend,
+ .edition .definition,.edition .byline,.edition .spread,.edition .index,.edition:not(.legacy) main>article:has(>div>small){
+  animation:set-ink 460ms 130ms ease-out backwards
+ }
+ .edition .spread,.edition .index,.edition:not(.legacy) main>article:has(>div>small){animation-delay:220ms}
+ .edition .definition p{animation:write-line 550ms 200ms ease-out backwards}
+ .edition .engraving .legend{animation-delay:430ms}
+ .edition .assembly,.edition .timeline,.edition.notebook header canvas{animation:set-ink 460ms 90ms ease-out backwards}
+ .edition .timeline line{animation:rule-in 650ms 150ms cubic-bezier(.18,.73,.2,1) backwards;transform-origin:center;transform-box:fill-box}
+ .edition .timeline line:nth-of-type(2){animation-delay:220ms}
+ .edition .timeline line:nth-of-type(3){animation-delay:300ms}
+}
+@keyframes set-ink{from{opacity:0}to{opacity:1}}
+@keyframes print-title{from{opacity:0;clip-path:inset(-15% 0 100% -10%)}to{opacity:1;clip-path:inset(-15% -10% -20% -10%)}}
+@keyframes write-line{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% -5% -10% 0)}}
+@keyframes rule-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* The workshop is already visible when the visitor walks in. */
+.edition.already-built :is(.assembly,.timeline,.timeline line,.spread,header canvas,.definition p){animation:none}
+
+/* Reserve the same space whether the little resident is here or elsewhere. */
+.edition .lemni-slot{display:inline-block;flex:0 0 auto;width:38px;height:38px;vertical-align:middle;pointer-events:none}
+.edition.legacy .lemni-slot{margin-right:9px}
+.edition.legacy:not(.study) .lemni-slot{--accent:var(--accent-light);--bg:#293946}
+@media(max-width:760px){.edition .lemni-slot{width:32px;height:32px}}
+@media(max-width:540px){
+ .edition:not(.front)>nav .brand{font-size:clamp(12px,3.8vw,17px);gap:5px}
+ .edition:not(.front)>nav:has(.brand){gap:2.4vw;font-size:clamp(11px,3.35vw,15px)}
+ .edition .lemni-slot{width:28px;height:28px}
+}

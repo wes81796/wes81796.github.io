@@ -6,7 +6,6 @@
   --muted: #556170;
   --rule: #d7d6cf;
   --plain: #205581;
-  --pruned: #a33c24;
   --mono: ui-monospace, Menlo, Consolas, monospace;
 }
 * {
@@ -80,7 +79,7 @@ h1 {
   letter-spacing: -0.055em;
 }
 h1 span {
-  color: #ffb292;
+  color: var(--accent-light);
 }
 .intro p {
   max-width: 600px;
@@ -127,7 +126,7 @@ select:hover {
   background: #ebe7df;
 }
 :focus-visible {
-  outline: 3px solid #c56932;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
   z-index: 1;
 }

@@ -8,7 +8,7 @@ const average = (points) =>
 const seeds = Object.keys(records);
 const arms = ["plain", "permanent"];
 const names = ["PLAIN", "PRUNED"];
-const colors = ["#205581", "#a33c24"];
+const colors = ["--plain", "--pruned"].map(key => getComputedStyle(document.body).getPropertyValue(key).trim());
 const plot = $("plot");
 let matched = false;
 
