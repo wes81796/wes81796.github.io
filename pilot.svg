@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" fill="currentColor" role="img" aria-label="Service Pilot">
+  <title>Service Pilot</title>
+  <g transform="translate(0.4,3.5)">
+    <rect x="12.5" y="19" width="3.3" height="19" rx="1.65"/>
+    <rect x="16.5" y="19" width="3.3" height="19" rx="1.65"/>
+    <rect x="20.5" y="19" width="3.3" height="19" rx="1.65"/>
+    <rect x="12.5" y="32" width="11.3" height="9" rx="3.5"/>
+    <rect x="15.4" y="38" width="5.6" height="39" rx="2.8"/>
+    <path d="M82 16 C84.7 21 86.7 26 86.7 33 L86.7 52 L77.3 52 L77.3 33 C77.3 26 79.3 21 82 16 Z"/>
+    <rect x="78.9" y="48" width="6.2" height="29" rx="3.1"/>
+    <path fill-rule="evenodd" d="M24 48 A26 26 0 1 0 76 48 A26 26 0 1 0 24 48 Z
+                                 M27.1 48 A22.9 22.9 0 1 0 72.9 48 A22.9 22.9 0 1 0 27.1 48 Z
+                                 M29.9 48 A20.1 20.1 0 1 0 70.1 48 A20.1 20.1 0 1 0 29.9 48 Z
+                                 M50 33.9 C51.05 42.3 55.7 46.95 64.1 48 C55.7 49.05 51.05 53.7 50 62.1 C48.95 53.7 44.3 49.05 35.9 48 C44.3 46.95 48.95 42.3 50 33.9 Z"/>
+  </g>
+</svg>
