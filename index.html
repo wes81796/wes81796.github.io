@@ -45,8 +45,9 @@
         <ol class="index-list" aria-label="Everything on this site">
           <li><span class="index-n">01</span><a href="/writing/who-was-driving/">Who was driving?</a><span class="index-k">Essay</span></li>
           <li><span class="index-n">02</span><a href="#writing"><cite>I (Plural)</cite></a><span class="index-k">Book in progress</span></li>
-          <li><span class="index-n">03</span><a href="/dramatized-negative/">The Dramatized Negative</a><span class="index-k">Study</span></li>
-          <li><span class="index-n">04</span><a href="https://github.com/wes81796/quantization-path-dependence">Returning to quantization</a><span class="index-k">Planned</span></li>
+          <li><span class="index-n">03</span><a href="/tiny-dreamer/">Tiny Dreamer</a><span class="index-k">Interactive study</span></li>
+          <li><span class="index-n">04</span><a href="/dramatized-negative/">The Dramatized Negative</a><span class="index-k">Study</span></li>
+          <li><span class="index-n">05</span><a href="https://github.com/wes81796/quantization-path-dependence">Returning to quantization</a><span class="index-k">Planned</span></li>
         </ol>
       </div>
     </div>
@@ -86,8 +87,35 @@
         <header class="section-head">
           
           <h2 id="research-title">Research</h2>
-          <p>Small, pre-registered experiments with open data.</p>
+          <p>Small experiments with language models and open data.</p>
         </header>
+
+        <article class="item" id="tiny-dreamer">
+          <div class="item-copy">
+            <p class="meta">Interactive study · 2026</p>
+            <h3>Tiny Dreamer</h3>
+            <p class="kicker">Did pruning help a language model learn, or just slow it down?</p>
+            <p>I trained a small language model from scratch on my Mac mini. After 16,000 updates, the pruned model predicted unfamiliar stories better. Then I compared the models at the same training loss. The result flipped in all three runs.</p>
+            <p class="tagline">PyTorch, Model pruning, Experimental design</p>
+            <p class="actions">
+              <a class="go" href="/tiny-dreamer/">Explore the comparison</a>
+              <a href="/tiny-dreamer/checkpoints.csv" download="tiny-dreamer-checkpoints.csv">Checkpoint data (CSV)</a>
+            </p>
+          </div>
+
+          <figure class="chart dream-figure">
+            <figcaption><span>Mean test loss</span><span>Three seeds</span></figcaption>
+            <p class="chart-title">Which model scored lower?</p>
+            <table>
+              <thead><tr><th scope="col">Comparison</th><th scope="col">Plain</th><th scope="col">Pruned</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Equal steps</th><td>2.846</td><td><strong>2.723</strong></td></tr>
+                <tr><th scope="row">Equal training loss</th><td><strong>2.645</strong></td><td>2.723</td></tr>
+              </tbody>
+            </table>
+            <p class="chart-note">Lower is better. The plain model reached the same training loss about 3,349 updates earlier.</p>
+          </figure>
+        </article>
 
         <article class="item">
           <div class="item-copy">

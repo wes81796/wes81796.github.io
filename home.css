@@ -281,3 +281,15 @@ body { font-size: 17px; }
 .prose { font-size: 1.08rem; line-height: 1.72; }
 h1, h2, h3, .headword, .cover-word, .de-word { font-weight: 700; }
 .section-head h2, .item h3, .prose h2 { font-weight: 600; letter-spacing: -.01em; }
+
+/* Tiny Dreamer · paired test losses */
+.dream-figure table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.dream-figure th, .dream-figure td { padding: .65rem 0; border-bottom: 1px solid #ffffff38; text-align: right; font-weight: 400; }
+.dream-figure th:first-child { text-align: left; }
+.dream-figure thead { font-size: .9rem; color: var(--on-slate-muted); }
+.dream-figure td { padding-left: .75rem; }
+.dream-figure strong { color: #ffb89e; }
+@media (max-width: 440px) {
+  .dream-figure { padding: 1rem; }
+  .dream-figure table { font-size: .91rem; }
+}
