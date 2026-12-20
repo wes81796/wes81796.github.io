@@ -1,0 +1,26 @@
+main{width:min(89%,730px)}
+article{padding:0}
+header{display:block;text-align:center;padding:clamp(40px,6vw,78px) 0 32px}
+header small a{text-decoration:none}
+header small a:hover{text-decoration:underline}
+header h1{font-size:clamp(41px,9.5vw,94px);letter-spacing:-.06em;line-height:1.1;margin:20px auto 14px;text-wrap:balance}
+header h1 i,.prose p:last-child{color:var(--mark)}
+.byline{font:italic 18px Georgia}
+header svg{display:block;width:100%;margin-top:32px}
+.prose p{font-size:clamp(19px,1.65vw,22px);line-height:1.68;margin:0 0 1.15em;text-wrap:pretty}
+.prose p:first-child{font-size:clamp(22px,2.05vw,28px);line-height:1.48}
+.prose p:nth-last-child(2){font-style:italic}
+.prose p:last-child{font-size:clamp(24px,2.3vw,32px);line-height:1.36;text-wrap:balance}
+.related{padding:25px 0 0;border-top:1px solid var(--rule)}
+.related a{display:inline-block;margin-top:9px;font-size:23px}
+@media(max-width:540px){header{padding:36px 0 24px}header svg{margin-top:22px}}
+.timeline{touch-action:none;overflow:visible;cursor:ew-resize;user-select:none}
+.timeline .band{opacity:0;transition:opacity .28s}
+.timeline.active .band,.timeline:focus-visible .band{opacity:.115}
+.timeline .end{opacity:0;fill:var(--mark);stroke:none;transition:opacity .18s}
+.timeline .end.near,.timeline .end:focus-visible{opacity:1}
+.timeline [role=slider]:focus-visible{outline:1px dotted var(--mark);outline-offset:4px}
+.timeline #moment circle{transition:r .2s}
+.timeline #moment.near circle,.timeline #moment:focus-visible circle{r:5.5px}
+@media(max-width:540px){.timeline{margin-block:30px 8px;padding-block:12px}}
+@media(prefers-reduced-motion:reduce){.timeline *{transition:none}}
