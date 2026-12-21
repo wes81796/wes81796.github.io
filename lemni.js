@@ -4,7 +4,17 @@ const home=!!document.querySelector('.plate .space')
 const outKey='wes.lemni.out',pauseKey='wes.lemni.paused'
 function saved(key){try{return sessionStorage.getItem(key)==='1'}catch{return false}}
 function remember(key,value){try{if(value)sessionStorage.setItem(key,'1');else sessionStorage.removeItem(key)}catch{}}
-const following=()=>saved(outKey)
+const tricks=window.lemniTricks||[]
+// Only the local review sheet can isolate a trick. Keep its release state private.
+const demo=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+ ?tricks[Number(new URLSearchParams(location.search).get('trick'))-1]:null
+let previewOut=!!demo
+const following=()=>demo?previewOut:saved(outKey)
+function follow(value){
+ if(demo)previewOut=value
+ else remember(outKey,value)
+ document.body.classList.toggle('lemni-loose',!paused&&!demo&&value)
+}
 const canvas=home?document.querySelector('canvas'):document.createElement('canvas')
 const ctx=canvas.getContext('2d'),sky=document.querySelector('#sky')
 let callBack,suspended=false,entering=false,arrival,scrollTimer,scrolling=false,arrivalSide=1
@@ -648,10 +658,15 @@ function appear(){
  pointer=null;pet.reset();restEyes();phaseOffset=Math.random()*tau
  canvas.style.display='block';canvas.style.opacity='0'
  callBack.style.display='none'
- if(!madeEntrance){
+ if(!madeEntrance||demo){
   madeEntrance=true
   callBack.style.display=following()?'block':'none'
   guestLayout(true)
+  if(demo){
+   playing=true;entering=false;idle=wake=clock;armVisit();syncMark()
+   last=performance.now();frame=requestAnimationFrame(loop)
+   return
+  }
   if(startWork()){
    syncMark()
    canvas.style.opacity='1';last=performance.now();frame=requestAnimationFrame(loop)
@@ -712,7 +727,7 @@ function senseEntrance(dt){
  a.open=ease((u-.17)/.08)*(1-ease((u-.89)/.11))
 }
 function hideVisitor(){
- tidy()
+ finger=null;tidy()
  clearTimeout(arrival);clearTimeout(scrollTimer);clearTimeout(delay)
  docking=null;entrance=null;scrolling=entering=playing=false
  cancelAnimationFrame(frame)
@@ -732,7 +747,7 @@ function pageMoved(){
   return
  }
  if(!scrolling){
-  tidy();clearTimeout(delay)
+  tidy();clearTimeout(delay);finger=null
   pointer=hovered=guide=target=null;curiousAt=0;watching=false;path=[]
   scrolling={delta:0,carry:0,side:pos.x<pageW/2?-1:1,dx:0,dy:0,dir:0,speed:0}
  }
@@ -838,6 +853,7 @@ function swim(dt){
 }
 function refreshVisitor(event){
  if(parked||docking)return
+ if(demo&&event?.type==='resize')previewPlaced=false
  if(errand?.stage==='working'&&event?.type!=='resize'&&event?.type!=='toggle'){
   outline=viewportMap(pageW,pageH);return
  }
@@ -898,7 +914,7 @@ function glance(dt){
  const lean=peekAim?ease(age/.65)*ease((2.15-age)/.82):0;
  peek=peekAim?ease((age-.26)/.36)*ease((1.74-age)/.38):0;
  const x=peekAim?peekAim.x-opening.x:0,y=peekAim?peekAim.y-opening.y:0;
- const d=Math.max(90,hypot(x,y)),amount=lean*.28;
+ const d=Math.max(finger?35:90,hypot(x,y)),amount=lean*(finger?.74:.28);
  gaze.x+=(x/d*amount-gaze.x)*(1-Math.exp(-dt*8));
  gaze.y+=(y/d*amount-gaze.y)*(1-Math.exp(-dt*8))
 }
@@ -912,8 +928,8 @@ function controls(){
  graph.disabled=call.disabled=!opened||returning||paused;
 }
 function homeward(){
- tidy()
- remember(outKey,false)
+ finger=null;tidy()
+ follow(false)
  if(!home){if(playing&&!scrolling&&scrollY<40)returnToSlot();else hideVisitor();return}
 
  if(!opened||paused)return;
@@ -937,7 +953,7 @@ function beginScene(){
 if(home)graph.onclick=call.onclick=()=>{
  if(!opened||paused||returning)return;
  if(playing){homeward();return}
- armVisit();remember(outKey,true);restEyes();playing=true;idle=clock;hovered=null;pointer=null;visitCount=0;
+ armVisit();follow(true);restEyes();playing=true;idle=clock;hovered=null;pointer=null;visitCount=0;
  controls();attentive=1;pulse=.8;
  const area=box(plate.getBoundingClientRect());
  const end=pageW<=760?{x:opening.x,y:area.b+54}:{x:area.x-32,y:opening.y+60};
@@ -1009,9 +1025,14 @@ function notice(){
 }
 // A short visit has a destination, a contact point and a way to put things back.
 let errand=null,readyAt=Infinity,repeatAt=0
-const tried=new Set()
+
 function armVisit(){
- readyAt=clock+1.45+Math.random()*1.3
+ if(demo){
+  previewPlaced=false
+  canvas.style.transition='opacity .18s'
+  canvas.style.opacity='0'
+ }
+ repeatAt=0;readyAt=clock+(demo?.56:1.45+Math.random()*1.3)
 }
 function tidy(){
  const a=errand
@@ -1023,47 +1044,60 @@ function tidy(){
   if(a.kind==='type')a.el.style.rotate=a.tilt
   a.parts?.restore()
   if(a.signal)a.el.dispatchEvent(new CustomEvent(a.signal,{detail:null}))
- }else if(a.kind!=='one'&&a.kind!=='arrow')a.el.dispatchEvent(new CustomEvent('lemni-touch',{detail:null}))
+ }else if(a.scene){
+  a.scene.cleanup?.()
+  repeatAt=clock+(demo?1.3:9+Math.random()*6)
+ }
  errand=null
  nextVisit=clock+3
 }
-function tryVisit(){
- if(errand||pet.shy||!playing||paused||clock<readyAt||clock<repeatAt)return
- readyAt=clock+1.5
- const selector=home?'[data-loose=one]':'.notebook header canvas,#machine,.timeline:has(#moment),main [data-loose]'
- const props=[...document.querySelectorAll(selector)].filter(el=>{
-  const b=el.getBoundingClientRect()
-  return b.width&&b.top>=4&&b.bottom<innerHeight-(home?120:8)
- })
- const fresh=props.filter(e=>!tried.has(e))
- const el=fresh.find(e=>!e.dataset.loose)||fresh[Math.floor(Math.random()*fresh.length)]
- if(!el)return
- const b=box(el.getBoundingClientRect())
- const kind=el.dataset.loose||(el.id==='machine'?'gear':el.matches('.timeline')?'time':'network')
- const variant=Math.floor(Math.random()*3)
- let aim={x:(b.x+b.r)/2,y:(b.y+b.b)/2},place
- if(kind==='one'){
-  place={x:Math.max(19,b.x-extent*.43),y:aim.y-10}
- }else if(kind==='time'){
-  const end=el.querySelectorAll('.end')[variant===1?3:0]
-  const r=end.getBoundingClientRect()
-  aim={x:r.left+r.width/2,y:r.top+r.height/2}
-  place={x:aim.x,y:b.y-extent*.42}
- }else if(kind==='arrow'){
-  place={x:Math.min(pageW-24,b.r+extent*.52),y:aim.y}
- }else{
-  const slim=pageW<=760
-  const lower=slim&&pos.y>(b.y+b.b)/2
-  const right=slim?!lower:pos.x>(b.r+b.x)/2&&pageW-b.r>45
-  aim={x:b.x+(b.r-b.x)*(right?.81:.17),y:b.y+(b.b-b.y)*(right?.27:.71)}
-  place=slim?{x:aim.x,y:lower?b.b+20:b.y-20}:{x:right?b.r+32:b.x-extent*.52,y:aim.y}
+function onPage(p){
+ return home?{x:p.x+scrollX,y:p.y+scrollY}:p
+}
+// Find space for the body beside the prop, using the existing glyph mask.
+function beside(aim,side){
+ const top=home?scrollY:0,bottom=Math.min(pageH,top+innerHeight)
+ let score=-Infinity,best=aim
+ for(let i=0;i<32;i++)for(const r of [1.14,1.42,1.65,1.92,2.22,2.52]){
+  const p={x:aim.x+extent*r*cos(i*tau/32),y:aim.y+extent*r*sin(i*tau/32)}
+  if(p.y<top+14||p.y>bottom-14||p.x<14||p.x>pageW-14)continue
+  const room=Math.min(free(p),p.y-top,bottom-p.y,extent*.98)
+  // Keep the rear loop clear of the action. Props that sweep an arc can
+  // suggest a side, but walls and lettering still take priority.
+  const bearing=side?(side[0]*cos(i*tau/32)+side[1]*sin(i*tau/32)):0
+  const value=room-extent*.31*Math.abs(1.72-r)-.009*dist(p,pos)+extent*.39*bearing
+  if(value>score){score=value;best=p}
  }
- visit(null,place,true)
- const arrival=path.at(-1)||pos
- if(dist(arrival,aim)>extent*1.65+85){release();readyAt=clock+4;return}
- errand={el,kind,aim,place,variant,stage:'approach',start:clock,strength:0}
+ return best
+}
+function tryVisit(){
+ if(errand||!playing||!following()||paused||clock<readyAt||clock<repeatAt||!tricks.length)return
+ if(!demo&&(pet.shy||clock-idle>26||finger||(hovered&&clock-idle<3)))return
+ readyAt=clock+2.6
+ // One independent, uniform draw. An offscreen prop waits for another opportunity.
+ const trick=demo||tricks[Math.floor(Math.random()*tricks.length)]
+ const scene=trick.start()
+ if(!scene)return
+ const {el,kind='trick'}=scene
+ const aim=onPage(scene.aim),place=beside(aim,scene.side||trick.side)
+ if(demo){
+  if(!previewPlaced){
+   pos=place;body.length=0;previewPlaced=true;canvas.style.opacity='1'
+  }
+  release();idle=clock;watching=true
+ }else visit(null,place,true)
+ if(dist(path.at(-1)||pos,aim)>extent*2.55+50){
+  scene.cleanup?.();release();return
+ }
+ const variant=Math.floor(Math.random()*3)
+ errand={scene,el,kind,aim,place,variant,stage:'approach',start:clock,strength:0}
  pointer=null;clearTimeout(delay);curiousAt=0
- tried.add(el);repeatAt=clock+23+Math.random()*14
+}
+let previewPlaced=false
+function finishVisit(){
+ tidy()
+ if(demo){release();idle=clock}
+ else driftClear()
 }
 function stage(name){
  errand.stage=name;errand.start=clock
@@ -1076,17 +1110,16 @@ function propCopy(a){
  copy.style.cssText='pointer-events:none;position:fixed;z-index:9;display:grid;place-items:center;margin:0;transform-origin:center;'
  Object.assign(copy.style,{font:style.font,color:style.color,letterSpacing:style.letterSpacing,
   left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
- if(a.kind==='one'){
-  copy.style.background=paper
-  copy.style.boxShadow='0 0 3px 2px '+paper
-  copy.style.borderRadius='45%'
+ if(a.kind==='apostrophe'){
+  copy.style.transformOrigin='50% 24%'
+  copy.style.textShadow='0 0 2px '+paper+', 0 0 4px '+paper
+  copy.style.lineHeight=r.height+'px'
  }
  a.opacity=a.el.style.opacity;a.el.style.opacity='0'
  document.body.append(copy)
 }
 function shiftProp(a,x,y,angle){
- const scale=a.kind==='one'?1+.38*ease(hypot(x,y)/36):1
- a.copy.style.transform='translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+scale+')'
+ a.copy.style.transform='translate('+x+'px,'+y+'px) rotate('+angle+'deg)'
  return {x:a.aim.x+x,y:a.aim.y+y}
 }
 function reach(a,p,amount){
@@ -1107,23 +1140,13 @@ function playVisit(dt){
   if(path.length)return
   stage('inspect');t=0
  }
- if(a.kind==='network'||a.kind==='gear'||a.kind==='time'){
-  const pause=a.variant===1?1.72:1.35
-  const again=t>pause
-  const u=t-(again?pause:0)
-  const lean=ease((u-.2)/.48)*(1-ease((u-.79)/.46))
-  const push=ease((u-.56)/.16)*(1-ease((u-.78)/.32))
-  const amount=push*(a.variant===1?(again?1.24:.48):a.variant===2?-.8:1)
-  const detail={from:pos,amount,again,variant:a.variant,contact:null}
-  a.el.dispatchEvent(new CustomEvent('lemni-touch',{detail}))
-  reach(a,detail.contact||a.aim,lean)
-  if(t>(a.variant===2?1.32:pause+1.32)){
-   tidy()
-   if(a.kind==='network'&&a.variant!==1){
-    const b=a.el.getBoundingClientRect()
-    visit(null,{x:b.left+b.width*(pos.x<b.left+b.width/2?.74:.26),y:b.top+b.height*.5},true)
-   }else driftClear()
-  }
+ if(a.kind==='trick'){
+  const u=a.progress=clamp(t/a.scene.duration,0,1)
+  const point=a.scene.frame(u)
+  reach(a,onPage(point),(point.reach??1)*ease(u/.1)*ease((1-u)/.11))
+  a.look=point.look?onPage(point.look):a.touch
+  pulse=Math.max(pulse,point.pulse||0)
+  if(u===1)finishVisit()
   return
  }
  if(a.stage==='inspect'){
@@ -1143,8 +1166,18 @@ function playVisit(dt){
   return
  }
  if(a.stage==='bump'){
-  const floor=Math.min(pageH,scrollY+innerHeight)-20
-  const dx=Math.max(17,a.aim.x*[.37,.62,.47][a.variant])-a.aim.x
+  if(!a.landing){
+   // Let the mark land in a free part of the bottom margin, clear of ink.
+   const floor=Math.min(pageH,scrollY+innerHeight)-36
+   const target=a.aim.x*[.37,.62,.47][a.variant]
+   let best=-Infinity
+   for(let x=14;x<=Math.max(a.aim.x,80);x+=4)for(let dy=0;dy<60;dy+=5){
+    const point={x,y:floor-dy}
+    const score=Math.min(free(point),extent*.45)-.075*Math.abs(x-target)-.19*dy
+    if(score>best){a.landing=point;best=score}
+   }
+  }
+  const floor=a.landing.y,dx=a.landing.x-a.aim.x
   const u=clamp(t/.76,0,1)
   const bounce=Math.max(0,t-.76)
   const dy=(floor-a.aim.y)*u*u-[30,48,18][a.variant]*Math.abs(sin(bounce*12))*Math.exp(-bounce*5)
@@ -1164,7 +1197,7 @@ function playVisit(dt){
    a.pick={...pos}
   }
  }else if(a.stage==='carry'){
-  const u=clamp((pos.y-a.pick.y)/(a.place.y-a.pick.y),0,1)
+  const u=clamp((pos.y-a.pick.y)/(a.place.y-a.pick.y||1),0,1)
   const p=shiftProp(a,pos.x-a.aim.x+(a.drop.x-a.pick.x)*(1-u)+10*u,
     pos.y-a.aim.y+(a.drop.y-a.pick.y)*(1-u),-78*(1-u)+6*sin(9*t)*u)
   reach(a,p,1)
@@ -1173,7 +1206,7 @@ function playVisit(dt){
   const f=1-ease((t-.15)/.53)
   const p=shiftProp(a,(a.held.x-a.aim.x)*f,(a.held.y-a.aim.y)*f,7*sin(t*10)*f)
   reach(a,p,1-ease((t-.72)/.55))
-  if(t>1.45){tidy();driftClear()}
+  if(t>1.45)finishVisit()
  }
 }
 // Bend a small arc of the loop toward the contact, leaving the routing mask intact.
@@ -1184,7 +1217,7 @@ function reachPose(){
  const tip=body[a.tip]
  return body.map((p,i)=>{
   const d=Math.min(cycle(i-a.tip),cycle(a.tip-i))
-  const f=a.strength*Math.exp(-(d*d)/360)
+  const f=a.strength*Math.exp(-(d*d)/(a.scene?218:360))
   if(f<.005)return p
   return {...p,x:p.x+(a.touch.x-tip.x)*f,y:p.y+(a.touch.y-tip.y)*f,reach:f}
  })
@@ -1289,8 +1322,9 @@ function think(dt){
   return
  }
  if(scrolling){swim(dt);return}
- if(!errand&&clock-idle>.55)tryVisit()
+ if(!errand&&(demo||clock-idle>.55))tryVisit()
  if(errand){playVisit(dt);return}
+ if(demo){pet.step(dt);return}
  if(clock-idle>22&&target&&!path.length)release()
  pet.step(dt);
  if(curiousAt&&clock>=curiousAt&&!pet.shy){
@@ -1323,7 +1357,7 @@ function measure(restart=false){
   }
   marginRoom=clamp(marginRoom,18,68)
  }
- extent=size*Math.min(pageW*.16,175,Math.max(70,freeSpaceHeight()*.46));
+ extent=size*(pageW<=760?pageW*.16:Math.min(pageW*.16,175,Math.max(70,freeSpaceHeight()*.46)));
  ratio=Math.min(devicePixelRatio*1.35,2,3000/pageW);
  canvas.width=Math.round(pageW*ratio);canvas.height=Math.round(pageH*ratio);
  canvas.style.width=pageW+'px';canvas.style.height=pageH+'px';
@@ -1360,7 +1394,9 @@ function route(el,point){
   const b=box((el.querySelector('strong')||el).getBoundingClientRect());
   aim={x:b.x+Math.min(58,(b.r-b.x)/2),y:(b.y+b.b)/2}
  }
- const step=pageW<600?6:11,cols=Math.floor(document.documentElement.clientWidth/step),rows=Math.floor(pageH/step);
+ const step=pageW<600?6:11,cols=Math.floor(document.documentElement.clientWidth/step)
+ const floor=errand?.kind==='apostrophe'?Math.min(pageH,scrollY+innerHeight-11):pageH
+ const rows=Math.floor(floor/step);
  // Allocate nodes only where the route search actually goes.
  const grid=new Array(cols*rows)
  function cell(i){
@@ -1963,7 +1999,7 @@ function updateEyes(rings){
   const u=direct?0:(dx*c+dy*s)/length*.36*rx,v=direct?0:(dy*c-dx*s)/length*.30*ry;
   const follow=1-Math.exp(-dt*(errand?.stage==='working'?29:13));
   eye.x+=(u*c-v*s-eye.x)*follow;eye.y+=(u*s+v*c-eye.y)*follow;
-  const amount=job?1:eye===awake?opening:visible
+  const amount=job?1:eye===awake?opening:action?Math.max(.85,visible):visible
   eye.radius=Math.min(ry*.53,eye.gap*.72,base*.216)*amount*ease(eye.open)
   eye.blink=job||eye===awake?1:pet.blink
  }
@@ -2002,6 +2038,7 @@ function parkInHeader(){
  render()
 }
 function syncMark(){
+ document.body.classList.toggle('lemni-loose',!paused&&!demo&&following())
  if(!slot)return
  const bound=!following()&&!playing&&!entering
  slot.style.visibility=bound?'visible':'hidden'
@@ -2068,7 +2105,8 @@ function render(){
   const l=q.x-r.x,m=q.y-r.y,n=q.z-r.z;
   const head=Math.exp(-(Math.min(i,N-i)**2)/220)*turn;
   const nominal=base*(1+.062*turn*sin(phase*3.6-13*Math.min(i,N-i)*2/N))*(opened?1:p.growth)*(.62+.112*cos(5*t-pet.time*1.7)+.06*cos(3*t+pet.time)+.24*head);
-  const desired=bend(p,posed[cycle(i+6)],posed[cycle(i-6)],nominal);
+  const workingWidth=errand?.scene&&p.reach?nominal*(1-.48*p.reach):nominal
+  const desired=bend(p,posed[cycle(i+6)],posed[cycle(i-6)],workingWidth);
   const width=body[i].width=(body[i].width??desired)*.74+desired*.26;
   const available=scrolling?.bend?Math.max(0,outline.distance(p.x,p.y)-5+2*scrolling.bend):free(p)
   let rx=Math.max(.01,Math.min(width,p.reach?Math.max(available,width*(1-.7*p.reach)):available))
@@ -2085,7 +2123,13 @@ function render(){
   ctx.beginPath();ctx.ellipse(p.x,p.y,rx,ry,angle,0,tau);ctx.fill();ctx.stroke();pupil(eye,p)
  }
  ctx.globalAlpha=1;
-
+ // Small props are held in front of the strand, at its working tip.
+ if(errand?.scene?.paint&&errand.progress!=null){
+  ctx.save()
+  if(home)ctx.translate(scrollX,scrollY)
+  errand.scene.paint(ctx,errand.progress)
+  ctx.restore()
+ }
 }
 function loop(now){
  if(paused||(!home&&(suspended||(!playing&&!entering&&!parked))))return;
@@ -2113,17 +2157,48 @@ function loop(now){
  render();frame=requestAnimationFrame(loop)
 }
 function playback(restart=false){
- tidy()
+ finger=null;tidy()
  cancelAnimationFrame(frame);motion.setAttribute('aria-pressed',paused);motion.textContent=paused?'Resume motion':'Pause motion';
  if(restart||!pos)measure(true);controls();
  if(!paused){last=performance.now();if(!restart)idle=clock;frame=requestAnimationFrame(loop)}
+ else if(!restart)render()
 }
 if(home)motion.onclick=()=>{paused=!paused;remember(pauseKey,paused);playback()};
 quiet.onchange=()=>{paused=quiet.matches||saved(pauseKey);if(home)playback(true);else if(paused)hideVisitor();else appear();syncMark()};
+// Touch is a gaze target even before release. Let the browser own vertical swipes.
+let finger=null,ignoreClickUntil=0
+function traceFinger(e){
+ const f=finger
+ if(!f||e.pointerId!==f.id||paused||scrolling||docking)return
+ const point=guestPoint(e)
+ if(dist(f.origin,point)>8)f.dragged=true
+ if(!playing){
+  cursor=peekAim=point;peekAt=clamp(peekAt,clock-.86,clock-.36)
+  return
+ }
+ if(errand||!f.dragged)return
+ pointer=point;notice();attentive=.83
+ if(!pet.shy&&clock-f.at>.28&&dist(f.last,point)>20){
+  visit(null,point,false);anticipation=0;pace=.56
+  f.last=point;f.at=clock
+ }
+}
+function liftFinger(e){
+ if(finger?.id!==e.pointerId)return
+ if(finger.graph&&finger.dragged)ignoreClickUntil=performance.now()+420
+ if(e.type==='pointercancel')pointer=null
+ cursor=null;finger=null
+}
+document.addEventListener('pointerup',liftFinger,{passive:true})
+document.addEventListener('pointercancel',liftFinger,{passive:true})
+graph?.addEventListener('click',e=>{
+ if(e.detail&&e.pointerType!=='mouse'&&performance.now()<ignoreClickUntil){e.stopImmediatePropagation();e.preventDefault()}
+},true)
 document.addEventListener('pointermove',e=>{
- if(errand&&e.target.closest('a')&&!e.target.closest('a').contains(errand.el)&&errand.stage==='approach'){tried.delete(errand.el);repeatAt=clock+3;tidy();release()}
- if((home||entering)&&!playing&&!paused&&e.pointerType!=='touch')cursor=guestPoint(e);
- if(docking||!playing||paused||scrolling||e.pointerType==='touch'||e.target.closest('footer button,#call'))return;
+ if(e.pointerType==='touch'){traceFinger(e);return}
+ if(!demo&&errand&&e.target.closest('a')&&!e.target.closest('a').contains(errand.el)&&errand.stage==='approach'){tidy();release();repeatAt=clock+3}
+ if((home||entering)&&!playing&&!paused)cursor=guestPoint(e);
+ if(demo||docking||!playing||paused||scrolling||e.target.closest('footer button,#call'))return;
  if(errand?.stage==='working'){
   errand.viewer=guestPoint(e)
  }
@@ -2134,8 +2209,20 @@ document.addEventListener('pointermove',e=>{
  pointer=next;notice()
 });
 function invite(el,wait){
- if(docking||errand||scrolling)return
- clearTimeout(delay);delay=setTimeout(()=>{if(hovered===el&&target!==el&&!pet.shy)visit(el,null,false)},wait)
+ if(demo||docking||errand||scrolling)return
+ clearTimeout(delay)
+ delay=setTimeout(()=>{
+  if(hovered!==el||target===el||pet.shy||errand||!playing||!following())return
+  const arrow=el.querySelector('[data-loose=arrow]')
+  // A deliberately held link can still get its arrow knocked askew.
+  if(!arrow||!arrow.offsetWidth||clock<repeatAt){visit(el,null,false);return}
+  const b=box(arrow.getBoundingClientRect())
+  const aim={x:(b.x+b.r)/2,y:(b.y+b.b)/2},place=beside(aim)
+  visit(null,place,true)
+  errand={el:arrow,kind:'arrow',aim,place,variant:Math.floor(Math.random()*3),stage:'approach',start:clock,strength:0}
+  pointer=null;repeatAt=clock+12
+ },wait)
+
 }
 function leave(el){
  if(hovered!==el)return;
@@ -2149,9 +2236,19 @@ for(const el of links){
  el.addEventListener("blur",()=>leave(el))
 }
 document.addEventListener('pointerdown',e=>{
- if(docking||scrolling)return
+ if(docking||scrolling||paused||e.target.closest('[data-lemni-secret]'))return
+ if(errand?.scene&&(errand.el.contains(e.target)||e.target.closest('a,button,canvas,svg,select,input')||(!demo&&e.pointerType==='touch'))){
+  tidy();release()
+ }
+ const overGraph=graph?.contains(e.target)
+ if(!demo&&opened&&(playing||home)&&!returning&&e.pointerType==='touch'&&e.isPrimary&&
+  (overGraph||!e.target.closest('a,button,canvas,svg,select,input,label,video,dialog,summary,[role=slider]'))){
+  const point=guestPoint(e)
+  finger={id:e.pointerId,graph:overGraph,origin:point,last:point,at:clock-.3}
+  if(!playing&&home){cursor=peekAim=point;peekAt=clock-.36}
+ }
  if(errand?.stage==='working'&&errand.el.contains(e.target)){tidy();release();if(!following())return}
- if(!playing||paused||!opened||e.target.closest('a,button'))return;
+ if(demo||!playing||paused||!opened||e.target.closest('a,button,select,input,video,dialog,summary,[role=slider]'))return;
  // A visitor stirring the orb can draw him into the mesh, even mid-poke.
  if(e.target.matches('.notebook header canvas')&&!scrolling&&!suspended){
   tidy()
@@ -2164,7 +2261,7 @@ document.addEventListener('pointerdown',e=>{
   clearTimeout(delay);visit(null,place,false)
   return
  }
- if(errand)return
+ if(errand||e.target.closest('svg,canvas,.map,[contenteditable]'))return
  const tap=guestPoint(e);
  if(body.some(p=>dist(p,tap)<base*.85)&&!pet.shy)pet.pat();
  pointer=tap;notice();attentive=1;
