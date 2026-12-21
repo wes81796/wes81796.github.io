@@ -1381,7 +1381,8 @@ function feelPull(dt){
  const a=errand
  if(grip&&grip.root!==body[0])grip=null
  if(a?.strength&&a.touch&&a.tip==null){
-  a.tip=body.reduce((best,p,i)=>dist(p,a.touch)<dist(body[best],a.touch)?i:best,0)
+  a.tip=a.kind==='period'?periodTurn(a.touch,a.watchTurn):
+   body.reduce((best,p,i)=>dist(p,a.touch)<dist(body[best],a.touch)?i:best,0)
   // Heavier jobs recruit a longer stretch of the spring. A light
   // touch, like lifting punctuation, keeps its shorter, quicker grip.
   const mass=press?.helping?1:a.mass??(a.kind==='period'?.16:.31)
@@ -1601,11 +1602,39 @@ function restorePeriod(){
  seed.style.transform='none'
  seed.style.opacity='1'
 }
+// The front arc watches the empty space. Reach around it with the back
+// of the knot so the grip never stretches the watching eye.
+function periodTurn(target,watch){
+ const x=target.x-pos.x,y=target.y-pos.y,r=hypot(x,y)||1
+ let best=-Infinity,chosen=0
+ for(let i=0;i<N;i++){
+  if(watch!=null&&Math.abs(nearTurn(i,watch))<53)continue
+  const p=body[i],dx=p.x-pos.x,dy=p.y-pos.y
+  const ahead=(dx*x+dy*y)/r
+  const score=watch==null?ahead+1.12*p.z-.24*dy:ahead-.81*p.z-.4*dist(p,target)
+  if(score>best){chosen=i;best=score}
+ }
+ return chosen
+}
+// Roll the bend toward the viewer before the pupil opens, then let the
+// surrounding spring unwind once the period has landed.
+function lookAtPeriod(a){
+ const x=seedPoint.x-pos.x,y=seedPoint.y-pos.y,len=hypot(x,y)||1
+ for(let i=0;i<N;i++){
+  const q=rest[i],j=nearTurn(i,a.watchTurn)
+  const lobe=Math.exp(-j*j/1100)*a.hold
+  q.x+=base*x/len*.3*lobe
+  q.y+=base*y/len*.3*lobe
+  q.z+=(base*(2.52-j*j*.0023)-q.z)*Math.exp(-j*j/300)*a.hold
+ }
+}
 function replacePeriod(dt){
  const a=errand,t=clock-a.start,mobile=pageW<=760
  if(seedPoint.y<scrollY||opening.y-extent>scrollY+innerHeight||finger){
   tidy();restEyes();return
  }
+ if(t>=-.25&&a.watchTurn==null)a.watchTurn=periodTurn(seedPoint)
+ a.hold=ease((t+.25)/.23)*(1-ease((t-1.96)/.34))
  if(t<0)return
  a.stage='notice'
  const beat=(start,end)=>ease((t-start)/(end-start))
@@ -1854,12 +1883,14 @@ function route(el,point){
   }
   return first
  }
+ const repairRoom=press?.essay&&press.dropped?(pageW<=760?21:40):0
  function expand(n){
+  const clearance=repairRoom||(reverse?21*size:15)
   for(const jump of jumps){
    const v=cell(n.i+jump)
    if(!v||v.done||v.room<4||Math.abs(v.x-n.x)>step)continue
    const length=v.x===n.x||v.y===n.y?step:step*Math.SQRT2
-   const cost=n.cost+length*(1+((reverse?21*size:15)/v.room)**2)
+   const cost=n.cost+length*(1+(clearance/v.room)**2)
    if(cost>=v.cost)continue
    if(Math.min(v.room,n.room)<4+length*.55&&!clearSegment(n,v))continue
    v.cost=cost;v.prev=n;enqueue(v)
@@ -1928,9 +1959,9 @@ function steer(p,goal){
  const factor=clamp(dist(p,pos)/135,1,2.5);
  return {x:goal.x+(p.x+(node.x-p.x)*factor-goal.x)*weight,y:goal.y+(p.y+(node.y-p.y)*factor-goal.y)*weight}
 }
-function recordTrail(){
- if(!trail.length||dist(trail[0],pos)>2){
-  trail.unshift({x:pos.x,y:pos.y});if(trail.length>160)trail.pop()
+function recordTrail(p=pos){
+ if(!trail.length||dist(trail[0],p)>2){
+  trail.unshift({x:p.x,y:p.y});if(trail.length>160)trail.pop()
  }
 }
 // For a known gap in the type, give the same navigator a curved route.
@@ -1948,7 +1979,12 @@ function bendTo(b,c,d){
 function advancePath(u){
  guide?.fill?.()
  const at=travel*ease(u)
- while(path.length&&path[0].at<=at)previous=path.shift();
+ while(path.length&&path[0].at<=at){
+  previous=path.shift()
+  // A slow frame can skip an entire bend. Keep its intermediate
+  // points for the trailing coils instead of cutting through the word.
+  if(press?.essay)recordTrail(previous)
+ }
  if(path.length){
   const next=path[0],mix=(at-previous.at)/(next.at-previous.at);
   pos={x:previous.x+(next.x-previous.x)*mix,y:previous.y+(next.y-previous.y)*mix}
@@ -2206,7 +2242,7 @@ let winding=0;
 function followTrail(dt){
  const bend=scrolling?.bend||0
  // Do not tighten the whole spring around a newly sampled two-pixel path.
- const driven=path.length?ease((clock-starts-anticipation)/.26):0
+ const driven=path.length?ease((clock-starts-anticipation)/(press?.essay ? .12 : .26)):0
  const moving=scrolling?(home ? .81 : .35+.46*ease(1-(clock-scrolling.moved)/.35)):entrance?entrance.winding:driven
  if(!opened)winding=1-ease((birth-.57)/.37)
  else winding+=(moving-winding)*(1-Math.exp(-dt*(moving?6:3.6)));
@@ -2411,6 +2447,7 @@ function conduct(dt){
   wide=.43*listen;lift=.29*listen-.22*wave(.82,9,4)
   stretch=.052*listen
  }
+ if(errand?.watchTurn!=null)wide+=.58*errand.hold
  if(press?.helping&&press.pin){
   const u=press.t
   const pull=ease((u-1.4)/.28)-ease((u-1.68)/.49)
@@ -2491,7 +2528,7 @@ function response(dt){
  const want=active ? .54+(job?.82:.44)*accent : entrance ? entrance.open*.59 : Math.max(peek*.47,acting.engaged*.47)
  if(want&&attention.index<0&&body.length){
   const tip=errand?.tip??(errand?.touch?body.reduce((n,p,i)=>dist(p,errand.touch)<dist(body[n],errand.touch)?i:n,0):null)
-  attention.index=sitting?2:attention.eye?.index??frontTurn(body,tip)
+  attention.index=sitting?2:errand?.watchTurn??attention.eye?.index??frontTurn(body,tip)
   // On first paint he is already at work.
   if(job)attention.amount=want
  }
@@ -2499,6 +2536,7 @@ function response(dt){
  if(!want&&attention.amount<.003)attention.index=-1
  bendStrand(rest,base,attention.index,attention.amount,age,job?1.35:.7)
  turnToLook()
+ if(errand?.watchTurn!=null)lookAtPeriod(errand)
  if(job){
   const {back,hurry}=errand
   // The held turn stays with the object. The reaction reaches the other
@@ -2654,11 +2692,16 @@ function relax(dt60){
   const p=body[idx];
   // Do not let a spring correction fling a ring through a thin stroke.
   const lane=spine[opened?Math.min(idx,N-idx):Math.abs(nearTurn(idx,firstTurn))];
+  // During the essay turns the head can travel farther in one frame
+  // than the margin is wide. The measured trail already bounds the
+  // following turns, so don't pin them to a spot in a moving line.
+  const onTrail=press?.essay&&lane&&trail.length>1&&winding>.45
   if(winding>.04&&lane&&trail.length>1&&(opened||lane.drawn>.5)){
    const dx=p.x-lane.x,dy=p.y-lane.y,d=hypot(dx,dy);
-   const room=Math.max(2,lane.room-(scrolling?Math.min(8,base*.56):8));
+   const guard=onTrail?6.7:scrolling?Math.min(8,base*.56):8
+   const room=Math.max(onTrail ? .2 : 2,lane.room-guard);
    if(d>room){
-    const correction=(scrolling||!opened?d-room:Math.min(d-room,4*dt60))/d*ease(winding/.45);
+    const correction=(scrolling||!opened||onTrail?d-room:Math.min(d-room,4*dt60))/d*ease(winding/.45);
     p.x-=dx*correction;p.y-=dy*correction
    }
   }
@@ -2669,7 +2712,7 @@ function relax(dt60){
    p.y=p.oldY+(p.y-p.oldY)*safe/delta
   }
   // A recovering contact at a glyph edge must not kick the next coil free.
-  if(errand&&safe<10&&delta>4.75*dt60){
+  if(errand&&!onTrail&&safe<10&&delta>4.75*dt60){
    const fraction=4.75*dt60/delta
    p.x=p.oldX+(p.x-p.oldX)*fraction
    p.y=p.oldY+(p.y-p.oldY)*fraction
@@ -2730,6 +2773,7 @@ function updateEyes(rings){
    const nearby=Math.exp(-(nearTurn(r.i,attention.index)**2)/380)
    score*=(1+nearby*.95+1.4*Math.exp(-(nearTurn(r.i,attention.index)**2)/50))*(1-.9*(r.p.reach||0))
   }
+  if(errand?.watchTurn!=null)score*=.12+5*Math.exp(-(nearTurn(r.i,errand.watchTurn)**2)/109)
   candidates.push({r,score,clearance})
  }
  // Catch the most forward *open* oval, then pull on that material
@@ -2800,13 +2844,18 @@ function updateEyes(rings){
  let awake=null
  if(focus){
   const eyes=candidates.filter(({r})=>r.eye&&r.eye!==third)
-  const pick=eyes.find(({r})=>r.eye===attention.eye&&(r.p.reach||0)<.14)||eyes[0]
+  const pick=errand?.watchTurn!=null
+   ?eyes.find(({r})=>Math.abs(nearTurn(r.i,errand.watchTurn))<10)
+   :eyes.find(({r})=>r.eye===attention.eye&&(r.p.reach||0)<.14)||eyes[0]
   if(pick){
    awake=pick.r.eye
    awake.open=1
   }
  }
  attention.eye=awake
+ // Use a single distance along the line of sight to the period. Scaling
+ // each axis independently would steer the pupil along the tilted oval.
+ const watchingPeriod=errand?.watchTurn!=null&&focus
  for(const {eye,p,rx,ry,angle,i} of rings){
   if(!eye)continue;
   eye.index=i
@@ -2815,7 +2864,7 @@ function updateEyes(rings){
   const leaving=job&&job.since>=job.hesitation+1.19&&!following()
   const stare=job&&!leaving&&catchesViewer(job,delay)
   const aim=job?(stare?job.viewer:leaving?job.look:job.touch):focus||(!watching&&pointer)||lookAt;
-  const depth=acting.weight*(eye===awake?1:.48)
+  const depth=watchingPeriod?0:acting.weight*(eye===awake?1:.48)
   const dx=aim?aim.x-p.x+depth*(p.x-pos.x):gaze.x*90,dy=aim?aim.y-p.y+depth*(p.y-pos.y):gaze.y*90;
   const length=Math.max(32,hypot(dx,dy));
   const c=cos(angle),s=sin(angle);
@@ -2823,9 +2872,9 @@ function updateEyes(rings){
   const along=(dx*c+dy*s)/length,across=(dy*c-dx*s)/length
   const ray=1/Math.max(1/rx,hypot(along/rx,across/ry))
   const aimWeight=direct?0:1-acting.returnLook
-  const u=along*(.36*rx+depth*(.04*rx+.255*ray))*aimWeight
-  const v=across*(.30*ry+depth*(.02*ry+.215*ray))*aimWeight
-  const follow=1-Math.exp(-dt*(errand?.stage==='working'?29:13+12*depth));
+  const u=watchingPeriod?along*.60*ray:along*(.36*rx+depth*(.04*rx+.255*ray))*aimWeight
+  const v=watchingPeriod?across*.60*ray:across*(.30*ry+depth*(.02*ry+.215*ray))*aimWeight
+  const follow=1-Math.exp(-dt*(watchingPeriod||job?29:13+12*depth));
   eye.x+=(u*c-v*s-eye.x)*follow;eye.y+=(u*s+v*c-eye.y)*follow;
   const amount=job?1:eye===awake?opening:action?Math.max(.85,visible):visible
   eye.radius=Math.min(ry*.53,eye.gap*.72,base*(sitting?.152:.216))*amount*ease(eye.open)
@@ -3073,6 +3122,7 @@ function render(){
  if(napping)ctx.lineWidth=clamp(extent*.012,.46,.7)
  if(errand?.line)drawRule(errand.line)
  const rings=[],posed=reachPose(),aperture=coilOpening(turn,attention.amount);
+ const open=errand?.watchTurn!=null?Math.max(aperture,.22*errand.hold):aperture
  if(errand?.kind==='period')carryPeriod(errand,posed)
  const widthTime=napping?pet.time*(1-ease((clock-bedtime)/2.3)):pet.time
  // Keep the full spring simulation, but leave space between turns at figure size.
@@ -3087,15 +3137,17 @@ function render(){
   const workingWidth=nominal*(sitting?1-.16*posing:1-taper*(p.reach||0))
   const desired=bend(p,posed[cycle(i+6)],posed[cycle(i-6)],workingWidth);
   const width=body[i].width=(body[i].width??desired)*.74+desired*.26;
-  const available=scrolling?.bend?Math.max(0,outline.distance(p.x,p.y)-5+2*scrolling.bend):free(p)
-  let room=available
+  // In a thin margin use the actual contour with a two-pixel gutter.
+  // The standard five pixels on both sides would erase most of the coil.
+  const padding=press?.essay&&press.dropped&&press.mobile?2:scrolling?.bend?5-2*scrolling.bend:5
+  let room=Math.max(0,outline.distance(p.x,p.y)-padding)
   if(p.reach){
-   room+=Math.max(0,width*(1-.25*p.reach)-available)*ease(p.reach*6)
+   room+=Math.max(0,width*(1-.25*p.reach)-room)*ease(p.reach*6)
    room=Math.min(room,pageW-p.x,p.x)
   }
   const rx=Math.max(.01,Math.min(width,room))
   const eyelid=attention.index>=0?Math.exp(-((nearTurn(i,attention.index)/10)**2)):0
-  const ry=rx*clamp(Math.abs(n)/(hypot(l,m,n)||1),aperture+.092*eyelid*acting.wide,.99)*(1-.62*eyelid*acting.lid)
+  const ry=rx*clamp(Math.abs(n)/(hypot(l,m,n)||1),open+.092*eyelid*acting.wide,.99)*(1-.62*eyelid*acting.lid)
   const ring={i,p,rx,ry,gap:0,angle:Math.atan2(m,l)+PI/2}
   rings.push(ring)
  }
@@ -3198,6 +3250,35 @@ if(document.querySelector('.definition,.article-head,article .timeline,.workshop
   state.word=detail.word||state.pos
   arriveWithInk(state,detail.turn,detail.clear)
  })
+}
+
+// Turn above the small type before crossing the title. Measure the
+// printed words, since the two essays align and wrap them differently.
+function climbEssay(s,source,head){
+ const {rest,h,nav}=s
+ const text=new Range()
+ text.selectNodeContents(document.querySelector('h1'))
+ const title=text.getBoundingClientRect()
+ const y=(nav.bottom+head)/2
+ const right=source.x>(title.left+title.right)*.5
+ const side=right?1:-1
+ const edge=right?title.right:title.left
+ const room=right?pageW-edge:edge
+ const rim=edge+side*Math.min(room*.53,extent*.77)
+ const outside=source.y>h.bottom+115||(source.y>head&&Math.abs(edge-source.x)<title.width*.29)
+ const x=outside?rim:source.x
+ const across=Math.sign(rest.x-x)
+ const corner=Math.min(Math.abs(rest.x-x)*.36,Math.abs(source.y-y)*.44,98)
+ if(source.y>y+26){
+  const gate={x:x+across*corner,y}
+  const rise=source.y-y
+  bendTo({x:x+(x-source.x)*.14,y:source.y-Math.min(rise*.23,46)},
+   {x,y},gate)
+  bendTo({x:gate.x+(rest.x-gate.x)*.36,y},{x:rest.x,y:y+6},rest)
+ }else{
+  const dx=rest.x-source.x
+  bendTo({x:source.x+dx*.16,y},{x:rest.x-dx*.18,y:y+6},rest)
+ }
 }
 
 function arriveWithInk(state,transition,clear){
@@ -3308,6 +3389,8 @@ function arriveWithInk(state,transition,clear){
   // Leave the little header berth under the name, already in motion.
   const low=nav.bottom+(mobile?13:18)
   bendTo({x:source.x-14,y:low},{x:rest.x,y:low+24},rest)
+ }else if(essay){
+  climbEssay(scene,source,head)
  }else if(mobile&&source.x<=rest.x+60&&source.y>h.top){
   // A roaming spring already on the left can take the short way up.
   const margin=h.left*.52
@@ -3329,6 +3412,10 @@ function arriveWithInk(state,transition,clear){
  }
  anticipation=.07
  scene.climb=helping?clamp(.48+travel/980,.73,1.22):bench&&mobile?clamp(.42+travel/850,.68,1.16):clamp(.44+travel/(mobile?555:810),.68,1.36)
+ if(essay&&!state.parked){
+  anticipation=.015
+  scene.climb=clamp(.28+travel/(mobile?630:1100),.57,1.35)
+ }
  // During the dodge, the new type is still in pieces. Let the letter
  // outlines become solid as the sheet settles around the moving spring.
  outline={distance(x,y){
@@ -3359,7 +3446,7 @@ function endPress(swoop=false){
  outline=s.inkField;interest=0;idle=clock;peek=0
  if(!following())returnToSlot(swoop&&s.underName)
  else{
-  if(s.bench)unfolding={at:clock,from:extent,to:s.normal}
+  if(s.bench||s.essay)unfolding={at:clock,from:extent,to:s.normal}
   else extent=s.normal
   release();armVisit();nextVisit=clock+3.2;driftClear()
  }
@@ -3376,6 +3463,11 @@ function typesetter(dt){
  const part=(start,end)=>ease((t-start)/(end-start))
  const beat=(start,end)=>ease((exit-start)/(end-start))
  s.clearance=175*(1-(mobile?part(.29,.72):part(.59,1.15)))
+ if(s.essay&&!s.dropped){
+  // Only the live tail knows when it has rounded the letterforms.
+  if(!s.cleared&&t>.40&&(body.every(p=>p.y<h.top&&s.inkField.distance(p.x,p.y)>11)||t>2))s.cleared=t
+  s.clearance=158*(1-part(.18,.66))+17*(s.cleared?1-part(s.cleared,s.cleared+.22):1)
+ }
  if(s.bench&&mobile){
   // A tall incoming sheet can leave the trailing loop below the subtitle
   // on a slow frame. Arm each obstacle only when the tail has passed.
@@ -3402,8 +3494,20 @@ function typesetter(dt){
   const aim={x:mobile?lost.x-28:point.x-normal*.81,
    y:mobile?lost.y-9:point.y+Math.min(70,(lost.y-point.y)*.62)}
   if(s.essay){
-   // Follow the contours of the actual headline to the missing mark.
-   route(null,{x:lost.x-(mobile?24:46),y:lost.y+(s.timeline?-17:5)})
+   // Travel down the near margin when the byline starts on the left.
+   // A weighted search would otherwise cross the whole title twice.
+   if(mobile&&!s.timeline){
+    const lane=h.left*.53,low=lost.y+12
+    bendTo({x:rest.x-18,y:pos.y-6},{x:lane,y:pos.y-2},{x:lane,y:pos.y+17})
+    // Relax into the open space between lines on the way down.
+    bendTo({x:lane-1,y:h.top-6},{x:lane+1,y:h.top},{x:lane,y:h.top+8})
+    bendTo({x:lane,y:h.bottom},{x:lane+3,y:h.bottom+6},{x:lane,y:b.top})
+    bendTo({x:lane-1,y:b.bottom},{x:lane,y:b.bottom+6},{x:lane,y:low-20})
+    bendTo({x:lane,y:low},{x:lost.x-56,y:low+8},{x:lost.x-24,y:low})
+   }else{
+    const y=s.timeline?(h.bottom+s.timeline.getBoundingClientRect().top)*.5:lost.y+9
+    route(null,{x:lost.x-(mobile?24:46),y})
+   }
   }else if(mobile){
    // Round the left edge of the W before turning back into the gap.
    const margin=h.left*.52,mid=h.top+h.height*.52
@@ -3431,10 +3535,17 @@ function typesetter(dt){
   }
  }
  const u=s.bank?(t-s.bank)/.57:s.dropped?(exit-dive)/(mobile?.85:.65):(t-anticipation)/s.climb
- if(path.length)advancePath(u)
+ if(path.length){
+  advancePath(u)
+  // Printing follows wall time. Keep the wake in step with the lead
+  // if several animation frames went by between spring updates.
+  if(s.essay)winding=Math.max(winding,.94*ease((s.dropped?exit-dive:t-anticipation)/.36))
+ }
  // Folding into a narrow perch changes the resting radius, never the
  // speed of the tip or the spacing of the wake it leaves for the tail.
- const fit=s.bank&&!following()?size+(Math.min(size,26)-size)*ease(u):s.dropped?size+(normal-size)*ease(u)
+ // Leave room for the back turn above the timeline until the dot is seated.
+ const repair=s.essay?Math.min(normal,mobile?35:57):normal
+ const fit=s.bank&&!following()?size+(Math.min(size,26)-size)*ease(u):s.dropped?size+(repair-size)*ease(u)
                     :s.extent+(size-s.extent)*ease((ease(u)-.44)/.54)
  extent+=(fit-extent)*(1-Math.exp(-dt*11))
  // Let the loop coast around the last bend. Reconcile its length only
