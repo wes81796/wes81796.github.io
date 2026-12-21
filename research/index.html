@@ -11,13 +11,13 @@ Tiny Dreamer, first block, attention output weights. 11,317 of the 36,864 weight
 <article>
 <div><small>01 &nbsp; / &nbsp; Experiment</small>
 <h2>Tiny Dreamer</h2>
-<p>Does forgetting help a language model learn?</p>
-<p>I trained two small models on stories and periodically pruned one of them. Which one did better on unfamiliar stories? That depends on what you hold equal.</p>
-<a href="../tiny-dreamer/index.html">Explore the experiment <span data-loose="arrow">→</span></a></div>
+<p>Can I replicate dreaming in a language model?</p>
+<p>I started by pruning a small language model. Then I tried something else. Could replaying stories at night help it remember them while it learned to write instructions?</p>
+<a href="../tiny-dreamer/dreaming.html">II &nbsp; Dreaming <span data-loose="arrow">→</span></a> &nbsp; &nbsp; <a href="../tiny-dreamer/index.html">I &nbsp; Pruning <span data-loose="arrow">→</span></a></div>
 <figure>
 <div class="switch"><button aria-pressed="true">Equal steps</button><button aria-pressed="false">Equal training loss</button></div>
 <svg id="plot" viewBox="0 0 520 215" tabindex="0" role="slider" aria-label="Training step" aria-valuemin="5120" aria-valuemax="16000"></svg>
-<figcaption><em>Fig. 2</em><span>Test loss · mean of three seeds · lower is better</span></figcaption>
+<figcaption><em>Fig. 2</em><span>Pruning study · mean test loss across three seeds</span></figcaption>
 <output aria-live="polite"></output>
 </figure>
 </article>

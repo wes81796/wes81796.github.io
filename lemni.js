@@ -292,7 +292,7 @@ function updateFigures(){
 }
 function figureField(page,w,h,minY){
  figures.clear()
- for(const el of document.querySelectorAll('svg,#machine,#terrain')){
+ for(const el of document.querySelectorAll('svg,#machine,#terrain,#landscape')){
   if(el.closest('dialog:not([open]),#mini,.assembly svg')||el.ownerSVGElement)continue
   const b=el.getBoundingClientRect()
   if(!b.width||!b.height||b.bottom<minY||b.top>h||b.left>w||b.right<0)continue
@@ -322,7 +322,7 @@ function viewportMap(w,h){
  pen.scale(scale,scale);pen.translate(0,above)
  paintLetters(pen,h+below,null,-above)
  for(const el of document.querySelectorAll('img,canvas:not(#lemni-traveler,#machine,#terrain),video,input,select,button,table,pre,#mini')){
-  if(el===callBack||el.matches('.notebook header canvas')||el.closest('dialog:not([open])'))continue
+  if(el===callBack||el.matches('.notebook header canvas,#landscape,#night-nest')||el.closest('dialog:not([open])'))continue
   const b=el.getBoundingClientRect()
   if(b.width&&b.height&&b.bottom>-above&&b.top<h+below)
    pen.fillRect(b.left-2,b.top-2,b.width+4,b.height+4)
@@ -490,14 +490,14 @@ function chooseTake(count){
 }
 function startWork(){
  const variant=chooseTake(2)
- let el=document.querySelector('.notebook header canvas,#machine,.spread .essays h2,.timeline:has(#moment),body.legacy h1')
+ let el=document.querySelector('.notebook header canvas,#machine,.spread .essays h2,.timeline:has(#moment),body.legacy h1,.dream h1')
  if(!el)return false
  let kind=el===network?'thread':el.id==='machine'?'bolt':el.matches('h2')?'rule':el.matches('.timeline')?'interval':'type'
  let parts
  if(variant&&kind!=='bolt'&&kind!=='interval'){
   const tree=document.querySelector('.intro .tree')
   const nodes=tree?.getBoundingClientRect().width>0
-  const target=nodes?tree:document.querySelector('.notebook header h1+p,.definition p,.legacy .byline,.legacy .eyebrow,.legacy .intro p')
+  const target=nodes?tree:document.querySelector('.notebook header h1+p,.definition p,.legacy .byline,.legacy .eyebrow,.legacy .intro p,.dream .title em')
   if(target){
    parts=nodes?looseNodes(target):looseType(target)
    if(parts){
@@ -645,12 +645,11 @@ function drawRule(line){
 
 let entrance=null
 function appear(){
+ if(napping){syncMark();return}
  clearTimeout(arrival);cancelAnimationFrame(frame)
  if(paused||suspended||(!following()&&madeEntrance)){syncMark();return}
- if(parked){
-  parked=false
-  Object.assign(canvas.style,{position:'fixed',inset:'0'})
- }
+ parked=false
+ Object.assign(canvas.style,{position:'fixed',inset:'0',width:'100%',height:'100%'})
  canvas.id='lemni-traveler'
  if(canvas.parentNode!==document.body)document.body.append(canvas,callBack)
  arrivalSide=Math.random()<.5?-1:1
@@ -1307,6 +1306,20 @@ function pullStack(dt){
 
 function think(dt){
  attentive*=Math.exp(-dt*2.5);
+ if(napping){
+  idle=clock;pet.step(dt,true);interest=0
+  const age=clock-bedtime
+  if(age<1.7&&peekAt===Infinity){
+   peekAim={x:opening.x+extent*2,y:opening.y-extent}
+   peek=(1-ease((age-.61)/.91))*(.86+.14*cos(age*8))
+   gaze.x=.35*peek;gaze.y=-.15*peek
+  }else if(peekAt!==Infinity){
+   glance(dt)
+   if(peekAt>clock)peekAt=Infinity
+  }else{peek=0;gaze.x*=.89;gaze.y*=.89}
+  pulse*=Math.exp(-dt*4)
+  return
+ }
  if(!opened){wakePeriod(dt);return}
  if(entrance){senseEntrance(dt);return}
  if(!home&&!following()&&playing&&!errand){
@@ -1577,12 +1590,18 @@ function pose(){
  // Draw the turns closer without thinning the strand. The far lobe follows
  // a fraction behind, keeping the resting knot loose as it breathes.
  const t=clock*1.04+phaseOffset,quiet=pet.sleep
+ const settle=napping?ease((clock-bedtime)/1.92)*(1-.65*peek):0
  for(let i=0;i<N;i++){
   const p=rest[i],breath=sin(t-.46*cos(tau*i/N))
   p.x*=1-quiet*(.078-.019*breath)
   p.y*=1-quiet*(.13-.036*breath)
   p.y+=extent*quiet*(.04-.016*breath)
   p.z*=1-quiet*(.06+.016*breath)
+  if(settle){
+   const inhale=sin((clock-bedtime)*1.16-.32*cos(tau*i/N))
+   p.x*=1+settle*(.065+.024*inhale)
+   p.y=p.y*(1-settle*(.29-.056*inhale))+extent*settle*(.09-.04*inhale)
+  }
  }
 }
 function shape(rest,extent,clock,gaze,pulse,morph){
@@ -2014,9 +2033,11 @@ function pupil(eye,p){
 const slot=document.querySelector('.lemni-slot')
 const berth=slot?.attachShadow({mode:'open'})
 let parked=false,slotInView=true
+const nest=document.querySelector('#night-nest')
+let napping=false,bedtime=0
 function parkInHeader(){
- const width=slot.getBoundingClientRect().width||38
- const center=width*2
+ const width=(napping?nest:slot).getBoundingClientRect().width||38
+ const center=width*(napping?.75:2)
  if(docking){
   const dx=center-docking.goal.x,dy=center-docking.goal.y
   for(const p of body){p.x+=dx;p.y+=dy}
@@ -2032,20 +2053,25 @@ function parkInHeader(){
  ratio=ratio||2
  canvas.width=canvas.height=Math.round(pageW*ratio)
  slot.style.position='relative'
- Object.assign(canvas.style,{position:'absolute',inset:'-150% auto auto -150%',width:'400%',height:'400%',opacity:'1',display:'block'})
+ const scale=napping?'150%':'400%',offset=napping?'-25%':'-150%'
+ Object.assign(canvas.style,{position:'absolute',inset:offset+' auto auto '+offset,width:scale,height:scale,opacity:'1',display:'block'})
  canvas.removeAttribute('id')
- berth.append(canvas)
+ if(napping){
+  nest.append(canvas)
+  peekAt=Infinity
+  if(paused){pet.doze();bedtime=clock-2}
+ }else berth.append(canvas)
  render()
 }
 function syncMark(){
  document.body.classList.toggle('lemni-loose',!paused&&!demo&&following())
  if(!slot)return
- const bound=!following()&&!playing&&!entering
- slot.style.visibility=bound?'visible':'hidden'
+ const bound=napping||(!following()&&!playing&&!entering)
+ slot.style.visibility=bound&&!napping?'visible':'hidden'
  if(!bound)return
  if(!parked)parkInHeader()
  cancelAnimationFrame(frame)
- if(!paused&&!suspended&&!document.hidden&&slotInView){
+ if(!paused&&!suspended&&!document.hidden&&(napping||slotInView)){
   last=performance.now()
   frame=requestAnimationFrame(loop)
  }
@@ -2054,6 +2080,64 @@ if(slot)new IntersectionObserver(([entry])=>{
  slotInView=entry.isIntersecting
  if(parked)syncMark()
 }).observe(slot)
+
+// At night the live coil moves from its usual berth into the engraving.
+// The visit is independent of whether the reader let him out on the homepage.
+if(nest){
+ let settleTimer
+ nest.addEventListener('nightfall',({detail})=>{
+  if(napping===detail.night)return
+  clearTimeout(settleTimer);nest.classList.remove('stir')
+  const r=nest.getBoundingClientRect()
+  const here={x:r.left+r.width/2,y:r.top+r.height/2}
+  const from=playing&&following()&&pos?{x:pos.x-here.x,y:pos.y-here.y}:null
+  hideVisitor();cancelAnimationFrame(frame)
+  parked=false;napping=detail.night;paused=detail.paused
+  if(napping){
+   canvas.getAnimations().forEach(a=>a.cancel())
+   bedtime=clock;pet.reset();body.length=0;turn=interest=0
+   syncMark()
+   if(!paused)canvas.animate([
+    from ? {opacity:1,transform:'translate('+from.x+'px,'+from.y+'px) rotate(-12deg)'} :
+     {opacity:0,transform:'translate(-15%,-12%) rotate(-22deg)'},
+    {opacity:1,transform:'translate(1%,2%) rotate(5deg)',offset:.72},
+    {opacity:1,transform:'none'}
+   ],{duration:1540,easing:'cubic-bezier(.18,.71,.28,1)',fill:'backwards'})
+  }else{
+   canvas.getAnimations().forEach(a=>a.cancel())
+   canvas.remove();pet.reset();restEyes();body.length=0;playing=false
+   if(!following()||paused||suspended){syncMark();return}
+   if(here.y<10||here.y>innerHeight-10){appear();return}
+   // Wake in the spot the reader just saw instead of starting at the page edge.
+   Object.assign(canvas.style,{position:'fixed',inset:'0',width:'100%',height:'100%',display:'block',opacity:'1'})
+   canvas.id='lemni-traveler'
+   document.body.append(canvas,callBack)
+   callBack.style.display='block'
+   guestLayout(true)
+   pos=here;release();idle=wake=clock;playing=true;turn=interest=0
+   armVisit();nextVisit=clock+2.6;attentive=.48;pulse=.42
+   render();last=performance.now();frame=requestAnimationFrame(loop)
+  }
+ })
+ nest.addEventListener('dream-motion',({detail})=>{
+  if(detail===paused){if(napping){colors();render()}return}
+  paused=detail
+  if(paused){
+   canvas.getAnimations().forEach(a=>a.cancel())
+   hideVisitor();if(parked){colors();render()}
+  }else appear()
+ })
+ nest.onclick=()=>{
+  if(!napping||paused)return
+  peekAt=clock-.19;peekAim={x:opening.x+extent*.85,y:opening.y-extent*1.1}
+  pulse=.82;nest.classList.add('stir')
+  clearTimeout(settleTimer)
+  settleTimer=setTimeout(()=>nest.classList.remove('stir'),2150)
+ }
+ new ResizeObserver(()=>{
+  if(napping&&Math.abs(nest.clientWidth-pageW/1.5)>1){parkInHeader();syncMark()}
+ }).observe(nest)
+}
 
 // Sample extra turns between stretched springs without changing the physics
 // or the eye anchors. Keep each midpoint as the next pair of turns fades in.
@@ -2133,7 +2217,8 @@ function render(){
 }
 function loop(now){
  if(paused||(!home&&(suspended||(!playing&&!entering&&!parked))))return;
- if(parked&&(!slotInView||document.hidden))return;
+ if(parked&&((!slotInView&&!napping)||document.hidden))return;
+ if(nest)colors()
  if(parked&&now-last<30){frame=requestAnimationFrame(loop);return}
  const dt=clamp((now-last)/1000,0,1/30);last=now;clock+=dt;
  if(scrolling)carryScroll()
