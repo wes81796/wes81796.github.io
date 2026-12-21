@@ -277,10 +277,11 @@ body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--ac
  /* Release native hit testing before the first essay title starts. Live
     lettering, rules and Lemni continue on the Writing page itself. */
  :root[data-press]::view-transition-group(*){--run:650ms;--pace:1.15}
- :root[data-press]::view-transition-group(root){--in:print-paper;--out:clear-desk}
+ :root[data-bench-build]::view-transition-group(*){--run:410ms;--pace:.7}
+ :root:is([data-press],[data-bench-build])::view-transition-group(root){--in:print-paper;--out:clear-desk}
  /* The incoming sheet already carries the last live pose, including
     off-center coils. Retire only the frozen copy of the strand. */
- :root[data-press]::view-transition-group(departing-lemni){--out:hide-point}
+ :root:is([data-press],[data-bench-build])::view-transition-group(departing-lemni){--out:hide-point}
  @keyframes print-paper{from,to{opacity:1}}
  @keyframes clear-desk{0%{opacity:1}60%,100%{opacity:0}}
 }

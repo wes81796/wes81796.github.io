@@ -2843,9 +2843,9 @@ function playback(restart=false){
 }
 // A spring may be in page space, a header berth, or a fixed canvas.
 // Keep the same world-space pose at the instant the reader turns a page.
-const handKey='wes.lemni.writing-trip'
+const handKey='wes.lemni.paper-trip'
 let press=null
-document.addEventListener('writing-departure',({detail:{clear,destination}})=>{
+document.addEventListener('paper-departure',({detail:{clear,destination}})=>{
  if(paused||demo||!pos||!canvas.isConnected||canvas.style.opacity==='0')return
  const rect=canvas.getBoundingClientRect()
  const at=p=>({x:p.x+rect.left,y:p.y+rect.top})
@@ -2861,8 +2861,8 @@ document.addEventListener('writing-departure',({detail:{clear,destination}})=>{
  actor.style.viewTransitionName='departing-lemni'
  clear.push(()=>{actor.style.viewTransitionName=old})
 })
-if(document.querySelector('.definition,.article-head,article .timeline')){
- document.addEventListener('writing-arrival',({detail})=>{
+if(document.querySelector('.definition,.article-head,article .timeline,.workshop #machine')){
+ document.addEventListener('paper-arrival',({detail})=>{
   let state
   try{state=JSON.parse(sessionStorage.getItem(handKey));sessionStorage.removeItem(handKey)}catch{}
   if(!state||state.destination!==detail.destination||paused||suspended||Date.now()-state.at>10000||!Array.isArray(state.strands))return
@@ -2873,13 +2873,14 @@ if(document.querySelector('.definition,.article-head,article .timeline')){
 
 function arriveWithInk(state,transition,clear){
  const essay=!!document.querySelector('.prose'),timeline=document.querySelector('article .timeline')
- const numeral=document.querySelector('.definition b, #moment circle, .byline [data-sort]')
+ const bench=document.querySelector('.workshop #machine')
+ const numeral=bench||document.querySelector('.definition b, #moment circle, .byline [data-sort]')
  if(!numeral)return
  const b=numeral.getBoundingClientRect()
  const h=document.querySelector('h1').getBoundingClientRect()
- const edge=document.querySelector('.essays h2,.prose').getBoundingClientRect()
+ const edge=bench?b:document.querySelector('.essays h2,.prose').getBoundingClientRect()
  const nav=document.querySelector('nav').getBoundingClientRect()
- if(!b.width||b.top<0||b.bottom>innerHeight)return
+ if(!b.width||b.top<0||(!bench&&b.bottom>innerHeight))return
  cancelAnimationFrame(frame);clearTimeout(arrival);clearTimeout(scrollTimer)
  tidy();pet.reset();restEyes();grip=null;entrance=docking=null
  parked=entering=returning=false;opened=playing=madeEntrance=true;birth=1
@@ -2920,7 +2921,7 @@ function arriveWithInk(state,transition,clear){
  const underName=!mobile&&!following()?{right,bottom:nav.bottom}:null
  const lost=timeline?{x:point.x-Math.min(104,pageW*.23),y:point.y-24}:
   essay?{x:point.x+62,y:b.bottom+19}:{x:point.x+(mobile?40:87),y:edge.top-b.height*.55}
- const loose=underName||essay&&!following()?null:timeline?document.createElement('span'):numeral.cloneNode(true)
+ const loose=bench||underName||essay&&!following()?null:timeline?document.createElement('span'):numeral.cloneNode(true)
  if(loose){
   const style=getComputedStyle(numeral)
   Object.assign(loose.style,{position:'fixed',display:'block',left:'0',top:'0',margin:'0',
@@ -2933,7 +2934,7 @@ function arriveWithInk(state,transition,clear){
  }
  const a=errand={kind:'typesetter',stage:'notice',look:state.word,aim:point}
  const scene=press={rest,point,lost,numeral,loose,b,normal,inkField,size,stride:extent,clearance:175,essay,timeline,
-  t:0,start:null,end:window.printWriting.duration/1000,extent,word:state.word,edge,nav,h,mobile,a,underName}
+  t:0,start:null,end:(bench?window.buildWorkbench:window.printWriting).duration/1000,extent,word:state.word,edge,nav,h,mobile,a,underName,bench}
  // Catch the moving page with a turn away from the print, then bank
  // up through the opening in the masthead. Keep the live trail intact.
  const vx=rest.x-source.x,vy=rest.y-source.y
@@ -2967,7 +2968,7 @@ function arriveWithInk(state,transition,clear){
   bendTo(steerAt(.68,-.56),{x:rest.x,y:rest.y+Math.min(92,span*.35)},rest)
  }
  anticipation=.07
- scene.climb=clamp(.44+travel/(mobile?555:810),.68,1.36)
+ scene.climb=bench&&mobile?clamp(.42+travel/850,.68,1.16):clamp(.44+travel/(mobile?555:810),.68,1.36)
  // During the dodge, the new type is still in pieces. Let the letter
  // outlines become solid as the sheet settles around the moving spring.
  outline={distance(x,y){
@@ -2993,7 +2994,9 @@ function endPress(swoop=false){
  outline=s.inkField;interest=0;idle=clock;peek=0
  if(!following())returnToSlot(swoop&&s.underName)
  else{
-  extent=s.normal;release();armVisit();nextVisit=clock+3.2;driftClear()
+  if(s.bench)unfolding={at:clock,from:extent,to:s.normal}
+  else extent=s.normal
+  release();armVisit();nextVisit=clock+3.2;driftClear()
  }
  // A skipped native transition can finish before its first animation tick.
  if(s.start===null){last=performance.now();frame=requestAnimationFrame(loop)}
@@ -3008,6 +3011,13 @@ function typesetter(dt){
  const part=(start,end)=>ease((t-start)/(end-start))
  const beat=(start,end)=>ease((exit-start)/(end-start))
  s.clearance=175*(1-(mobile?part(.29,.72):part(.59,1.15)))
+ if(s.bench&&mobile){
+  // A tall incoming sheet can leave the trailing loop below the subtitle
+  // on a slow frame. Arm each obstacle only when the tail has passed.
+  const clear=body.every(p=>p.y<h.top+12)
+  if(!s.cleared&&(clear||t>1.9))s.cleared=Math.max(.62,t)
+  s.clearance=175*(s.cleared?1-part(s.cleared,s.cleared+.37):1)
+ }
  const mix=(p,q,k)=>({x:p.x+(q.x-p.x)*k,y:p.y+(q.y-p.y)*k})
  const arch=(p,q,k,rx,ry)=>{
   const v=mix(p,q,k),lift=sin(PI*k)
@@ -3055,7 +3065,15 @@ function typesetter(dt){
  const scanning=s.essay?mix(mix(title,point,part(.86,1.25)),
   {x:s.edge.left+s.edge.width*(.5-.35*cos((t-1.55)*8)),y:s.edge.top+part(1.4,2.6)*130},part(1.33,1.64)):
   mix(watch,reading,part(2.1,2.31))
- const look=mix(scanning,next,beat(-.38,-.15))
+ let look=mix(scanning,next,beat(-.38,-.15))
+ if(s.bench){
+  // His gaze tracks the sliding controls, then the little flag at the summit.
+  const at=(x,y)=>({x:b.left+b.width*x,y:b.top+b.height*y})
+  look=mix(title,at(.17,.7),part(.62,1.06))
+  look=mix(look,at(.8,.32),part(1.1,1.41))
+  look=mix(look,at(.42,.12),part(1.48,1.93))
+  if(s.underName)look=mix(look,next,beat(-.22,0))
+ }
  const lift=beat(.83,1.17)
  const held=arch(lost,point,lift,mobile?6:-20,-10)
  a.look=lookAt=mix(look,held,beat(.70,.87))

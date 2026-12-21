@@ -119,8 +119,8 @@
   return {label,word:{x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width,glyphs,
    color:getComputedStyle(label).color,home:label.matches('.entrylink span')}}
  }
- function writingRules(entering,clear,word,destination) {
-  const key='wes.writing.rules'
+ function paperRules(entering,clear,word,destination) {
+  const key='wes.paper.rules'
   try {
    if(entering){
     const saved=sessionStorage.getItem(key)
@@ -308,19 +308,21 @@
   const here = page(location.href), there = page(url)
   const destination=entering?here:there
   const press=printed(destination)&&(!entering||!!window.printWriting)
-  if(here===there || activation.navigationType==='traverse'&&(printed(here)||printed(there))){
+  const bench=destination==='/software/'&&(!entering||!!window.buildWorkbench)
+  const live=press||bench
+  if(here===there || activation.navigationType==='traverse'&&(printed(here)||printed(there)||[here,there].includes('/software/'))){
    turn.ready.catch(()=>{})
    turn.skipTransition()
    return
   }
-  if(press&&(entering?location.hash:url.hash)){
+  if(live&&(entering?location.hash:url.hash)){
    // Keep a deep link at its actual paragraph. Only the requested text
    // takes ink, without a competing trip back up to the page heading.
    turn.ready.catch(()=>{})
    turn.skipTransition()
    return
   }
-  if(!press&&(location.hash||url.hash))return
+  if(!live&&(location.hash||url.hash))return
   const clear = []
   const restore = () => {
    while (clear.length) clear.pop()()
@@ -333,14 +335,14 @@
   turn.finished.then(()=>printing?.finished).then(restore,restore)
   try {
    const detail={turn,clear,destination}
-   if (press) {
+   if (live) {
     const from=entering?{}:linkType(destination)
-    detail.rules=writingRules(entering,clear,from.word,destination)
+    detail.rules=paperRules(entering,clear,from.word,destination)
     detail.word=entering?detail.rules?.word:from.word
     detail.label=from.label
-    document.dispatchEvent(new CustomEvent(entering?'writing-arrival':'writing-departure',{detail}))
+    document.dispatchEvent(new CustomEvent(entering?'paper-arrival':'paper-departure',{detail}))
    }
-   const anchored = !press && sections.includes(here) && sections.includes(there) && scrollY < 2
+   const anchored = !live && sections.includes(here) && sections.includes(there) && scrollY < 2
    if (anchored) {
     root.dataset.tabs = ''
     clear.push(() => { delete root.dataset.tabs })
@@ -348,16 +350,18 @@
    if (entering) {
     const sameWord = here==='/' && sections.includes(there) || there==='/' && sections.includes(here)
     const sheet = timing(sameWord,here==='/',detail.rules)
-    if (press) {
-     root.dataset.press=''
-     clear.push(()=>{delete root.dataset.press})
+    if (live) {
+     const build=bench?'benchBuild':'press'
+     root.dataset[build]=''
+     clear.push(()=>{delete root.dataset[build]})
     }
     root.dataset.rebuild = ''
     clear.push(() => { sheet.remove();delete root.dataset.rebuild })
     turn.ready.then(() => {
      if (cleanup !== restore) return
-     if (press) {
-      printing=window.printWriting(detail.word,detail.rules)
+     if (live) {
+      const begin=bench?window.buildWorkbench:window.printWriting
+      printing=begin(detail.word,detail.rules)
       if (printing) clear.push(printing.clean)
      }
      else assemble()
@@ -372,14 +376,14 @@
       if (printing) restore()
      }
      const inputs = ['pointerdown','wheel','keydown']
-     if(press) inputs.push('scroll','resize')
+     if(live) inputs.push('scroll','resize')
      for (const type of inputs) {
       addEventListener(type,interrupt,{passive:true})
       clear.push(() => removeEventListener(type,interrupt))
      }
     }, () => {})
    }
-   pieces(there,anchored,clear,press,entering,detail.label)
+   pieces(there,anchored,clear,live,entering,detail.label)
   } catch (error) {
    restore()
    console.warn('Using the regular page turn',error)

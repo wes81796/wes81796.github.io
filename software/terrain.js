@@ -131,6 +131,69 @@ function rebuild(){
  }
  g.apply(cap)
 }
+
+// Trace the real cross-section on a temporary drafting plane. Each texel
+// covers one block, so the climb needs no new voxel geometry per frame.
+let finishRise
+canvas.addEventListener('assemble-terrain',({detail})=>{
+ finishRise?.()
+ if(!detail||reduced.matches||full||deep||cut!==H||wide()||document.hidden)return
+ const pixels=new Uint8Array(area*4),sheet=new T.DataTexture(pixels,W,D)
+ sheet.flipY=true
+ const plane=new T.Mesh(new T.PlaneGeometry(W,D),new T.MeshBasicMaterial({map:sheet,alphaTest:.5}))
+ plane.rotation.x=-PI/2
+ const style=getComputedStyle(document.body)
+ const color=name=>new T.Color(style.getPropertyValue('--'+name).trim())
+ const paper=color('bg'),ink=color('ink'),red=color('accent')
+ const swatches=[paper.clone().lerp(ink,.13),paper.clone().lerp(ink,.31),red].map(c=>c.toArray().map(n=>Math.round(255*n)))
+ const events=new AbortController(),stop={capture:true,signal:events.signal}
+ const count=mesh.geometry.drawRange.count
+ let tick,lastY=-1,lastEdge=-1
+ finishRise=()=>{
+  cancelAnimationFrame(tick)
+  events.abort()
+  scene.remove(plane)
+  sheet.dispose();plane.material.dispose();plane.geometry.dispose()
+  mesh.geometry.setDrawRange(0,count)
+  finishRise=null
+  render()
+ }
+ // Restore the unmodified mesh before a first hit test, even on a fast tap.
+ for(const type of ['pointerdown','keydown','click','input','change','pagehide'])window.addEventListener(type,finishRise,stop)
+ window.addEventListener('wheel',e=>{
+  if(!detail.compact||e.shiftKey)finishRise?.()
+ },{...stop,passive:true})
+ reduced.addEventListener('change',finishRise,stop)
+ function rise(now){
+  const t=detail.compact?1050+(now-detail.start)*1.65:now-detail.start
+  if(t>=2300){finishRise();return}
+  tick=requestAnimationFrame(rise)
+  if(t<1050)return
+  // The near corner enters last, once the rising section clears the
+  // lower edge of the inline viewport on wide screens.
+  const sweep=min(1,(t-1050)/670)
+  const edge=floor((W+D+2)*(1-(1-sweep)**1.45))
+  const lift=max(0,(t-1300)/1000)
+  const y=floor((H-1)*lift**1.32)
+  if(y===lastY&&edge===lastEdge)return
+  lastY=y;lastEdge=edge
+  for(let z=0,i=0;z<D;z++)for(let x=0;x<W;x++,i++){
+   const j=i+y*area,k=i*4
+   if(x+z>edge||!blocks[j]||!blocks[j+area]){pixels[k+3]=0;continue}
+   const rgb=swatches[x+z>=edge-2?2:x%12===0||z%12===0?1:0]
+   pixels[k]=rgb[0];pixels[k+1]=rgb[1];pixels[k+2]=rgb[2];pixels[k+3]=255
+  }
+  sheet.needsUpdate=true
+  plane.position.y=y+1;plane.visible=true
+  mesh.geometry.setDrawRange(0,ranges[y])
+  render()
+ }
+ plane.visible=false
+ scene.add(plane)
+ mesh.geometry.setDrawRange(0,0)
+ render()
+ rise(performance.now())
+})
 const controls=[...document.querySelectorAll('.modes button')],pins=new Map(),ray=new T.Raycaster()
 let yaw=.72,tilt=.90,drag,frame,point={x:64,z:48}
 const cursor=new T.Mesh(new T.RingGeometry(1.1,1.5,24),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,depthTest:false}))
@@ -330,6 +393,7 @@ canvas.onpointerdown=e=>{
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:yaw,b:tilt,middle:e.button===1,move:wide()?flat||(e.button===0&&!e.shiftKey&&!$("#orbit").checked):pan||e.shiftKey||tilt===0,px:panX,py:panY}
 }
 canvas.onpointermove=e=>{
+ if(finishRise)return
  if(touches.has(e.pointerId)){
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
   if(touches.size===2){

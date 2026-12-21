@@ -44,11 +44,16 @@ function viewport(canvas,size){
  let page=0,prior=0,start=performance.now()+90,frame,last=0,visible=true
  let dx=0,dy=0,focus=0,slide=0,top=22,theta,ax,ay,bx,by
  let first=true,pressed=false,autoTimer,tools
+ // Only the incoming sheet uses this clock. Tool changes still pivot around
+ // the completed tray and a direct visit keeps its short introduction.
+ let building=null,age=Infinity
  let phase=0
  function plane(){
-  theta=.63+dx*.105
-  ax=1.2*cos(theta);ay=(.625+dy*.043)*sin(theta)
-  bx=-1.2*sin(theta);by=(.625+dy*.043)*cos(theta)
+  const s=stage(age,475,1130)
+  theta=(.63+dx*.105)*s
+  const height=(.625+dy*.043)*stage(age,450,975)
+  ax=1.2*cos(theta);ay=height*sin(theta)
+  bx=-1.2*sin(theta);by=height*cos(theta)
  }
  function at(x,y,z=0){
   return [280+ax*(x-140)+bx*(y-95),173+ay*(x-140)+by*(y-95)-z]
@@ -118,16 +123,29 @@ function viewport(canvas,size){
   }
  }
  function tray(){
-  guides()
-  const dz=top*.48
+  const unfold=stage(age,425,725),bed=stage(age,540,860)
+  const middle=stage(age,655,1040),surface=stage(age,780,1200)
+  ctx.save()
+  ctx.globalAlpha=unfold;guides()
+  if(!bed){ctx.restore();return}
+  ctx.globalAlpha=bed
+  const dz=top*.48*middle
   // Two registration sheets below the active surface.
   const r=rect(0,0,-6,280,190)
   ctx.save()
   ctx.beginPath();r.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();ctx.clip()
   for(let j=-35;j<450;j+=4)line([j,301],[j+210,90],shadow,.73)
   ctx.restore()
-  box(0,0,0,280,190,4,tint)
-  box(0,0,dz,280,190,3.6,paper)
+  box(0,0,0,280,190,4*bed,tint)
+  if(middle){
+   ctx.save();ctx.globalAlpha=middle
+   ctx.translate(-32*(1-middle),-21*(1-middle))
+   box(0,0,dz,280,190,3.6,paper)
+   ctx.restore()
+  }
+  if(!surface){ctx.restore();return}
+  ctx.globalAlpha=surface
+  ctx.translate(26*(1-surface),-36*(1-surface))
   const topEdge=at(280,190,top)
   line(topEdge,[topEdge[0],topEdge[1]+top],muted,.8,[2,3])
   box(0,0,top-3,280,190,3,pale,ink,1.4)
@@ -135,12 +153,16 @@ function viewport(canvas,size){
   path(rect(0,0,top,280,17),tint,ink,1)
   for(let i=0;i<3;i++)ellipse(10+10*i,8.5,top,2.5,i?paper:accent,i?ink:accent,.86)
   for(let i=0;i<3;i++)line(at(257,5+3*i,top),at(271,5+3*i,top),ink,1.2)
-  for(let i=0;i<=22;i++){
+  for(let i=0;i<=22*stage(age,935,1370);i++){
    const x=8+i*12,y=i%5?181:177
    line(at(x,y,top),at(x,185,top),muted,.87)
   }
-  for(let i=0;i<12;i++)line(at(7,29+12*i,top),at(i%5?10:14,29+12*i,top),muted,.87)
-  for(let i=0;i<=20;i++)for(let j=0;j<=12;j++)dot(at(20+12*i,26+12*j,top),.8,lite)
+  for(let i=0;i<12*stage(age,890,1240);i++)line(at(7,29+12*i,top),at(i%5?10:14,29+12*i,top),muted,.87)
+  const wave=stage(age,914,1450)*34
+  for(let i=0;i<=20;i++)for(let j=0;j<=12;j++){
+   if(i+j<wave)dot(at(20+12*i,26+12*j,top),.8*min(1,wave-i-j),lite)
+  }
+  ctx.restore()
  }
  function map(k){
   // Successive contours are cut from a pair of asymmetric hills.
@@ -256,8 +278,15 @@ function viewport(canvas,size){
   // Two tool windows share a hinge with the surface below them.
   const pull=focus*9+slide*22
   function panel(origin,w,h,dir,draw){
+   const t=dir>0?stage(age,955,1450):stage(age,1170,1630)
+   if(!t)return
    const [x,y]=origin
    ctx.save();ctx.translate(x,y)
+   if(t<1){
+    ctx.globalAlpha=stage(t,0,.23)
+    const pivot=dir>0?w:0
+    ctx.translate(pivot,10);ctx.scale(t+.11*sin(PI*t),1);ctx.translate(-pivot,-10)
+   }
    ctx.transform(.95,.28*dir,0,1,0,0)
    const corners=[[0,0],[w,0],[w,h],[0,h]]
    path(corners.map(([a,b])=>[a+4*dir,b+3]),shadow,ink,1.1)
@@ -270,13 +299,18 @@ function viewport(canvas,size){
   }
   const left=[47-13*slide+dx*4,190+pull*.35+dy*4]
   const right=[409+slide*16-dx*4,67-pull*.68+dy*3]
-  function tether(a,b,c){
-   path([a,b,c],null,muted,.93,[3,3]);dot(a,2.6,paper,accent,1.6)
+  function tether(a,b,c,begin){
+   const t=stage(age,begin,begin+300)
+   if(!t)return
+   const along=(p,q,u)=>p.map((v,i)=>lerp(v,q[i],clamp(u)))
+   const points=t<.5?[a,along(a,b,t*2)]:[a,b,along(b,c,t*2-1)]
+   path(points,null,muted,.93,[3,3]);dot(a,2.6*min(1,t*4),paper,accent,1.6)
+   if(t<1)dot(points.at(-1),2,accent)
   }
   const dialPoint=at(227,47,top)
-  tether(dialPoint,[dialPoint[0],right[1]+19],[right[0]+4,right[1]+17])
+  tether(dialPoint,[dialPoint[0],right[1]+19],[right[0]+4,right[1]+17],975)
   const basePoint=at(24,156,top)
-  tether(basePoint,[basePoint[0]-27,basePoint[1]+17],[left[0]+37,left[1]+17])
+  tether(basePoint,[basePoint[0]-27,basePoint[1]+17],[left[0]+37,left[1]+17],825)
   panel(left,88,68,1,()=>{
    for(let i=0;i<3;i++){
     const y=24+16*i
@@ -319,14 +353,15 @@ function viewport(canvas,size){
   dx+=((reduced.matches?0:cursor.x)-dx)*follow
   dy+=((reduced.matches?0:cursor.y)-dy)*follow
   focus+=((reduced.matches?0:cursor.inside)-focus)*follow
-  const progress=reduced.matches?1:clamp((now-start)/(first?1200:1510))
+  age=building&&!reduced.matches?max(0,now-building.start):Infinity
+  const progress=reduced.matches?1:building?clamp((age-920)/1250):clamp((now-start)/(first?1200:1510))
   const swap=first?progress:stage(progress,.16,.79)
   const current=first||progress>=.44?page:prior
   if(current!==tools){tools=current;caption()}
   const k=first?stage(progress,.15,1):progress<.44?1-stage(progress,0,.44):stage(progress,.44,1)
   slide=first?1-stage(progress,0,.68):sin(PI*swap)
   phase=lerp(prior*Math.PI*.5,page*Math.PI*.5,swap)+.66+slide*1.5
-  top=22+6*focus+17*slide
+  top=(22+6*focus+17*slide)*stage(age,600,1080)
   plane()
   const scale=canvas.width/560
   ctx.setTransform(scale,0,0,scale,0,0)
@@ -386,6 +421,12 @@ function viewport(canvas,size){
  })
  document.addEventListener('reassemble',()=>{
   if(!pressed&&!reduced.matches){start=performance.now()+350;wake()}
+ })
+ canvas.addEventListener('assemble-board',({detail})=>{
+  building=detail
+  if(!detail&&first)start=performance.now()-1300
+  if(frame)cancelAnimationFrame(frame)
+  draw(performance.now())
  })
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;schedule();wake()}).observe(canvas)
  new ResizeObserver(resize).observe(canvas)

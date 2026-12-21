@@ -15,3 +15,30 @@
 @media(prefers-color-scheme:dark){
  body.edition.workshop{--bg:#192126;--ink:#f2ecdf;--rule:#f0ede640;--accent:var(--accent-light);--pupil:#ffd5df;color-scheme:dark}
 }
+
+/* Prevent a completed frame from showing before the two sheets meet. */
+:root[data-bench-build]:not([data-board-ready]) .workshop>:is(nav,main,footer,.type-proof){opacity:0}
+@media(prefers-color-scheme:dark){
+ :root[data-bench-build]::view-transition{background-color:#192126}
+}
+.workshop :is(.bench-rail,.bench-datum,.bench-pin){
+ position:fixed;display:block;z-index:2;pointer-events:none;transform-origin:left center;
+ height:1px;background:currentColor
+}
+.workshop .bench-datum{color:var(--accent);background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 8px)}
+.workshop .bench-datum::before,.workshop .bench-datum::after{
+ content:'';position:absolute;background:currentColor;width:1px;height:11px;left:0;top:-5px
+}
+.workshop .bench-datum::after{left:auto;right:0}
+.workshop .bench-pin{border:1.5px solid var(--accent);width:7px;height:7px;border-radius:50%;background:var(--bg);margin:-3px;transform-origin:center}
+
+.workshop .bench-guides,.workshop .bench-size{
+ position:fixed;pointer-events:none;z-index:2;user-select:none
+}
+.workshop .bench-guides{inset:0;width:100%;height:100%;fill:none;overflow:hidden}
+.workshop .bench-size{font:10px/1 var(--type);color:var(--accent);transform:translate(-50%,-50%);white-space:nowrap}
+.workshop .bench-grid{position:absolute;inset:0;pointer-events:none}
+
+.workshop{--draft-ink:#316887}
+.workshop .bench-size,.workshop .bench-datum{color:var(--draft-ink)}
+@media(prefers-color-scheme:dark){.workshop{--draft-ink:#94c5e1}}
