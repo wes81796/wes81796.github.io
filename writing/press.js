@@ -1,0 +1,266 @@
+// Home → Writing. Keep the real, selectable type in its natural line breaks.
+// All times run from the moment the browser has both pages ready.
+;(() => {
+ const duration=3000
+ // A shared order across both columns. Keep the titles on their own
+ // clock so wrapping an excerpt never delays the next link.
+ const script={
+  essays:{start:635,label:340,title:900,stagger:275},
+  book:{start:1150,label:415,title:1480},
+  excerpts:2020,
+  bookCopy:2510
+ }
+ function linesOf(el, glyphs) {
+  const lines = [], range = new Range()
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) {
+   const text = walker.currentNode
+   // The number belongs to Lemni's repair. Leave its space in the line.
+   if (text.parentElement.closest('.definition b')?.style.opacity==='0') continue
+   for (const m of text.data.matchAll(glyphs ? /\S/gu : /\S+/gu)) {
+    range.setStart(text, m.index)
+    range.setEnd(text, m.index + m[0].length)
+    const box = range.getBoundingClientRect()
+    if (!box.width || !box.height) continue
+    let line = lines.at(-1)
+    if (!line || box.top > line.middle) {
+     line = {top:box.top, bottom:box.bottom, middle:box.top+box.height/2, marks:[]}
+     lines.push(line)
+    }
+    const previous = line.marks.at(-1)
+    const space = previous && box.left-previous.right > 2
+    line.marks.push({right:box.right, left:box.left, space, pause:/[.,!?;:…]$/u.test(m[0])})
+    line.top = Math.min(line.top, box.top)
+    line.bottom = Math.max(line.bottom, box.bottom)
+   }
+  }
+  return lines
+ }
+
+ window.printWriting = (word,rules) => {
+  const definition = document.querySelector('.definition')
+  const spread = document.querySelector('.spread')
+  if (!definition || !spread || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const animations = [], drops = [], restoreBorders = []
+  const animate = (el,frames,delay,duration,easing='linear') => {
+   animations.push(el.animate(frames,{delay,duration,easing,fill:'backwards'}))
+  }
+
+  function inkDrop(motion,delay,duration) {
+   const drop = document.createElement('div')
+   drop.setAttribute('aria-hidden','true')
+   drop.style.cssText = 'position:fixed;left:-18px;top:-3px;width:21px;height:6px;' +
+    'pointer-events:none;opacity:0;z-index:4;transform-origin:18px center;' +
+    'background:radial-gradient(circle at 18px 3px,var(--accent) 2.45px,transparent 3px),' +
+    'linear-gradient(90deg,transparent,var(--accent)) left center/18px 1px no-repeat'
+   document.body.append(drop)
+   drops.push(drop)
+   animate(drop,motion,delay,duration)
+  }
+
+  // The polygon exposes all preceding lines and just the typeset part of
+  // the current one. The nib lifts during the carriage return.
+  function print(el,lines,start,duration,withInk=false) {
+   const b=el.getBoundingClientRect(), cuts=[], motion=[]
+   // A mask keeps the entire essay link tappable while its type arrives.
+   const liveLink=!!el.querySelector('a')
+   let t=0
+   for (const [i,line] of lines.entries()) {
+    const y = line.bottom - (line.bottom-line.top)*.17
+    const top = i ? (lines[i-1].bottom+line.top)/2-b.top : -5
+    const bottom = i+1===lines.length ? b.height+5 : (line.bottom+lines[i+1].top)/2-b.top
+    const clip = (x,offset) => {
+     const r=b.width+6
+     const frame={offset,easing:'steps(1,end)'}
+     if (liveLink) {
+      // Two opaque rectangles cover the preceding rows and the current one.
+      cuts.push({...frame,maskImage:'linear-gradient(black,black),linear-gradient(black,black)',
+       maskRepeat:'no-repeat',maskSize:'100% '+Math.max(0,top)+'px,'+Math.max(0,x)+'px '+bottom+'px'})
+     } else cuts.push({...frame,clipPath:'polygon(-6px -5px,'+r+'px -5px,'+r+'px '+top+'px,'+
+       x+'px '+top+'px,'+x+'px '+bottom+'px,-6px '+bottom+'px)'})
+    }
+    const dot = (x,dy,opacity,offset) => {
+     if (withInk) motion.push({offset,opacity,transform:'translate('+x+'px,'+(y+dy)+'px)'})
+    }
+    const x0=line.marks[0].left
+    clip(-6,t)
+    dot(x0,-4,0,t)
+    dot(x0,0,.95,t+.4)
+    for (const [j,mark] of line.marks.entries()) {
+     const edge=mark.right-b.left
+     // Vary the advance with the measure. Word boundaries get a little air.
+     t+=.55+(mark.right-mark.left)/(withInk?20:55)+(mark.space ? .38 : 0)
+     const end=j===line.marks.length-1
+     clip(end?b.width+6:edge+.3,t)
+     dot(mark.right+2,Math.sin(j*2.6)*1.2,.96,t)
+     if (mark.pause || end || (withInk && line.marks[j+1]?.space)) {
+      t+=mark.pause?2.25:end?1:.35
+      clip(end?b.width+6:edge+.3,t)
+      dot(mark.right+2,0,.86,t)
+     }
+    }
+    t+=withInk ? 1.6 : .3
+    clip(b.width+6,t)
+    dot(line.marks.at(-1).right+5,-3,0,t)
+    // Keep the previous row complete when the next polygon starts.
+    if (i+1<lines.length) {
+     t+=withInk?2:.65
+     clip(b.width+6,t)
+    }
+   }
+   for (const frame of [...cuts,...motion]) frame.offset/=t
+   animate(el,cuts,start,duration)
+   if (withInk) inkDrop(motion,start,duration)
+  }
+
+  // Keep one-pixel strokes separate from the clipped type. The destination
+  // borders keep their space and take over when the temporary ink is lifted.
+  function carry(sources,el,side,delay,land) {
+   if (!sources.length || !el) return
+   const b=el.getBoundingClientRect(), prop='border'+side+'Color'
+   // CurrentColor can still be tweening from black on the first WebKit
+   // frame. Match the final paper ink, including on high-density screens.
+   const style=getComputedStyle(el), old=el.style[prop]
+   const color=side==='Top'&&el.matches('h2')?style.getPropertyValue('--ink').trim():style[prop]
+   const snap=px=>Math.round(px*devicePixelRatio)/devicePixelRatio
+   const y=snap(side==='Top'?b.top:b.bottom-1)
+   el.style[prop]='transparent'
+   restoreBorders.push(()=>{el.style[prop]=old})
+   for(const [i,from] of sources.entries()){
+    const x=snap(b.left+b.width*i/sources.length)
+    const width=snap(b.left+b.width*(i+1)/sources.length)-x
+    const rule=document.createElement('div')
+    rule.setAttribute('aria-hidden','true')
+    rule.className='carried-rule'
+    Object.assign(rule.style,{left:x+'px',top:y+'px',width:width+'px',backgroundColor:color})
+    document.body.append(rule)
+    drops.push(rule)
+    const start='translate('+(snap(from.x)-x)+'px,'+(snap(from.y)-y)+'px) scaleX('+
+     (snap(from.x+from.width)-snap(from.x))/width+')'
+    animate(rule,[{transform:start,backgroundColor:from.color},{transform:'none',backgroundColor:color}],
+     delay,land-delay,'cubic-bezier(.4,.02,.18,1)')
+   }
+  }
+
+  function bindRules(){
+   const essays=spread.querySelector('.essays h2'),book=spread.querySelector('aside h2')
+   const next=spread.querySelector('article+article')
+   const upper=rules.upper.slice(),lower=rules.lower
+   let nav=rules.nav,divider=rules.foot
+   // On a phone the visible rules are already in reading order. Keep a
+   // third one at the masthead when the original masthead has scrolled away.
+   if(rules.stacked && upper.length===3 && !nav.length)nav=upper.splice(0,1)
+   carry(nav,document.querySelector('body>nav'),'Bottom',0,575)
+   if(rules.stacked){
+    carry(upper.slice(0,1),essays,'Top',90,script.essays.start)
+    carry(upper.slice(1,2),essays,'Bottom',155,script.essays.start+210)
+    if(upper.length===3){
+     divider=upper.slice(2)
+     carry(rules.foot,book,'Top',215,script.book.start)
+    }
+   }else{
+    // Research and Software close their gap to form the longer Essays
+    // rule. Writing opens out to the width of the book column.
+    for(const [row,side,lag] of [[upper,'Top',0],[lower,'Bottom',135]]){
+     carry(row.slice(0,2),essays,side,105+lag,script.essays.start+lag)
+     carry(row.slice(2),book,side,175+lag,script.book.start+lag)
+    }
+   }
+   carry(divider,next,'Top',190,script.essays.title+script.essays.stagger-65)
+  }
+
+  function heading(h,{start,label:labelTime}) {
+   const b=h.getBoundingClientRect()
+   if (b.top>=innerHeight) return
+   // Draw the upper rule first, pull the name through, then set the lower rule.
+   const r=b.width+4, y=b.height+2
+   const rule=(upper,x,lower)=>({clipPath:'polygon(-2px -2px,'+upper+'px -2px,'+upper+
+    'px 2px,'+x+'px 2px,'+x+'px '+(y-4)+'px,'+lower+'px '+(y-4)+'px,'+lower+'px '+y+'px,-2px '+y+'px)'})
+   const letters=linesOf(h,true)[0].marks
+   const label=letters.map(({right}) => ({...rule(r,right-b.left+.5,-2),easing:'steps(1,end)'}))
+   const holds={...rule(r,-2,-2),easing:'steps(1,end)',offset:.36}
+   animate(h,[rule(-2,-2,-2),holds,...label,{...rule(r,r,-2),offset:.74},rule(r,r,r)],start,labelTime)
+  }
+
+  function setType(el,at,time,ink=false) {
+   if(!el)return false
+   const b=el.getBoundingClientRect()
+   if(!b.width || b.top>=innerHeight || b.bottom<=0)return false
+   if(el.matches('details,article>a')){
+    animate(el,[{opacity:0},{opacity:1}],at,time,'ease-out')
+   }else{
+    const lines=linesOf(el,ink||el.matches('small,h3'))
+    if(lines.length)print(el,lines,at,time,ink)
+   }
+   return true
+  }
+
+  function titlesFirst(){
+   const articles=[...spread.querySelectorAll('.essays article')]
+   const book=spread.querySelector('aside')
+   heading(spread.querySelector('.essays h2'),script.essays)
+   heading(book.querySelector('h2'),script.book)
+   let lastTitle=script.essays.title
+   articles.forEach((article,i)=>{
+    const at=script.essays.title+i*script.essays.stagger
+    if(i && !article.style.borderTopColor){
+     animate(article,[{borderTopColor:'transparent'},{borderTopColor:'var(--rule)'}],at-195,130)
+    }
+    setType(article.querySelector('small'),at-100,135)
+    if(setType(article.querySelector('h3'),at,335))lastTitle=at+335
+   })
+   if(setType(book.querySelector('h3'),script.book.title,305))lastTitle=script.book.title+305
+
+   // Phones can begin the excerpts sooner when the book is below the fold.
+   const start=Math.min(script.excerpts,lastTitle+235)
+   setType(definition,lastTitle-50,540,true)
+   articles.forEach((article,i)=>{
+    const at=start+i*80
+    setType(article.querySelector('p'),at,465)
+    setType(article.querySelector(':scope > a'),at+425,125)
+   })
+   book.querySelectorAll('p').forEach((p,i)=>setType(p,script.bookCopy+i*185,220))
+   setType(book.querySelector('details'),duration-145,120)
+  }
+
+  const clean = () => {
+   for (const animation of animations) animation.cancel()
+   for (const drop of drops) drop.remove()
+   for (const restore of restoreBorders) restore()
+  }
+  try {
+   if(rules)bindRules()
+   animate(document.querySelector('body>nav'),[{opacity:0},{opacity:1}],285,315,'ease-out')
+   const sorts=[...document.querySelectorAll('.type-proof>span')].filter(s=>s.textContent)
+   if (sorts.length) {
+    const first=sorts[0].getBoundingClientRect(),last=sorts.at(-1).getBoundingClientRect()
+    const center=(last.right+first.left)/2
+    const from=word||{x:center,y:first.top+first.height,width:last.right-first.left}
+    const scale=from.width/(last.right-first.left)
+    // Start at the actual link on the previous sheet. Toss the individual
+    // sorts at different angles, then line them back up on the baseline.
+    for (const [i,glyph] of sorts.entries()) {
+     const box=glyph.getBoundingClientRect(), x=box.left+box.width/2
+     const dx=from.x+(x-center)*scale-x,dy=from.y-(box.top+box.height/2)
+     const move=(x,y,s,r)=>'translate('+x+'px,'+y+'px) scale('+s+') rotate('+r+'deg)'
+     animate(glyph,[
+      {transform:move(dx,dy,scale,0),opacity:word?1:0,easing:'cubic-bezier(.41,0,.74,.61)'},
+      {offset:.39,opacity:1,transform:move(dx*.49+(i-3)*4,dy*.49+Math.sin(i*1.4-.7)*32-17,
+        scale*.5+.5,Math.sin(i*2.1+.4)*14),easing:'cubic-bezier(.14,.64,.35,1)'},
+      {offset:.79,transform:move(0,3,1,-1)},
+      {offset:.91,transform:move(0,-1,1,0)},
+      {transform:move(0,0,1,0)}
+     ],32,795+i*11)
+    }
+   }
+   titlesFirst()
+   const footer=document.querySelector('body > footer')
+   if (footer) animate(footer,[{opacity:0},{opacity:1}],duration-200,165)
+   return {clean,finished:Promise.allSettled(animations.map(a=>a.finished))}
+  } catch (err) {
+   clean()
+   throw err
+  }
+ }
+ window.printWriting.duration=duration
+})()

@@ -35,6 +35,13 @@
  let yaw=-.56, pitch=.342, desiredYaw=yaw, desiredPitch=pitch, elapsed=0
  let frame=0, last=0, onScreen=false, holdUntil=0
  let stitch=null,poke=null,small=false
+ // A traveling fold raises each strip to its measured height. Once it
+ // settles, the ordinary rotation and picking use the unmodified mesh.
+ let raiseAt=null,raisePace=1
+ document.addEventListener('reassemble',({detail:{pace}})=>{
+  raisePace=pace
+  if(!reduced.matches&&!field.patch&&!selected&&!stitch)raiseAt=performance.now()+295*pace
+ })
  new ResizeObserver(([entry])=>{small=entry.contentRect.width<455;draw()}).observe(canvas)
 
  function local(point,box){
@@ -43,6 +50,15 @@
  function screen(point,box){
   return {x:box.left+(point.x+280)*box.width/560,y:box.top+(point.y+150)*box.height/300}
  }
+ // Hand the transition the projected front edge of the actual grid.
+ canvas.addEventListener('proof-points',({detail:{samples,count}})=>{
+  draw()
+  const box=canvas.getBoundingClientRect(),n=field.size
+  for(let i=0;i<count;i++){
+   const row=Math.round(i*(n-1)/(count-1))
+   samples.push(screen(field.nodes[row*n+n-1],box))
+  }
+ })
  function nearest(p){
   let closest=null,min=Infinity
   for(const n of field.nodes){
@@ -138,6 +154,7 @@
    if(t===1)transition=null
   }
   const {size:n,patch,surface,count,nodes}=field
+  if(raiseAt!==null&&(now>raiseAt+600*raisePace||mouse||stitch||drag||transition||reduced.matches))raiseAt=null
   const intro=reduced.matches||stitch||mouse?1:smooth(Math.min(1,elapsed/.86))
   const lift=open*intro
   const scale=Math.min(1,139/(175*(Math.abs(cos)+Math.abs(sin))*rise+65*elevation))
@@ -164,7 +181,9 @@
   const strand=coils.map(p=>local(p,box))
   for(const s of surface){
    s.x=(s.u*cos-s.v*sin)*scale
-   s.y=((s.u*sin+s.v*cos)*rise-s.height*elevation*lift)*scale
+   const rowLift=raiseAt===null?lift:smooth(clamp(((now-raiseAt)/raisePace-(s.u+175)*.6)/380,0,1))*open
+   s.raised=s.height*rowLift
+   s.y=((s.u*sin+s.v*cos)*rise-s.raised*elevation)*scale
    if(poke){
     const k=1200/Math.max(1200,((s.x-poke.node.x)**2+(s.y-poke.node.y)**2)*1.7)
     s.x+=poke.dx*k*k;s.y+=poke.dy*k*k
@@ -193,9 +212,9 @@
     const x=u+sin*k,y=v+cos*k
     if(x<0||x>=count-1||y<0||y>=count-1)break
     const a=Math.floor(x),b=Math.floor(y),at=a*count+b,fx=x-a,fy=y-b
-    const h0=surface[at].height*(1-fy)+surface[at+1].height*fy
-    const h1=surface[at+count].height*(1-fy)+surface[at+count+1].height*fy
-    if((h0*(1-fx)+h1*fx-s.height)*lift>k*dh+1.5){node.hidden=true;break}
+    const h0=surface[at].raised*(1-fy)+surface[at+1].raised*fy
+    const h1=surface[at+count].raised*(1-fy)+surface[at+count+1].raised*fy
+    if(h0*(1-fx)+h1*fx-s.raised>k*dh+1.5){node.hidden=true;break}
    }
   }
   // Paint far cells first. One family of close-set rulings gives the mesh its grain.

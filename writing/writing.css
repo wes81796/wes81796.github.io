@@ -23,3 +23,17 @@ ul{list-style:none;margin:10px 0;padding:0}
 li{padding:5px 0}
 @media(max-width:760px){header,.spread{display:block}.definition{margin-top:16px}article{padding-bottom:40px}}
 .essays article+article{border-top:1px solid var(--rule)}
+
+/* The press runs only on the journey from the index to the dictionary. */
+@media(prefers-reduced-motion:no-preference){
+ .writing>.carried-rule{position:fixed;pointer-events:none;z-index:2;height:1px;transform-origin:left center}
+ /* Release native hit testing before the first essay title starts. Live
+    lettering, rules and Lemni continue on the Writing page itself. */
+ :root[data-press]::view-transition-group(*){--run:650ms;--pace:1.15}
+ :root[data-press]::view-transition-group(root){--in:print-paper;--out:clear-desk}
+ /* The incoming sheet already carries the last live pose, including
+    off-center coils. Retire only the frozen copy of the strand. */
+ :root[data-press]::view-transition-group(departing-lemni){--out:hide-point}
+ @keyframes print-paper{from,to{opacity:1}}
+ @keyframes clear-desk{0%{opacity:1}60%,100%{opacity:0}}
+}

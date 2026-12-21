@@ -73,12 +73,91 @@ body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--ac
 @media(max-width:540px){.edition:not(.front)>nav .brand{font-size:0;gap:0}}
 @media print{body.edition{background:white;color:black}}
 
-/* Keep the masthead anchored as the sheet underneath changes. */
+/* Native snapshots keep the document's real hit targets and reading order.
+   An ordinary short dissolve also covers deep links and old browser engines. */
 @media (prefers-reduced-motion:no-preference){
- .edition>nav .brand{view-transition-name:signature}
- ::view-transition-group(root),::view-transition-group(signature){animation-duration:260ms}
- ::view-transition-old(root),::view-transition-new(root){animation-duration:260ms}
- ::view-transition{pointer-events:none}
+ .front .entrylink strong>span{display:inline-block;line-height:1.03}
+ ::view-transition{pointer-events:none;background:#f8f6ef url("paper.svg")}
+ :root:has(body.night)::view-transition{background-color:#192126}
+ ::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:220ms}
+ :root[data-rebuild]::view-transition-group(*){
+  --lag:calc(var(--wait,0ms) * var(--pace));
+  --offset:calc(var(--beat,var(--wait,0ms)) * var(--pace));
+  animation-duration:var(--run);animation-delay:var(--lag);
+  animation-timing-function:cubic-bezier(.45,.02,.19,1);animation-fill-mode:both
+ }
+ :root[data-rebuild]::view-transition-image-pair(*){
+  isolation:isolate;
+  animation:var(--piece,none) var(--run) var(--offset) both
+ }
+ :root[data-rebuild]::view-transition-old(*),:root[data-rebuild]::view-transition-new(*){
+  height:100%;width:100%;mix-blend-mode:normal
+ }
+ :root[data-rebuild]::view-transition-old(*){animation:var(--out,release-ink) var(--run) var(--offset) both}
+ :root[data-rebuild]::view-transition-new(*){animation:var(--in,receive-ink) var(--run) var(--offset) both}
+ ::view-transition-group(plate){--out:pack-plate;--in:open-plate;--wait:18ms}
+ ::view-transition-group(masthead){--out:nav-out;--in:nav-in;z-index:6}
+ ::view-transition-group(section-rule){--out:hide-point;--in:hold-rule;z-index:7}
+ :root[data-tabs] .edition>nav a:hover{text-decoration:none}
+ .edition:is(.bench,.notebook,.writing)>nav .brand~[aria-current]{position:relative;text-decoration:none}
+ .edition:is(.bench,.notebook,.writing)>nav .brand~[aria-current]::after{
+  content:"";position:absolute;inset:auto 0 0;height:1px;background:currentColor
+ }
+ :root[data-tabs] .edition>nav [aria-current]::after{view-transition-name:section-rule}
+ @keyframes nav-out{0%,25%{opacity:1}70%,100%{opacity:0}}
+ @keyframes nav-in{0%,25%{opacity:0}70%,100%{opacity:1}}
+ @keyframes hold-rule{from,to{opacity:1}}
+ @keyframes hide-point{from,to{opacity:0}}
+ @keyframes release-ink{0%{opacity:1}34%,100%{opacity:0}}
+ @keyframes receive-ink{0%,44%{opacity:0}89%,100%{opacity:1}}
+
+ /* Letterpress. Each piece lifts, turns on its edge and lands in reading order. */
+ @keyframes fly-letter{
+  0%,100%{transform:none}
+  38%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt))}
+  79%{transform:translateY(3px) rotate(-1deg)}
+  91%{transform:translateY(-1px)}
+ }
+ @keyframes reverse-type{
+  0%,24%{opacity:1;transform:none}
+  41%,100%{opacity:0;transform:perspective(320px) rotateY(90deg) scale(.82)}
+ }
+ @keyframes set-type{
+  0%,35%{opacity:0;transform:perspective(320px) rotateY(-90deg) scale(.82)}
+  52%,100%{opacity:1;transform:none}
+ }
+
+ /* Printed blocks fold to their rules. The rules travel to the new baselines. */
+ @keyframes fold-line{
+  0%,22%,72%,100%{transform:none;background:linear-gradient(#24323c,#24323c) center / 0 1px no-repeat}
+  35%,52%{transform:translateX(var(--dx)) rotate(var(--tilt));background-size:74% 1px}
+ }
+ @keyframes gather{
+  0%,4%{opacity:1;transform:none}
+  30%,100%{opacity:0;transform:scale(.88,.025)}
+ }
+ @keyframes unfold{
+  0%,56%{opacity:0;transform:scale(.88,.025)}
+  84%{opacity:1;transform:scale(1,1.025)}
+  100%{opacity:1;transform:none}
+ }
+ @keyframes pack-plate{
+  0%{opacity:1;transform:none}
+  36%,100%{opacity:0;transform:rotate(-6deg) scale(.84,.26)}
+ }
+ @keyframes open-plate{
+  0%,46%{opacity:0;transform:scale(.88,.69) rotate(3deg)}
+  76%{opacity:1;transform:scale(1.012)}
+  100%{opacity:1;transform:none}
+ }
+ @keyframes pass-point{
+  0%,100%{opacity:0;transform:scale(.2)}
+  15%{opacity:.8;transform:scale(.85)}
+  43%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1.05)}
+  62%{opacity:.85;transform:scale(.9)}
+  79%{opacity:0;transform:scale(.23)}
+ }
+
  .edition main>header h1,.edition article>header h1,.edition.legacy h1{
   animation:print-title 560ms cubic-bezier(.2,.7,.23,1) backwards
  }

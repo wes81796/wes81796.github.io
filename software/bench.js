@@ -80,7 +80,29 @@ function viewport(canvas,size){
  gear(0,34,accent,1,0)
  gear(-143,21,navy,-34/21,Math.PI/21)
  gear(148.2,23,navy,-34/23,0)
+ // Register the incoming marks on the real pitch circles, even if the
+ // visitor has already taken the gear train apart.
+ canvas.addEventListener('proof-points',({detail:{samples,count}})=>{
+  render()
+  const r=canvas.getBoundingClientRect()
+  for(let i=0;i<count;i++){
+   const wheel=wheels[[1,0,2][Math.floor(i*3/count)]]
+   const a=(i*3/count%1)*Math.PI*2,radius=wheel.count*2.6
+   const v=new T.Vector3(radius*Math.cos(a),radius*Math.sin(a),0)
+   wheel.g.localToWorld(v).project(camera)
+   samples.push({x:r.left+(1+v.x)*r.width/2,y:r.top+(1-v.y)*r.height/2})
+  }
+ })
  let hover=0,pinned=false,open=reduced.matches?0:.86,angle=0,last=0,visible=false,frame
+ // Roll the outer wheels onto their axles before tightening the washers.
+ const centers=wheels.map(({g})=>g.position.x)
+ let assemblyStart=null,assemblyPace=1
+ document.addEventListener('reassemble',({detail:{pace}})=>{
+  if(reduced.matches||pinned||repair)return
+  assemblyPace=pace
+  assemblyStart=performance.now()+285*pace
+  wake()
+ })
  const {fastener,shaft}=wheels[1],nut=fastener[0],grip=new T.Vector3()
  const seated=fastener.map(m=>m.position.z)
  let repair=false
@@ -181,10 +203,19 @@ function viewport(canvas,size){
   frame=0
   if(!visible||document.hidden)return
   const dt=Math.min(.05,(now-last)/1000);last=now
-  const goal=repair?0:pinned?1:hover||(!reduced.matches&&now<settleAt ? .86 : 0)
+  const joining=assemblyStart!==null&&!reduced.matches&&!repair&&!pinned
+  const assemblyTime=joining?(now-assemblyStart)/assemblyPace:Infinity
+  const goal=repair?0:pinned?1:hover||(!reduced.matches&&(now<settleAt||assemblyTime<300) ? .86 : 0)
   open=reduced.matches?goal:open+(goal-open)*(1-Math.exp(-6*dt))
   if(!reduced.matches&&!kit?.group.visible)angle+=dt*.115
-  for(const {g,speed,offset} of wheels)g.rotation.z=(angle+.12*tap)*speed+offset
+  for(const [i,{g,speed,offset}] of wheels.entries()){
+   const t=joining?Math.max(0,Math.min(1,(assemblyTime-55*i)/410)):1
+   const distance=1-t*t*(3-2*t)
+   g.position.x=centers[i]*(1+.38*distance)
+   g.position.y=(i===1?-26:i===2?26:0)*distance
+   g.rotation.z=(angle+.12*tap-.39*distance)*speed+offset
+  }
+  if(assemblyTime>525)assemblyStart=null
   for(const {m,z,travel} of parts){
    if(repair&&!kit?.group.visible&&(m===shaft||fastener.includes(m)))continue
    m.position.z=z+travel*open
