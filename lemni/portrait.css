@@ -1,6 +1,5 @@
 .verso nav{justify-content:space-between;padding-block:14px}
 .verso nav a{font:600 21px/1.25 var(--sans);letter-spacing:-.045em}
-.verso nav span{font:400 23px var(--book);margin-right:5px;color:var(--accent)}
 .verso #sky{width:44px;height:44px;margin-right:-10px}
 .verso main{
  display:grid;grid-template-columns:42fr 51fr;column-gap:7%;row-gap:clamp(21px,2.6vw,34px);

@@ -70,7 +70,6 @@ body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--ac
  .edition #call span,.legend span{font-size:11px}
  .edition>nav .brand{font-size:18px}
 }
-@media(max-width:540px){.edition:not(.front)>nav .brand{font-size:0;gap:0}}
 @media print{body.edition{background:white;color:black}}
 
 /* Native snapshots keep the document's real hit targets and reading order.
@@ -99,8 +98,8 @@ body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--ac
  ::view-transition-group(masthead){--out:nav-out;--in:nav-in;z-index:6}
  ::view-transition-group(section-rule){--out:hide-point;--in:hold-rule;z-index:7}
  :root[data-tabs] .edition>nav a:hover{text-decoration:none}
- .edition:is(.bench,.notebook,.writing)>nav .brand~[aria-current]{position:relative;text-decoration:none}
- .edition:is(.bench,.notebook,.writing)>nav .brand~[aria-current]::after{
+ .edition:is(.bench,.notebook,.writing)>nav .site-owner~[aria-current]{position:relative;text-decoration:none}
+ .edition:is(.bench,.notebook,.writing)>nav .site-owner~[aria-current]::after{
   content:"";position:absolute;inset:auto 0 0;height:1px;background:currentColor
  }
  :root[data-tabs] .edition>nav [aria-current]::after{view-transition-name:section-rule}
@@ -180,15 +179,50 @@ body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--ac
 /* The workshop is already visible when the visitor walks in. */
 .edition.already-built :is(.assembly,.timeline,.timeline line,.spread,header canvas,.definition p){animation:none}
 
-/* Reserve the same space whether the little resident is here or elsewhere. */
+/* The four corners of Figure One stay behind when the spring is out.
+   Keep the full touch target even when the printed mark is phone-sized. */
+.edition .site-owner{display:inline-flex;align-items:center;flex:none;gap:8px;white-space:nowrap}
+.edition>nav>.site-owner:has(.brand){margin-right:auto}
+.edition .site-owner .brand{margin:0}
+.edition .site-owner .slash{opacity:.52}
+.edition .site-owner button[data-cage]{
+ --inset:1px;position:relative;display:inline-grid;place-items:center;flex:none;box-sizing:border-box;
+ width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;border-radius:0;
+ margin:-3px -3px -3px -3px;cursor:pointer;color:inherit;touch-action:manipulation
+}
+.edition .site-owner [data-cage]::before{
+ content:"";position:absolute;inset:var(--inset);opacity:.42;pointer-events:none;
+ --line:linear-gradient(currentColor,currentColor);
+ background:var(--line) left top,var(--line) left top,var(--line) right top,var(--line) right top,
+  var(--line) left bottom,var(--line) left bottom,var(--line) right bottom,var(--line) right bottom;
+ background-size:6px 1px,1px 6px;background-repeat:no-repeat
+}
+.edition .site-owner [data-cage][aria-pressed=true]::before{
+ background-color:transparent;opacity:.76;
+}
+.edition .site-owner [data-cage][aria-pressed=true]::after{
+ content:"";position:absolute;inset:calc(var(--inset) + 2px);opacity:.24;pointer-events:none;
+ background:radial-gradient(circle,currentColor .8px,transparent 1px) center / 8px 8px
+}
+.edition .site-owner button[data-cage]:is(:hover,:focus-visible)::before{opacity:1;color:var(--accent)}
+.edition .site-owner button[data-cage]:disabled{cursor:default}
+@media(prefers-reduced-motion:no-preference){
+ .edition .site-owner [data-cage]::before{transition:opacity .2s,inset .2s,color .2s}
+ .edition .site-owner [data-cage]:enabled:is(:hover,:focus-visible)::before{inset:calc(var(--inset) - 2px)}
+}
 .edition .lemni-slot{display:inline-block;flex:0 0 auto;width:38px;height:38px;vertical-align:middle;pointer-events:none}
-.edition.legacy .lemni-slot{margin-right:9px}
-.edition.legacy:not(.study) .lemni-slot{--accent:var(--accent-light);--bg:#293946}
-@media(max-width:760px){.edition .lemni-slot{width:32px;height:32px}}
+.edition.legacy:not(.study) .site-owner{--accent:var(--accent-light)}
+@media(max-width:760px){
+ .edition .lemni-slot{width:32px;height:32px}
+ .edition .site-owner button[data-cage]{--inset:4px;margin:-6px -4px -6px -6px}
+}
 @media(max-width:540px){
  .edition:not(.front)>nav .brand{font-size:clamp(12px,3.8vw,17px);gap:5px}
  .edition:not(.front)>nav:has(.brand){gap:2.4vw;font-size:clamp(11px,3.35vw,15px)}
  .edition .lemni-slot{width:28px;height:28px}
+ .edition .site-owner{gap:5px}
+ .edition .site-owner button[data-cage]{--inset:6px;margin:-8px -4px -8px -8px}
+ .edition .mast{gap:5px}
 }
 
 /* A margin note beside the figure. The right edge stays clear for the wake-up. */
@@ -236,3 +270,17 @@ body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--ac
 @media(min-width:761px){.front #call span{margin-right:.9em}}
 
 .front #sky span{display:inline-block;pointer-events:none}
+
+/* Writing and essay transitions */
+@media(prefers-reduced-motion:no-preference){
+ .edition>.carried-rule{position:fixed;pointer-events:none;z-index:2;height:1px;transform-origin:left center}
+ /* Release native hit testing before the first essay title starts. Live
+    lettering, rules and Lemni continue on the Writing page itself. */
+ :root[data-press]::view-transition-group(*){--run:650ms;--pace:1.15}
+ :root[data-press]::view-transition-group(root){--in:print-paper;--out:clear-desk}
+ /* The incoming sheet already carries the last live pose, including
+    off-center coils. Retire only the frozen copy of the strand. */
+ :root[data-press]::view-transition-group(departing-lemni){--out:hide-point}
+ @keyframes print-paper{from,to{opacity:1}}
+ @keyframes clear-desk{0%{opacity:1}60%,100%{opacity:0}}
+}

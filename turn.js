@@ -4,6 +4,13 @@
  const root = document.documentElement
  const sections = ['/research/', '/software/', '/writing/']
  const page = url => new URL(url).pathname.replace(/index\.html$/, '')
+ const printed = path => path.startsWith('/writing/')
+ let followed
+ // Record the actual link, including a keyboard activation. Navigation,
+ // history and fragment positioning are still owned by the browser.
+ document.addEventListener('click',e=>{
+  followed=e.target.closest('a[href]')
+ },true)
  const intros = new Set(['print-title', 'set-ink', 'write-line', 'rule-in'])
  const letters = 24, rows = 15, pins = 15
  // One clock for the flight, stagger, and mechanical work inside each illustration.
@@ -89,14 +96,37 @@
 
  // A border normally gets flattened into its link's outgoing snapshot.
  // Lift the visible rules out first, using the actual scrolled positions.
- function writingRules(entering,clear) {
+ function linkType(other) {
+  const link=followed?.isConnected&&page(followed.href)===other ? followed :
+   [...document.links].find(a=>page(a.href)===other&&visible(a.getBoundingClientRect()))
+  if(!link)return {}
+  let label=link.querySelector('strong span,h2')||link
+  const heading=link.closest('.essays article')?.querySelector('h3 a')
+  if(heading&&visible(heading.getBoundingClientRect()))label=heading
+  const rect=label.getBoundingClientRect()
+  if(!visible(rect))return {}
+  const glyphs=[],range=document.createRange()
+  const walker=document.createTreeWalker(label,NodeFilter.SHOW_TEXT)
+  while(walker.nextNode()){
+   const node=walker.currentNode
+   if(node.parentElement.closest('[data-loose]'))continue
+   for(const m of node.data.matchAll(/\S/gu)){
+    range.setStart(node,m.index);range.setEnd(node,m.index+m[0].length)
+    const b=range.getBoundingClientRect()
+    glyphs.push({char:m[0],x:b.left+b.width/2,y:b.top+b.height/2,height:b.height})
+   }
+  }
+  return {label,word:{x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width,glyphs,
+   color:getComputedStyle(label).color,home:label.matches('.entrylink span')}}
+ }
+ function writingRules(entering,clear,word,destination) {
   const key='wes.writing.rules'
   try {
    if(entering){
     const saved=sessionStorage.getItem(key)
     sessionStorage.removeItem(key)
     const rules=JSON.parse(saved)
-    if(rules && Date.now()-rules.at<10000 && rules.stacked===matchMedia('(max-width:760px)').matches)
+    if(rules?.destination===destination && Date.now()-rules.at<10000 && rules.stacked===matchMedia('(max-width:760px)').matches)
      return rules
     return
    }
@@ -111,8 +141,11 @@
     lift.push([el,prop,el.style[prop]])
     return {x:b.left,y,width:b.width,color:style[prop]}
    }).filter(Boolean)
-   const rules={at:Date.now(),stacked:matchMedia('(max-width:760px)').matches,
-    upper:take('.entrylink'),lower:take('.preview'),nav:take('body>nav','Bottom'),foot:take('body>footer')}
+   const home=document.body.classList.contains('front')
+   const rules={at:Date.now(),stacked:matchMedia('(max-width:760px)').matches,home,word,destination,
+    upper:take(home?'.entrylink':'main>article,.spread h2,.essays article+article,.related'),
+    lower:take(home?'.preview':'.spread h2',home?'Top':'Bottom'),
+    nav:take('body>nav','Bottom'),foot:take('body>footer')}
    sessionStorage.setItem(key,JSON.stringify(rules))
    for(const [el,prop,old] of lift){
     el.style[prop]='transparent'
@@ -121,13 +154,14 @@
   } catch { /* The regular print sequence works without tab storage. */ }
  }
 
- function pieces(other, anchored, clear, press) {
+ function pieces(other, anchored, clear, press, entering, label) {
   const layer = document.createElement('div')
   layer.setAttribute('aria-hidden', 'true')
   layer.inert = true
   layer.className = 'type-proof'
   layer.style.cssText = 'position:fixed;inset:0;z-index:7;pointer-events:none'
-  const title = heading(other)
+  const printing=press&&entering
+  const title = press ? printing ? document.querySelector('h1') : label : heading(other)
   const reserved = new Set()
   function assign(el,name) {
    if (!el || !visible(el.getBoundingClientRect())) return
@@ -136,8 +170,7 @@
    reserved.add(el)
    clear.push(() => { el.style.viewTransitionName = original })
   }
-  const printing = press && other==='/'
-  const liftTitle = press && !printing ? !!title : typeset(title,layer)
+  const liftTitle = press && !printing ? !!title&&!title.matches('a:has([data-loose])') : typeset(title,layer)
   if (liftTitle) {
    const original = title.style.opacity
    title.style.opacity = '0'
@@ -151,7 +184,7 @@
    // compositors hide individually captured letters behind the paper.
    for (const glyph of layer.children) {
     glyph.style.viewTransitionName='none'
-    glyph.style.color='var(--ink)'
+    if(document.querySelector('.definition'))glyph.style.color='var(--ink)'
    }
    layer.style.zIndex='4'
    document.body.append(layer)
@@ -271,11 +304,23 @@
   const activation = entering ? window.navigation?.activation : event.activation
   const other = entering ? activation?.from : activation?.entry
   const url = other?.url && new URL(other.url)
-  if (!url || url.origin !== location.origin || location.hash || url.hash) return
+  if (!url || url.origin !== location.origin) return
   const here = page(location.href), there = page(url)
-  if (here === there) return
-  const press = entering ? here==='/writing/' && there==='/' && !!window.printWriting
-                         : here==='/' && there==='/writing/'
+  const destination=entering?here:there
+  const press=printed(destination)&&(!entering||!!window.printWriting)
+  if(here===there || activation.navigationType==='traverse'&&(printed(here)||printed(there))){
+   turn.ready.catch(()=>{})
+   turn.skipTransition()
+   return
+  }
+  if(press&&(entering?location.hash:url.hash)){
+   // Keep a deep link at its actual paragraph. Only the requested text
+   // takes ink, without a competing trip back up to the page heading.
+   turn.ready.catch(()=>{})
+   turn.skipTransition()
+   return
+  }
+  if(!press&&(location.hash||url.hash))return
   const clear = []
   const restore = () => {
    while (clear.length) clear.pop()()
@@ -287,12 +332,15 @@
   let printing
   turn.finished.then(()=>printing?.finished).then(restore,restore)
   try {
-   const detail={turn,clear}
+   const detail={turn,clear,destination}
    if (press) {
-    detail.rules=writingRules(entering,clear)
+    const from=entering?{}:linkType(destination)
+    detail.rules=writingRules(entering,clear,from.word,destination)
+    detail.word=entering?detail.rules?.word:from.word
+    detail.label=from.label
     document.dispatchEvent(new CustomEvent(entering?'writing-arrival':'writing-departure',{detail}))
    }
-   const anchored = sections.includes(here) && sections.includes(there) && scrollY < 2
+   const anchored = !press && sections.includes(here) && sections.includes(there) && scrollY < 2
    if (anchored) {
     root.dataset.tabs = ''
     clear.push(() => { delete root.dataset.tabs })
@@ -331,7 +379,7 @@
      }
     }, () => {})
    }
-   pieces(there,anchored,clear,press)
+   pieces(there,anchored,clear,press,entering,detail.label)
   } catch (error) {
    restore()
    console.warn('Using the regular page turn',error)

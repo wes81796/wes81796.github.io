@@ -1,0 +1,17 @@
+.workshop main>header h1+p{text-wrap:balance}
+.workshop #machine{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.workshop .assembly svg{opacity:.43;pointer-events:none}
+.workshop .assembly{isolation:isolate}
+.workshop .legend em{margin-right:0}
+.workshop #tool{padding-left:14px;border-left:1px solid var(--rule);line-height:1.1}
+.workshop .legend .steps{display:flex;gap:5px;margin-left:auto;align-self:center}
+.steps b{width:5px;height:5px;border:1px solid var(--ink);border-radius:50%;opacity:.45}
+.steps b.active{background:var(--accent);border-color:var(--accent);opacity:1}
+@media(max-width:760px){
+ .workshop #tool{padding-left:10px}
+ .workshop .legend .steps{gap:4px}
+}
+@media(max-width:360px){.workshop .legend .steps{display:none}}
+@media(prefers-color-scheme:dark){
+ body.edition.workshop{--bg:#192126;--ink:#f2ecdf;--rule:#f0ede640;--accent:var(--accent-light);--pupil:#ffd5df;color-scheme:dark}
+}

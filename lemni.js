@@ -2,7 +2,7 @@
 'use strict'
 const home=!!document.querySelector('.plate .space')
 const portrait=document.querySelector('#portrait')
-let posing=0
+let posing=0,sitting=!!portrait,seatPortrait
 const outKey='wes.lemni.out',pauseKey='wes.lemni.paused'
 function saved(key){try{return sessionStorage.getItem(key)==='1'}catch{return false}}
 function remember(key,value){try{if(value)sessionStorage.setItem(key,'1');else sessionStorage.removeItem(key)}catch{}}
@@ -11,19 +11,20 @@ const tricks=window.lemniTricks||[]
 const demo=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)
  ?tricks[Number(new URLSearchParams(location.search).get('trick'))-1]:null
 let previewOut=!!demo
-const following=()=>demo?previewOut:saved(outKey)
+const following=()=>demo?previewOut:!sitting&&saved(outKey)
 function follow(value){
  if(demo)previewOut=value
  else remember(outKey,value)
  document.body.classList.toggle('lemni-loose',!paused&&!demo&&value)
+ syncCage()
 }
 const canvas=portrait?portrait.querySelector('canvas'):home?document.querySelector('canvas'):document.createElement('canvas')
 const ctx=canvas.getContext('2d'),sky=document.querySelector('#sky')
 let callBack,suspended=false,entering=false,arrival,scrollTimer,scrolling=false,arrivalSide=1
 const guestPoint=e=>({x:home?e.pageX:e.clientX,y:home?e.pageY:e.clientY})
-if(!home&&!portrait){
+if(!home){
  canvas.setAttribute('aria-hidden','true')
- canvas.style.cssText='position:fixed;inset:0;display:none;max-width:none;pointer-events:none;z-index:5;transition:opacity .2s'
+ if(!portrait)canvas.style.cssText='position:fixed;inset:0;display:none;max-width:none;pointer-events:none;z-index:5;transition:opacity .2s'
  callBack=document.createElement('button')
  callBack.type='button'
  callBack.id='lemni-call'
@@ -296,7 +297,7 @@ function updateFigures(){
 function figureField(page,w,h,minY){
  figures.clear()
  for(const el of document.querySelectorAll('svg,#machine,#terrain,#landscape')){
-  if(el.closest('dialog:not([open]),#mini,.assembly svg')||el.ownerSVGElement)continue
+  if(el.closest('dialog:not([open]),#mini,.assembly svg,#portrait')||el.ownerSVGElement)continue
   const b=el.getBoundingClientRect()
   if(!b.width||!b.height||b.bottom<minY||b.top>h||b.left>w||b.right<0)continue
   figures.set(el,{map:sampleFigure(el,b),next:clock+.24,dirty:false})
@@ -325,7 +326,7 @@ function viewportMap(w,h){
  pen.scale(scale,scale);pen.translate(0,above)
  paintLetters(pen,h+below,null,-above)
  for(const el of document.querySelectorAll('img,canvas:not(#lemni-traveler,#machine,#terrain),video,input,select,button,table,pre,#mini')){
-  if(el===callBack||el.matches('.notebook header canvas,#landscape,#night-nest')||el.closest('dialog:not([open])'))continue
+  if(el===callBack||el===cage||el===portrait||el.matches('.notebook header canvas,#landscape,#night-nest')||el.closest('dialog:not([open])'))continue
   const b=el.getBoundingClientRect()
   if(b.width&&b.height&&b.bottom>-above&&b.top<h+below)
    pen.fillRect(b.left-2,b.top-2,b.width+4,b.height+4)
@@ -363,6 +364,7 @@ function landing(side){
  return best||{x:pageW*.5,y:pageH*.5}
 }
 function guestLayout(start){
+ unfolding=null
  lastScroll=scrollY
  pageW=document.documentElement.clientWidth;pageH=innerHeight
  const slim=pageW<1500
@@ -406,16 +408,17 @@ function guestLayout(start){
 // Keep the old construction scenes available in a local rehearsal only.
 const rehearsal=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
  && new URLSearchParams(location.search).get('rehearse')==='build'
-let madeEntrance=false,docking=null
+let madeEntrance=false,docking=null,unfolding=null
 function returnToSlot(underName){
+ unfolding=null
  tidy();release();clearTimeout(delay);pointer=hovered=null
  callBack.style.display='none'
  // Once he starts heading home the whole return belongs to this sheet.
  canvas.style.position='absolute'
  canvas.style.top=scrollY+'px'
- const b=slot.getBoundingClientRect()
+ const b=(portrait||slot).getBoundingClientRect()
  const goal={x:b.left+b.width/2,y:b.top+b.height/2}
- docking={goal,size:extent,final:b.width*.45,start:clock}
+ docking={goal,size:extent,final:portrait?Math.min(b.width*.43,b.height*.44):b.width*.45,start:clock}
  if(underName){
   // Guide the leading coil below the name. The same trail and springs
   // as an ordinary trip carry the other lobe around the bend.
@@ -773,7 +776,7 @@ function hideVisitor(){
  finger=null;tidy()
  if(docking?.bed&&!nest.hidden){napping=true;bedtime=clock}
  clearTimeout(arrival);clearTimeout(scrollTimer);clearTimeout(delay)
- docking=null;entrance=null;scrolling=entering=playing=false
+ unfolding=docking=entrance=null;scrolling=entering=playing=false
  cancelAnimationFrame(frame)
  callBack.style.display='none'
  if(!parked)canvas.style.display='none'
@@ -1555,6 +1558,11 @@ function pullStack(dt){
 
 function think(dt){
  if(press){typesetter(dt);return}
+ if(unfolding){
+  const {at,from,to}=unfolding,t=ease((clock-at-.06)/.9)
+  extent=from+(to-from)*t
+  if(t===1)unfolding=null
+ }
  attentive*=Math.exp(-dt*2.5);
  if(docking?.bed){idle=clock;dockStep(dt);return}
  if(napping){
@@ -1846,10 +1854,12 @@ function advance(dt){
  pulse*=Math.exp(-dt*3)
 }
 // Keep the page paper separate from Lemni's ink and night colors.
-let coilFill,moodEnabled=false
+const slate=document.querySelector('.edition.legacy:not(.study)>header')
+let coilFill,moodEnabled=false,slateInk
 function colors(){
  const css=getComputedStyle(document.body)
  ink=css.getPropertyValue('--accent').trim()||'#8b3047'
+ if(slate)slateInk=css.getPropertyValue('--accent-light').trim()||'#f4a6b8'
  pupilInk=css.getPropertyValue('--pupil').trim()||'#471328'
  paper=css.getPropertyValue('--paper').trim()||css.getPropertyValue('--bg').trim()||'#f7f5ef'
  coilFill=paper
@@ -1890,7 +1900,7 @@ function tintStrand(){
   return null
  }
  const eye=attention.eye||pupils[0]
- const look=portrait ? 1-ease((clock-portraitLook-1.12)/1.45) :
+ const look=sitting ? 1-ease((clock-portraitLook-1.12)/1.45) :
   Math.max(peek,pet.curious,attentive*.75,interest*.8,errand?.stage==='working'?.57:0)
  const watching=eye?.index!=null?look*ease(eye.open):0
  const nap=pet.sleep*(1-.65*peek)
@@ -2026,7 +2036,7 @@ function shape(rest,extent,clock,gaze,pulse,morph){
   const t=tau*i/N+3.7;
   const p=curves[mode](t)
   // Align the two lobes with the knot's upper and lower turns for the portrait.
-  const q=portrait?[3*cos(t-PI/4),-1.4*cos(2*t),1.34*sin(t-PI/4)+.34*sin(3*t)]:curves[(mode+1)%4](t)
+  const q=sitting?[3*cos(t-PI/4),-1.4*cos(2*t),1.34*sin(t-PI/4)+.34*sin(3*t)]:curves[(mode+1)%4](t)
   const [u,v,z]=p.map((x,j)=>x+(q[j]-x)*blend);
   const m=v*cos(a)-z*sin(a),n=v*sin(a)+z*cos(a),k=u*cos(b)+n*sin(b);
   const x=k*cos(c)-m*sin(c)+.18*sin(3*t-clock*1.6);
@@ -2515,15 +2525,69 @@ function pupil(eye,p){
  ctx.save();ctx.clip();ctx.fillStyle=pupilInk;
  ctx.beginPath();ctx.ellipse(p.x+eye.x,p.y+eye.y,eye.radius,eye.radius*eye.blink,0,0,tau);ctx.fill();ctx.restore()
 }
-// Dock the live canvas inside the link. Only its coordinate origin changes.
+// Dock the live canvas inside the cage. Only its coordinate origin changes.
 // Each ring keeps its position, velocity, depth and phase through the landing.
 const slot=document.querySelector('.lemni-slot')
+const cage=slot?.closest('[data-cage]')
 const berth=slot?.attachShadow({mode:'open'})
 let parked=false,slotInView=true
 const nest=document.querySelector('#night-nest')
 const pillow=nest&&sleepingLoop()
 let napping=false,bedtime=0,bedShift=0,landingShift=0
+function syncCage(){
+ if(!cage)return
+ const out=following()
+ cage.disabled=paused||suspended||napping||!!docking?.bed||!!demo
+ cage.setAttribute('aria-label',out?'Call Lemni home':'Let Lemni out')
+ cage.setAttribute('aria-pressed',String(out))
+ if(portrait)portrait.setAttribute('aria-label',out?'Call Lemni back to the portrait':'Let Lemni pose as a lemniscate')
+}
+// Unpin the spring in place, even when a second tap interrupts the return.
+// Transfer the actual coils to viewport coordinates before moving the canvas.
+function leaveCage(){
+ if(press)endPress()
+ clearTimeout(arrival);clearTimeout(scrollTimer);clearTimeout(delay)
+ cancelAnimationFrame(frame);tidy()
+ const rect=canvas.getBoundingClientRect(),startSize=extent
+ shiftSpring(rect.left,rect.top)
+ const here=pos,coils=body.slice()
+ if(sitting){
+  sitting=false;posing=0;document.body.classList.remove('posing')
+ }
+ finger=grip=entrance=docking=hovered=pointer=null
+ parked=entering=returning=scrolling=false
+ opened=playing=madeEntrance=true;birth=1
+ follow(true)
+ Object.assign(canvas.style,{position:'fixed',inset:'0',width:'100%',height:'100%',
+  opacity:'1',display:'block',maxWidth:'none',pointerEvents:'none',zIndex:5})
+ canvas.id='lemni-traveler'
+ document.body.append(canvas,callBack)
+ callBack.style.display='block'
+ guestLayout(true)
+ pos=here;body.push(...coils)
+ release();restEyes();armVisit();syncMark()
+ idle=wake=clock;attentive=1;pulse=.66;curiousAt=0
+ // Find the first stretch of clear paper below the navigation. Leave room
+ // to unwind without crossing the name or the first line of type.
+ const aim={x:clamp(pos.x+(pos.x>pageW*.6?-1:1)*extent*2.1,38,pageW-38),
+  y:clamp(pos.y+extent*2,60,pageH-55)}
+ let goal=aim,score=-Infinity
+ for(let dy=-85;dy<=105;dy+=10)for(let dx=-95;dx<=95;dx+=10){
+  const q={x:aim.x+dx,y:aim.y+dy}
+  if(q.x<26||q.x>pageW-26||q.y<66||q.y>pageH-30)continue
+  const value=Math.min(free(q),extent)-.21*dist(q,aim)
+  if(value>score){goal=q;score=value}
+ }
+ visit(null,goal,false);anticipation=.05;pace=.94
+ unfolding={at:clock,from:startSize,to:extent};extent=startSize
+ render();last=performance.now();frame=requestAnimationFrame(loop)
+}
+cage?.addEventListener('click',()=>{
+ if(following())homeward()
+ else leaveCage()
+})
 function parkInHeader(){
+ if(portrait){seatPortrait();return}
  const width=(napping?nest:slot).getBoundingClientRect().width||38
  const center=width*(napping?.75:2)
  if(napping)landingShift=docking?.bed?center-width*.39:0
@@ -2555,7 +2619,12 @@ function parkInHeader(){
 }
 function syncMark(){
  document.body.classList.toggle('lemni-loose',!paused&&!demo&&following())
+ syncCage()
  if(!slot)return
+ if(portrait){
+  if(!sitting&&!playing&&!following())seatPortrait()
+  return
+ }
  const bound=napping||(!following()&&!playing&&!entering)
  slot.style.visibility=bound&&!napping?'visible':'hidden'
  if(!bound)return
@@ -2598,6 +2667,7 @@ if(nest){
     canvas.style.opacity='1'
     if(!outline.track?.(scrollY))outline=viewportMap(pageW,pageH)
     docking={bed:true,goal:here,size:extent,final:r.width*.45}
+    syncCage()
     visit(null,here,false);pace=.87;anticipation=.04
     last=performance.now();frame=requestAnimationFrame(loop)
     return
@@ -2619,7 +2689,7 @@ if(nest){
    if(coils?.length)body.push(...coils)
    pos=here;release();idle=wake=clock;playing=true;turn=interest=0
    armVisit();nextVisit=clock+2.6;attentive=.48;pulse=.42
-   render();last=performance.now();frame=requestAnimationFrame(loop)
+   syncMark();render();last=performance.now();frame=requestAnimationFrame(loop)
   }
  })
  nest.addEventListener('dream-motion',({detail})=>{
@@ -2683,7 +2753,7 @@ function render(){
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,pageW,pageH);
  if(!opened&&firstTurn==null)return
  if(!body.length)simulate(0);
- ctx.fillStyle=coilFill;ctx.strokeStyle=ink;ctx.lineWidth=portrait?clamp(extent*.0058,.86,1.36):home?.87:clamp(extent*.025,.39,.87);
+ ctx.fillStyle=coilFill;ctx.strokeStyle=ink;ctx.lineWidth=sitting?clamp(extent*.0058,.86,1.36):home?.87:clamp(extent*.025,.39,.87);
  if(napping)ctx.lineWidth=clamp(extent*.012,.46,.7)
  if(errand?.line)drawRule(errand.line)
  const rings=[],posed=reachPose(),aperture=coilOpening(turn,attention.amount);
@@ -2697,7 +2767,7 @@ function render(){
   const l=q.x-r.x,m=q.y-r.y,n=q.z-r.z;
   const head=Math.exp(-(Math.min(i,N-i)**2)/220)*turn;
   const nominal=base*(1+.062*turn*sin(phase*3.6-13*Math.min(i,N-i)*2/N))*(opened?1:p.growth)*(.62+.112*cos(5*t-widthTime*1.7)+.06*cos(3*t+widthTime)+.24*head);
-  const workingWidth=portrait?nominal*(1-.16*posing):(errand?.scene||errand?.kind==='period')&&p.reach?nominal*(1-.48*p.reach):nominal
+  const workingWidth=sitting?nominal*(1-.16*posing):(errand?.scene||errand?.kind==='period')&&p.reach?nominal*(1-.48*p.reach):nominal
   const desired=bend(p,posed[cycle(i+6)],posed[cycle(i-6)],workingWidth);
   const width=body[i].width=(body[i].width??desired)*.74+desired*.26;
   const available=scrolling?.bend?Math.max(0,outline.distance(p.x,p.y)-5+2*scrolling.bend):free(p)
@@ -2719,8 +2789,12 @@ function render(){
   ctx.translate(0,bedShift)
  }
  const scale=tintStrand()
+ // Keep the cage legible against slate. Switch each turn as it crosses
+ // the paper edge, including when the reader scrolls beneath the spring.
+ const edge=slate&&(parked?Infinity:slate.getBoundingClientRect().bottom-canvas.getBoundingClientRect().top)
  for(const ring of rings){
   const {p,rx,ry,angle,eye}=ring
+  if(slate)ctx.strokeStyle=p.y<edge?slateInk:ink
   if(scale)ctx.fillStyle=coreColor(ring,scale)
   ctx.globalAlpha=ring.alpha??1
   ctx.beginPath();ctx.ellipse(p.x,p.y,rx,ry,angle,0,tau);ctx.fill();ctx.stroke();pupil(eye,p)
@@ -2767,40 +2841,43 @@ function playback(restart=false){
  if(!paused){last=performance.now();if(!restart)idle=clock;frame=requestAnimationFrame(loop)}
  else if(!restart)render()
 }
-// Carry the strand through this one same-tab page turn. Use viewport
-// coordinates, since the Writing link can be below the fold on a phone.
+// A spring may be in page space, a header berth, or a fixed canvas.
+// Keep the same world-space pose at the instant the reader turns a page.
 const handKey='wes.lemni.writing-trip'
 let press=null
-if(home)document.addEventListener('writing-departure',({detail:{clear}})=>{
- if(paused||demo||!pos)return
- const at=p=>({x:p.x-scrollX,y:p.y-scrollY})
- const rect=document.querySelector('.entrylink[href*="writing"] span').getBoundingClientRect()
- const strands=reachPose().map(p=>[p.x-scrollX,p.y-scrollY,p.z,p.vx,p.vy])
- const state={at:Date.now(),pos:at(pos),extent,phaseOffset,shapeTime:pet.time,sleep:pet.sleep,
+document.addEventListener('writing-departure',({detail:{clear,destination}})=>{
+ if(paused||demo||!pos||!canvas.isConnected||canvas.style.opacity==='0')return
+ const rect=canvas.getBoundingClientRect()
+ const at=p=>({x:p.x+rect.left,y:p.y+rect.top})
+ const strands=reachPose().map(p=>[p.x+rect.left,p.y+rect.top,p.z,p.vx,p.vy,p.width])
+ const state={at:Date.now(),destination,parked,pos:at(pos),extent,phaseOffset,shapeTime:pet.time,sleep:pet.sleep,
   yaw,heading,phase,turn,winding,mode,opened,base,pulse,gaze,strands,
   eyes:pupils.map(e=>({x:e.x,y:e.y,open:e.open,gap:e.gap,index:e.index,p:at(e.p)})),
-  trail:trail.slice(0,90).map(at),word:{x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width}}
+  trail:trail.slice(0,90).map(at)}
  try{sessionStorage.setItem(handKey,JSON.stringify(state))}catch{return}
  // The browser can paint another Home frame after pageswap. Keep the
  // strand visible and isolate its snapshot from the outgoing paper.
- const old=canvas.style.viewTransitionName
- canvas.style.viewTransitionName='departing-lemni'
- clear.push(()=>{canvas.style.viewTransitionName=old})
+ const actor=parked?slot:canvas,old=actor.style.viewTransitionName
+ actor.style.viewTransitionName='departing-lemni'
+ clear.push(()=>{actor.style.viewTransitionName=old})
 })
-if(document.body.matches('.writing')&&document.querySelector('.definition')){
+if(document.querySelector('.definition,.article-head,article .timeline')){
  document.addEventListener('writing-arrival',({detail})=>{
   let state
   try{state=JSON.parse(sessionStorage.getItem(handKey));sessionStorage.removeItem(handKey)}catch{}
-  if(!state||paused||suspended||Date.now()-state.at>10000||!Array.isArray(state.strands))return
-  detail.word=state.word
+  if(!state||state.destination!==detail.destination||paused||suspended||Date.now()-state.at>10000||!Array.isArray(state.strands))return
+  state.word=detail.word||state.pos
   arriveWithInk(state,detail.turn,detail.clear)
  })
 }
 
 function arriveWithInk(state,transition,clear){
- const numeral=document.querySelector('.definition b'),b=numeral.getBoundingClientRect()
- const h=document.querySelector('main header h1').getBoundingClientRect()
- const edge=document.querySelector('.essays h2').getBoundingClientRect()
+ const essay=!!document.querySelector('.prose'),timeline=document.querySelector('article .timeline')
+ const numeral=document.querySelector('.definition b, #moment circle, .byline [data-sort]')
+ if(!numeral)return
+ const b=numeral.getBoundingClientRect()
+ const h=document.querySelector('h1').getBoundingClientRect()
+ const edge=document.querySelector('.essays h2,.prose').getBoundingClientRect()
  const nav=document.querySelector('nav').getBoundingClientRect()
  if(!b.width||b.top<0||b.bottom>innerHeight)return
  cancelAnimationFrame(frame);clearTimeout(arrival);clearTimeout(scrollTimer)
@@ -2826,33 +2903,36 @@ function arriveWithInk(state,transition,clear){
  pulse=state.pulse;gaze=state.gaze;winding=state.winding
  trail.push(...state.trail.map(p=>({x:p.x+dx,y:p.y+dy})))
  if(state.strands.length===N){
-  for(const [x,y,z,vx,vy] of state.strands)body.push({x:x+dx,y:y+dy,z,vx,vy})
+  for(const [x,y,z,vx,vy,width] of state.strands)body.push({x:x+dx,y:y+dy,z,vx,vy,width})
   base=state.base
  }
  pupils.length=0;third=null
  for(const e of state.eyes){e.p.x+=dx;e.p.y+=dy;pupils.push(e)}
  const mobile=pageW<=760
  const point={x:b.left+b.width/2,y:b.top+b.height/2}
- const brand=slot.closest('.brand')
+ const brand=slot.closest('.site-owner')
  const right=brand.getBoundingClientRect().right
  const gap=brand.nextElementSibling.getBoundingClientRect().left-right
- const rest=mobile?{x:nav.left+47,y:(nav.bottom+h.top)/2+1}
+ const head=document.querySelector('.kicker-line,article header small')?.getBoundingClientRect().top??h.top
+ const rest=mobile?{x:nav.left+47,y:(nav.bottom+head)/2+1}
                   :{x:right+gap*.5,y:nav.top+nav.height*.43}
- const size=Math.min(normal,mobile?Math.min(37,(h.top-nav.bottom)*.68):Math.min(nav.height*.44,Math.max(25,gap*.43)))
+ const size=Math.min(normal,mobile?clamp((head-nav.bottom)*.68,18,37):Math.min(nav.height*.44,Math.max(25,gap*.43)))
  const underName=!mobile&&!following()?{right,bottom:nav.bottom}:null
- const lost={x:point.x+(mobile?40:87),y:edge.top-b.height*.55}
- const loose=underName?null:numeral.cloneNode(true)
+ const lost=timeline?{x:point.x-Math.min(104,pageW*.23),y:point.y-24}:
+  essay?{x:point.x+62,y:b.bottom+19}:{x:point.x+(mobile?40:87),y:edge.top-b.height*.55}
+ const loose=underName||essay&&!following()?null:timeline?document.createElement('span'):numeral.cloneNode(true)
  if(loose){
   const style=getComputedStyle(numeral)
   Object.assign(loose.style,{position:'fixed',display:'block',left:'0',top:'0',margin:'0',
    color:style.color,font:style.font,letterSpacing:style.letterSpacing,lineHeight:b.height+'px',
    pointerEvents:'none',opacity:'0',zIndex:'6',transformOrigin:'center'})
+  if(timeline)Object.assign(loose.style,{width:b.width+'px',height:b.height+'px',borderRadius:'50%',background:'var(--accent)'})
   loose.setAttribute('aria-hidden','true')
   numeral.style.opacity='0'
   document.body.append(loose)
  }
  const a=errand={kind:'typesetter',stage:'notice',look:state.word,aim:point}
- const scene=press={rest,point,lost,numeral,loose,b,normal,inkField,size,stride:extent,clearance:175,
+ const scene=press={rest,point,lost,numeral,loose,b,normal,inkField,size,stride:extent,clearance:175,essay,timeline,
   t:0,start:null,end:window.printWriting.duration/1000,extent,word:state.word,edge,nav,h,mobile,a,underName}
  // Catch the moving page with a turn away from the print, then bank
  // up through the opening in the masthead. Keep the live trail intact.
@@ -2863,7 +2943,11 @@ function arriveWithInk(state,transition,clear){
   x:clamp(source.x+vx*along-vy/span*bow*across,14,pageW-14),
   y:clamp(source.y+vy*along+vx/span*bow*across,22,pageH-18)
  })
- if(mobile&&source.x<=rest.x+60&&source.y>h.top){
+ if(state.parked&&source.y<nav.bottom+12){
+  // Leave the little header berth under the name, already in motion.
+  const low=nav.bottom+(mobile?13:18)
+  bendTo({x:source.x-14,y:low},{x:rest.x,y:low+24},rest)
+ }else if(mobile&&source.x<=rest.x+60&&source.y>h.top){
   // A roaming spring already on the left can take the short way up.
   const margin=h.left*.52
   bendTo({x:margin,y:source.y},{x:margin,y:h.top},{x:margin,y:rest.y+16})
@@ -2872,7 +2956,7 @@ function arriveWithInk(state,transition,clear){
   // The mobile h1 fills its row. Round the actual end of the printed
   // word, then travel along the strip of clear paper above the letters.
   const line=document.createRange()
-  line.selectNodeContents(document.querySelector('main header h1'))
+  line.selectNodeContents(document.querySelector('h1'))
   const edge=line.getBoundingClientRect().right
   const gate=clamp(edge+extent*.97,rest.x+46,pageW-26)
   const bank=clamp(source.x+extent*.44,gate+12,pageW-18)
@@ -2920,7 +3004,7 @@ function typesetter(dt){
  const t=s.t=Math.max(0,(performance.now()-s.start)/1000)
  // Cue the last look and dive from the end of the print run.
  const exit=t-s.end
- if(s.underName&&exit>=.01){endPress(true);return}
+ if(!loose&&exit>=.01){endPress(true);return}
  const part=(start,end)=>ease((t-start)/(end-start))
  const beat=(start,end)=>ease((exit-start)/(end-start))
  s.clearance=175*(1-(mobile?part(.29,.72):part(.59,1.15)))
@@ -2937,12 +3021,15 @@ function typesetter(dt){
  const brace=beat(-.22,-.02)-beat(-.02,.20)
  const settle=beat(.67,.86)-beat(.86,1.17)
  const dive=mobile?-.11:.03
- if(!s.underName&&exit>=dive&&!s.dropped){
+ if(loose&&exit>=dive&&!s.dropped){
   s.dropped=true
   release();anticipation=0
   const aim={x:mobile?lost.x-28:point.x-normal*.81,
    y:mobile?lost.y-9:point.y+Math.min(70,(lost.y-point.y)*.62)}
-  if(mobile){
+  if(s.essay){
+   // Follow the contours of the actual headline to the missing mark.
+   route(null,{x:lost.x-(mobile?24:46),y:lost.y+(s.timeline?-17:5)})
+  }else if(mobile){
    // Round the left edge of the W before turning back into the gap.
    const margin=h.left*.52,mid=h.top+h.height*.52
    bendTo({x:margin,y:pos.y},{x:margin,y:h.top},{x:margin,y:mid})
@@ -2965,7 +3052,10 @@ function typesetter(dt){
  const reading={x:mobile?essays.x:point.x,y:s.edge.top+part(2.09,2.6)*150}
  const next=s.underName?{x:s.underName.right,y:s.nav.bottom}:lost
  const watch=mix(mix(title,essays,part(.8,1.02)),definition,part(1.54,1.76))
- const look=mix(mix(watch,reading,part(2.1,2.31)),next,beat(-.38,-.15))
+ const scanning=s.essay?mix(mix(title,point,part(.86,1.25)),
+  {x:s.edge.left+s.edge.width*(.5-.35*cos((t-1.55)*8)),y:s.edge.top+part(1.4,2.6)*130},part(1.33,1.64)):
+  mix(watch,reading,part(2.1,2.31))
+ const look=mix(scanning,next,beat(-.38,-.15))
  const lift=beat(.83,1.17)
  const held=arch(lost,point,lift,mobile?6:-20,-10)
  a.look=lookAt=mix(look,held,beat(.70,.87))
@@ -2973,7 +3063,7 @@ function typesetter(dt){
  gaze.x+=(x/d*.43-gaze.x)*(1-Math.exp(-dt*11))
  gaze.y+=(y/d*.43-gaze.y)*(1-Math.exp(-dt*11))
  pulse+=(.53*alert+.28*brace+.4*settle-pulse)*(1-Math.exp(-dt*16))
- if(s.underName)return
+ if(!loose)return
  // One unseated sort. Carry it back by its edge and release the original ink.
  if(exit<1.18){
   loose.style.opacity=String(part(1.43,1.62))
@@ -2990,18 +3080,20 @@ function typesetter(dt){
 function sitForPortrait(){
  let poseAt=-Infinity,aim=null,seen=-Infinity
  opened=true;birth=peek=1
- function resize(){
+ function resize(keepSpring=false){
+  if(!sitting)return
   pageW=portrait.clientWidth;pageH=portrait.clientHeight
   ratio=Math.min(2.5,devicePixelRatio*1.35)
   canvas.width=Math.round(pageW*ratio);canvas.height=Math.round(pageH*ratio)
   extent=Math.min(pageW*.43,pageH*.44)
   pos=opening={x:pageW/2,y:pageH/2}
   outline={distance:(x,y)=>Math.min(x,y,pageW-x,pageH-y)}
-  body.length=pupils.length=0;attention.index=-1
+  if(keepSpring!==true)body.length=0
+  pupils.length=0;attention.index=-1
   peekAim=pos;release();colors();render()
  }
  function look(e){
-  if(paused||!e.isPrimary)return
+  if(!sitting||paused||!e.isPrimary)return
   const r=portrait.getBoundingClientRect()
   aim={x:e.clientX-r.left,y:e.clientY-r.top};seen=clock
   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)portraitLook=clock
@@ -3028,13 +3120,26 @@ function sitForPortrait(){
   cancelAnimationFrame(frame)
   motion.setAttribute('aria-pressed',paused)
   motion.textContent=paused?'Resume motion':'Pause motion'
+  syncCage()
   if(paused||document.hidden){
    document.body.classList.remove('posing')
    return
   }
-  last=performance.now();frame=requestAnimationFrame(draw)
+  last=performance.now();frame=requestAnimationFrame(sitting?draw:loop)
+ }
+ // The portrait is his oversized home on this sheet. The header control
+ // still operates the same spring and the portrait still responds to taps.
+ seatPortrait=()=>{
+  const landed=!!docking
+  if(landed)shiftSpring(portrait.clientWidth/2-docking.goal.x,portrait.clientHeight/2-docking.goal.y)
+  docking=null;playing=parked=false;sitting=true;peek=1
+  poseAt=seen=portraitLook=-Infinity;posing=0
+  canvas.removeAttribute('style');canvas.removeAttribute('id')
+  portrait.append(canvas)
+  resize(landed);playback()
  }
  portrait.onclick=()=>{
+  if(!sitting){if(!docking)homeward();return}
   if(paused){
    posing=posing<.5?1:0;poseAt=posing?clock-1:-Infinity;resize()
    return
@@ -3052,7 +3157,6 @@ function sitForPortrait(){
  new ResizeObserver(resize).observe(portrait)
  resize();playback()
 }
-if(portrait){sitForPortrait();return}
 if(home)motion.onclick=()=>{paused=!paused;remember(pauseKey,paused);playback()};
 quiet.onchange=()=>{paused=quiet.matches||saved(pauseKey);if(home)playback(true);else if(paused)hideVisitor();else appear();syncMark()};
 // Touch is a gaze target even before release. Let the browser own vertical swipes.
@@ -3158,7 +3262,11 @@ document.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'&&!pet.shy)visit(null,tap,false)
 });
 document.documentElement.addEventListener('pointerleave',()=>{cursor=null;pointer=null;if(hovered)leave(hovered)});
-if(home){
+if(portrait){
+ sitForPortrait()
+ window.addEventListener('scroll',pageMoved,{passive:true})
+ window.addEventListener('resize',refreshVisitor)
+}else if(home){
 sky.onclick=()=>{sky.setAttribute('aria-pressed',document.body.classList.toggle('night'));colors();syncMark();render()};
 document.fonts.ready.then(()=>{outline=inkMap(pageW,pageH,seed)});
 window.addEventListener('resize',()=>{if(pageW!==document.documentElement.clientWidth||pageH!==document.body.offsetHeight){const prior=wake;measure();wake=prior}});
@@ -3186,11 +3294,15 @@ playback(true)
 }
 window.addEventListener('pagehide',()=>{
  tidy()
- if(!home)hideVisitor()
+ if(!home&&!portrait)hideVisitor()
 })
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return
  paused=quiet.matches||saved(pauseKey)
+ if(portrait){
+  if(!sitting&&!following())homeward()
+  syncCage();return
+ }
  if(home){
   if(playing!==following()||paused){
    opened=true;birth=1;playing=following()&&!paused;returning=false
