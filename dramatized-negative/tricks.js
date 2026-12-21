@@ -51,11 +51,12 @@
           return {x:aim.x+(i-1)*16*out,y:aim.y-21*out-14*hop,out,hop}
         }
         return scene(el,aim,3.2,t=>{
-          const i=t<.42?0:t<.52?1:2
-          const p=bead(t,i)
-          const sweep=ease(t,.34,.64)
-          return {x:aim.x+(sweep*32-16)*p.out,y:aim.y-21*p.out-5*p.hop,
-            reach:.86,pulse:p.hop*.5,look:{x:p.x,y:p.y}}
+          const sweep=2*ease(t,.34,.64)
+          const i=Math.min(1,Math.floor(sweep)),f=sweep-i
+          const p=bead(t,i),q=bead(t,i+1)
+          const hop=p.hop+(q.hop-p.hop)*f
+          const x=p.x+(q.x-p.x)*f,y=p.y+(q.y-p.y)*f
+          return {x,y:y+9*hop,reach:.86,pulse:hop*.5,look:{x,y}}
         },(ctx,t)=>{
           for(let i=0;i<3;i++){
             const p=bead(t,i)

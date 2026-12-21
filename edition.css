@@ -116,15 +116,25 @@ body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--ac
 /* Let a finger lead Lemni across blank paper. Vertical scroll and pinch stay native. */
 .front .space,body.lemni-loose{touch-action:pan-y pinch-zoom}
 .front .plate{position:relative}
+/* The upper-left corner lifts to reveal the other side of Figure One. */
+.front .space::before,.front .space::after{
+ content:"";position:absolute;inset:0 auto auto 0;width:var(--fold,0px);height:var(--fold,0px);pointer-events:none
+}
+.front .space::before{background:var(--bg) url(paper.svg)}
+.front .space::after{
+ clip-path:polygon(100% 0,100% 100%,0 100%);
+ background:linear-gradient(135deg,transparent 49%,var(--rule) 50%,transparent 78%),var(--bg) url(paper.svg)
+}
 .front .plate [data-lemni-secret]{
- position:absolute;width:44px;height:44px;padding:0;background:none;border:0;
- font:24px/1 var(--book);color:var(--accent);display:grid;place-items:center
+ position:absolute;width:60px;height:60px;padding:0 22px 22px 0;display:grid;place-items:center;color:var(--accent);
+ touch-action:manipulation
 }
-.front .plate [data-lemni-secret]::before{
- content:"↻";display:grid;place-items:center;border-radius:50%;width:30px;height:30px;
- background:var(--bg);border:1px solid;box-shadow:0 2px currentColor
+.front [data-lemni-secret] svg{width:29px;height:24px;transform:rotate(-12deg);transition:transform .23s}
+.front [data-lemni-secret]:is(:hover,:focus-visible) svg{transform:rotate(0) scale(1.13)}
+@media(prefers-reduced-motion:no-preference){
+ .front [data-lemni-secret] svg{animation:look-out .45s ease-out both}
+ @keyframes look-out{from{scale:1 .06}65%{scale:1 1.15}to{scale:1}}
 }
-.front .plate [data-lemni-secret]:active::before{box-shadow:none;transform:translateY(2px)}
 @media(max-width:760px){
  .front>nav{min-height:54px;padding:4px 0}
  .front #sky{width:44px;height:44px;margin-right:-11px;font-size:23px}

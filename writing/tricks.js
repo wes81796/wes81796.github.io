@@ -100,16 +100,19 @@
         return {el,aim,duration:3.2,
           frame(t) {
             if (node.parentNode === el) el.replaceChildren(...letters)
-            const index = 1 + (end-1)*(ease(t,.11,.61)-ease(t,.67,.81))
+            const sweep = ease(t,.63,.84)
+            const index = 1 + (end-1)*(ease(t,.11,.61)-sweep)
             const i = Math.floor(index), part = index - i
-            const accent = bump(t,.78,.19)
+            const accent = bump(t,.80,.17)
+            // Tap on the way out, then return to the stress in a single arc.
+            const arc = t<.63 ? 8*Math.sin(part*Math.PI)**2 : 15*Math.sin(sweep*Math.PI)
             for (let j=1; j<=end; j++) {
               const lift = bump(t,.09+(j-1)*.085,.24) + (j===1 ? 1.4*accent : 0)
               letters[j].style.top = -9*lift + 'px'
               letters[j].style.color = lift > .21 ? 'var(--accent)' : ''
             }
             return {x:seats[i].x + (seats[i+1].x - seats[i].x)*part,
-              y:aim.y - 5 - 8*Math.sin(part*Math.PI) - 9*accent,
+              y:aim.y - 5 - arc - 9*accent,
               pulse:accent,reach:.86}
           },
           cleanup() { if (letters[0].parentNode === el) el.replaceChildren(node) }

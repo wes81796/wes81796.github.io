@@ -132,48 +132,51 @@
   },
   {
    name:'Under the corner',
-   description:'He lifts a graph corner to uncover a tiny ↻ button. Press it while it’s visible and the grid spins.',
+   description:'He folds back the corner of Figure One. Tap the little eye underneath to find his hidden portrait.',
    side:[1,.25],
    start(){
     const el=graph.querySelector('.ticks'),b=graph.getBoundingClientRect()
     if(!visible(b))return null
-    const origin=plate.getBoundingClientRect(),aim={x:b.left,y:b.top}
-    const original=el.getAttribute('d')
-    const surface=graph.querySelector('svg')
-    let button,pressed=null,now=0
+    const origin=plate.getBoundingClientRect()
+    // Leave room for the folded paper when the whole figure is only a few inches wide.
+    const inset=Math.max(0,66-b.width*.13)
+    const aim={x:b.left+inset,y:b.top+inset*.46}
+    const original=el.getAttribute('d'),rest=original.slice(original.indexOf('M431'))
+    let link,hover=false,held=false
     function reveal(){
-     button=document.createElement('button')
-     button.type='button';button.dataset.lemniSecret=''
-     button.setAttribute('aria-label','Spin the graph')
-     button.style.left=(b.left-origin.left+3)+'px'
-     button.style.top=(b.top-origin.top+3)+'px'
-     button.onclick=()=>{
-      if(pressed===null&&now<.8){pressed=now;button.setAttribute('aria-pressed','true')}
-     }
-     plate.append(button)
+     link=document.createElement('a')
+     link.href='lemni/index.html'
+     link.dataset.lemniSecret=''
+     link.setAttribute('aria-label','About Lemni')
+     link.style.left=(b.left-origin.left)+'px'
+     link.style.top=(b.top-origin.top)+'px'
+     link.innerHTML=`<svg viewBox="0 0 30 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25">
+      <path d="M2 12Q15 -3 28 12Q15 27 2 12Z"/>
+      <circle cx="15" cy="12" r="5.2"/><circle cx="15" cy="12" r="2.5" stroke="none" fill="currentColor"/>
+     </svg>`
+     link.onpointerenter=e=>{hover=e.pointerType==='mouse'}
+     link.onpointerleave=()=>{hover=held=false}
+     link.onpointerdown=()=>{held=true}
+     link.onpointercancel=link.onpointerup=()=>{held=false}
+     plate.append(link)
     }
-    return {el,aim,duration:6.6,
+    return {el,aim,duration:7.4,
+     hold:()=>link&&(hover||held||document.activeElement===link),
      frame(t){
-      now=t
-      const lift=ease(t,.06,.19)-ease(t,.86,.97)
-      const dx=lift*55*440/b.width,dy=lift*55*310/b.height
-      el.setAttribute('d','M0 '+dy+'L'+dx+' 0 M'+dx+' 0V'+dy+'H0 '+original.slice(original.indexOf('M431')))
-      if(t>.13&&t<.81&&!button)reveal()
-      if(button){
-       const amount=ease(t,.13,.2)-ease(t,.78,.84)
-       button.style.transform='scale('+amount+')'
-       if(t>=.84){button.remove();button=null}
+      const lift=ease(t,.05,.17)-ease(t,.87,.98),edge=lift*60
+      const dx=edge*440/b.width,dy=edge*310/b.height
+      graph.style.setProperty('--fold',edge+'px')
+      el.setAttribute('d','M0 '+dy+'L'+dx+' 0V'+dy+'H0 '+rest)
+      if(t>.14&&t<.86&&!link)reveal()
+      if(link){
+       link.style.opacity=ease(t,.14,.2)-ease(t,.81,.86)
+       if(t>=.86){link.remove();link=null}
       }
-      const spin=pressed===null?0:ease(t,pressed,pressed+.18)
-      if(pressed!==null){
-       const k=sin(PI*spin)
-       surface.style.transform='rotate('+(360*spin)+'deg) scale('+(1-k*.43)+')'
-      }
-      return {x:aim.x+55*lift,y:aim.y+55*lift,reach:.99-.64*(ease(t,.19,.26)-ease(t,.78,.86)),
-       look:{x:aim.x+24,y:aim.y+24},pulse:Math.max(0,sin(PI*spin))}
+      return {x:b.left+edge,y:b.top+edge,reach:.99-.71*(ease(t,.17,.25)-ease(t,.8,.87)),
+       look:{x:b.left+19,y:b.top+19},pulse:.5*sin(PI*ease(t,.12,.22))}
      },
      cleanup(){
-      el.setAttribute('d',original);surface.style.removeProperty('transform');button?.remove()
+      el.setAttribute('d',original);graph.style.removeProperty('--fold');link?.remove()
      }
     }
    }

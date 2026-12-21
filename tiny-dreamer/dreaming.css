@@ -42,17 +42,17 @@ body.edition.dream{
 .plateau figcaption{align-items:center;padding:5px 0;border-top:1px solid var(--rule)}
 #still{margin-left:auto;min-width:44px;min-height:44px;font:16px/1 var(--book);text-align:right;padding-right:6px}
 #still:hover{color:var(--accent)}
-#night-nest{position:absolute;left:26%;top:20.5%;width:23%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:2;overflow:visible;touch-action:manipulation}
-#night-nest canvas{pointer-events:none}
+#night-nest{position:absolute;left:2.8%;bottom:0;width:20%;aspect-ratio:1.75;min-height:44px;z-index:2;overflow:visible;touch-action:manipulation}
+#night-nest canvas{pointer-events:none;transform-origin:50% 100%}
 .breath{position:absolute;inset:0;pointer-events:none}
-.breath i{color:var(--ink);position:absolute;left:78%;top:20%;font:italic 17px var(--book);animation:breath 5.4s infinite ease-in-out;opacity:0;animation-delay:1.8s}
-.breath i:nth-child(2){animation-delay:2.42s}
-.breath i:nth-child(3){animation-delay:3.04s}
+.breath i{color:var(--ink);position:absolute;left:23%;bottom:69%;font:italic 16px var(--book);animation:breath 5.4s infinite ease-in-out;opacity:0;animation-delay:2.6s}
+.breath i:nth-child(2){animation-delay:3.17s}
+.breath i:nth-child(3){animation-delay:3.74s}
 @keyframes breath{
  0%{opacity:0;transform:translate(0,0) rotate(-16deg) scale(.48)}
  12%{opacity:.93}
- 36%{opacity:.64;transform:translate(1.34em,-1.1em) rotate(13deg) scale(.94)}
- 56%,100%{opacity:0;transform:translate(1.95em,-2.3em) rotate(-10deg) scale(1.25)}
+ 36%{opacity:.64;transform:translate(-.72em,-1.08em) rotate(13deg) scale(.94)}
+ 56%,100%{opacity:0;transform:translate(-1.3em,-2.17em) rotate(-10deg) scale(1.16)}
 }
 #night-nest.stir .breath,.stopped .breath{visibility:hidden}
 .nights{grid-row:3;align-self:center;min-height:max(89svh,635px);padding:clamp(64px,10vh,144px) 0;display:flex;flex-direction:column;justify-content:center;scroll-margin-top:4vh}
@@ -132,8 +132,8 @@ summary:after{content:'+';color:var(--accent);font-size:26px}
  .plateau figcaption{padding:0;font-size:15px;gap:10px}
  .fig{font-size:10px}
  .sky{max-height:36svh;aspect-ratio:1.5;width:auto;margin:auto;max-width:100%}
- #night-nest{width:23%;top:20%}
- .breath i{font-size:13px;top:31%}
+ #night-nest{width:22%}
+ .breath i{font-size:12px;bottom:63%}
  .preface{padding:24px 0 34px}
  .preface p{max-width:48ch}
  .next{margin-top:8px;font-size:21px}

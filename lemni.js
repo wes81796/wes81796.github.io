@@ -1,6 +1,8 @@
 ;(()=>{
 'use strict'
 const home=!!document.querySelector('.plate .space')
+const portrait=document.querySelector('#portrait')
+let posing=0
 const outKey='wes.lemni.out',pauseKey='wes.lemni.paused'
 function saved(key){try{return sessionStorage.getItem(key)==='1'}catch{return false}}
 function remember(key,value){try{if(value)sessionStorage.setItem(key,'1');else sessionStorage.removeItem(key)}catch{}}
@@ -15,11 +17,11 @@ function follow(value){
  else remember(outKey,value)
  document.body.classList.toggle('lemni-loose',!paused&&!demo&&value)
 }
-const canvas=home?document.querySelector('canvas'):document.createElement('canvas')
+const canvas=portrait?portrait.querySelector('canvas'):home?document.querySelector('canvas'):document.createElement('canvas')
 const ctx=canvas.getContext('2d'),sky=document.querySelector('#sky')
 let callBack,suspended=false,entering=false,arrival,scrollTimer,scrolling=false,arrivalSide=1
 const guestPoint=e=>({x:home?e.pageX:e.clientX,y:home?e.pageY:e.clientY})
-if(!home){
+if(!home&&!portrait){
  canvas.setAttribute('aria-hidden','true')
  canvas.style.cssText='position:fixed;inset:0;display:none;max-width:none;pointer-events:none;z-index:5;transition:opacity .2s'
  callBack=document.createElement('button')
@@ -130,6 +132,7 @@ function instincts(){
   if(gap<155&&runUp>85&&speed>720&&clock-lastScare>1.6&&!hovered){
    streak=clock-lastScare<6?streak+1:1;
    lastScare=clock;runUp=0;
+   ripple()
    learn(streak===1?-.035:-.16);
    startledUntil=clock+.75+.24*Math.min(3,streak)-.25*trust;
    playUntil=0;playAgain=clock+4;blinkAt=clock;approach=0;
@@ -159,7 +162,7 @@ function instincts(){
   refuge=false;playUntil=startledUntil=0;retreat=null;
   lastLead=lastScare=-10;nextBlink=clock+3;playAgain=clock+1
  }
- function step(dt,resting=false){
+ function step(dt,resting=false,tempo=1){
   const still=clock-idle,alarmed=clock<startledUntil;
   if(clock>=nextBlink){blinkAt=clock;nextBlink=clock+2.8+Math.random()*4.7}
   speed*=Math.exp(-dt*5);
@@ -174,7 +177,7 @@ function instincts(){
   drowsy+=(Number(asleep)-drowsy)*(1-Math.exp(-dt*(asleep?.87:4.5)))
   const calm=!resting&&still>12&&still<30&&!path.length
   settling+=((calm?.22:0)-settling)*(1-Math.exp(-dt*.85))
-  shapeTime+=dt*(1-.86*drowsy+.27*attentive);
+  shapeTime+=dt*tempo*(1-.86*drowsy+.27*attentive);
   if(!returning&&pointer&&still<2.1&&!alarmed&&clock-lastScare>1.5&&!watching){
    const gap=dist(center(),pointer);
    const close=1-ease((gap-135)/195);
@@ -407,20 +410,27 @@ function returnToSlot(){
  const goal={x:b.left+b.width/2,y:b.top+b.height/2}
  docking={goal,size:extent,final:b.width*.45,start:clock}
  visit(null,goal,false)
- pace=.87;anticipation=.08
+ pace=1.04;anticipation=.06
 }
 function dockStep(dt){
  const d=docking
  pet.step(dt);advance(dt)
- const near=ease(1-dist(pos,d.goal)/Math.max(100,d.size*2.2))
- extent=d.size+(d.final-d.size)*near
+ if(d.bed){
+  const r=nest.getBoundingClientRect()
+  d.goal={x:r.left+r.width*.5,y:r.bottom-r.width*.39}
+ }
+ const near=ease(1-dist(pos,d.goal)/Math.max(110,d.size*2.9))
+ // The front turns fit first. Let the rest catch up over the last bend.
+ const scale=d.size+(d.final-d.size)*near
+ extent+=(scale-extent)*(1-Math.exp(-dt*16))
  if(path.length)return
  if(!d.from){d.from={...pos};d.settle=clock}
  const u=ease((clock-d.settle)/.48)
  pos={x:d.from.x+(d.goal.x-d.from.x)*u,y:d.from.y+(d.goal.y-d.from.y)*u}
  extent+=(d.final-extent)*u
- interest=0;gaze.x*=.88;gaze.y*=.88
- if(clock-d.settle>.98){
+ interest=0;gaze.x*=Math.exp(-dt*7);gaze.y*=Math.exp(-dt*7)
+ if(clock-d.settle>(d.bed?.64:.98)){
+  if(d.bed){bedtime=clock;napping=true}
   parkInHeader()
   syncMark()
  }
@@ -464,7 +474,8 @@ function setPieces(a,{seam,beat,hold}){
  const {pieces,points}=a.parts,tree=a.kind==='tree'
  const next=Math.min(6,Math.floor(seam)),q=points[next],prev=points[Math.max(0,next-1)]
  const dx=next?prev.x-q.x:-11,dy=next?prev.y-q.y:0
- const f=1-ease((seam-next)*1.45)
+ // Each stitch already eases into its landing.
+ const f=1-(seam-next)
  const x=q.x+dx*f,y=q.y+dy*f
  const lift=tree?-11*beat:a.parts.dir*(q.height*.48+9+extent*.115+beat*9+hold*6)
  for(const [i,p] of pieces.entries()){
@@ -546,11 +557,11 @@ function startWork(){
  }
  if(!best){parts?.restore();return false}
  if(parts)parts.dir=best.y<aim.y?-1:1
- pos=best;release();body.length=0;turn=.32;interest=.1;attentive=0
+ pos=best;release();body.length=0;turn=.15;interest=.08;attentive=0
  yaw=heading=Math.atan2(aim.y-pos.y,aim.x-pos.x)
  playing=true;entering=false;idle=wake=clock
  const a=errand={el,aim,kind,parts,variant,stage:'working',start:clock,strength:1,
-  notice:1.5,hesitation:1.47-.16*pet.trust,side:right?1:-1}
+  notice:1.5,hesitation:1.47-.16*pet.trust,side:right?1:-1,tempo:1}
  if(kind==='rule'){
   a.border=el.style.borderTopColor
   el.style.borderTopColor='transparent'
@@ -560,6 +571,9 @@ function startWork(){
  readyAt=repeatAt=clock+8+Math.random()*4
  nextVisit=clock+5
  work(a,0,0)
+ // Settle into the first pull against the actual page before painting.
+ // This advances the springs without spending any of the first stitch.
+ for(let i=0;i<12;i++)simulate(1/120)
  render()
  return true
 }
@@ -578,7 +592,10 @@ function catchesViewer(a,delay=0){
  return since>=0&&since<.64||since>=.91&&since<a.hesitation||since>=a.hesitation+1.25
 }
 function work(a,t,dt){
+ const previous=a.since
  const since=a.since=t-a.notice
+ if(previous<0&&since>=0)ripple()
+ if(previous<.91&&since>=.91)ripple(.52)
  const rush=since-a.hesitation
  const look=catchesViewer(a)
  const {seam,build,beat,finish,loose}=construction(t,rush)
@@ -586,10 +603,11 @@ function work(a,t,dt){
  const startle=ease((since-.065)/.16)*(1-ease((since-.62)/.24))
  const check=ease((since-.91)/.14)*(1-ease((rush+.08)/.21))
  a.alarm=startle+.85*check
- a.stare=look
  a.brace=startle+.68*check+.26*ease((since-.07)/.11)*(1-ease((since-.18)/.2))
  a.hurry=ease(rush/.15)*(1-ease((rush-1.05)/.23))
  a.stroke=beat*(.44+.56*a.hurry)
+ a.recoil=a.brace+((a.recoil??0)-a.brace)*Math.exp(-dt*12)
+ a.followThrough=a.stroke+((a.followThrough??0)-a.stroke)*Math.exp(-dt*18)
  const hold=ease((t-1.35)/.16)*(1-ease(rush/.13))
  const fade=1-ease((rush-1.3)/.35)
  const detail={seam,build,beat,hold,fade,loose,from:pos,variant:a.variant,amount:loose,contact:null,finish}
@@ -597,7 +615,7 @@ function work(a,t,dt){
   detail.contact=setPieces(a,detail)
  }else if(a.kind==='thread'||a.kind==='bolt'||a.kind==='interval'){
   a.signal=a.kind==='interval'&&!a.variant?'lemni-touch':'lemni-build'
-  a.el.dispatchEvent(new CustomEvent(a.signal,{detail}))
+  if(!a.yielded)a.el.dispatchEvent(new CustomEvent(a.signal,{detail}))
  }else if(a.kind==='rule'){
   const b=a.el.getBoundingClientRect()
   const step=Math.min(32,b.width*.052)
@@ -608,12 +626,18 @@ function work(a,t,dt){
  }else{
   a.el.style.rotate=(-1.65*loose+.21*beat)+'deg'
  }
- reach(a,detail.contact||a.aim,1-retreat)
+ // If a reader takes over the timeline, release the last grip in place.
+ if(a.signal&&!detail.contact)a.yielded=true
+ reach(a,a.yielded?a.touch||a.aim:detail.contact||a.aim,a.yielded?0:1-retreat)
  a.look=look?a.viewer||pos:a.touch
+ if(!following()&&rush>1.19&&slot){
+  const r=slot.getBoundingClientRect()
+  a.look={x:r.left+r.width/2,y:r.top+r.height/2}
+ }
  const k=1-Math.exp(-dt*(look?13:9))
  const dx=a.look.x-pos.x,dy=a.look.y-pos.y,d=Math.max(40,hypot(dx,dy))
  gaze.x+=(dx/d-gaze.x)*k;gaze.y+=(dy/d-gaze.y)*k
- interest+=((look?.035:.16)-interest)*k
+ interest+=((look?.04:.115)-interest)*k
  if(!a.back){
   const away=a.touch.x>pos.x?-1:1
   // Keep the recoil in the nearest patch of paper, even on phones.
@@ -689,9 +713,11 @@ function appear(){
  },250+(1-trust)*(1550+Math.random()*530))
 }
 function finishEntrance(){
-   entrance=null;restEyes();release()
+   entrance=null;restEyes()
+   // Keep the wake behind him as the edge becomes an ordinary route.
+   target=guide=null;path=[];previous={...pos,at:0};travel=0;starts=clock
    if(!entering||suspended||!following())return
-   armVisit();entering=false;playing=true;wake=idle=clock;nextVisit=clock+3.6;attentive=1;pulse=.6
+   armVisit();entering=false;playing=true;wake=idle=clock;nextVisit=clock+3.6;attentive=.46;pulse=.27
    const heading=[...document.querySelectorAll('h1,h2,main a')].find(el=>{
     const r=el.getBoundingClientRect()
     return r.width&&r.top>0&&r.bottom<pageH&&Math.abs(pos.y-r.top)<pageH*.47
@@ -711,22 +737,25 @@ function senseEntrance(dt){
  const scan=a.first*(ease((u-.09)/.13)-1.9*ease((u-.25)/.18)+.9*ease((u-.48)/.21))
  const flinch=ease((u-a.hesitate+.1)/.12)*(1-ease((u-a.hesitate-.03)/.14))
  const inward=extent*(-1.6+1.05*lean-.13*flinch)-Math.max(0,72-extent)*.52*lean
- const arc=extent*(scan*.19+a.first*a.bend*sin(PI*commit))
+ const arc=extent*(scan*.19+a.first*a.bend*sin(PI*commit)+.11*lean*(1-commit)*sin(phase*2.4))
  pos={x:(edge-side*inward)*(1-commit)+opening.x*commit,
   y:opening.y+arc}
+ recordTrail()
+ a.winding=.63*sin(PI*commit)
  const follow=1-Math.exp(-dt*8)
- const look=cursor&&u>.32?clamp((cursor.y-pos.y)/220,-1,1):scan
+ const look=cursor?scan+(clamp((cursor.y-pos.y)/220,-1,1)-scan)*ease((u-.24)/.23):scan
  gaze.x+=(-side*.72-gaze.x)*follow
  gaze.y+=(look*.86-gaze.y)*follow
  interest+=(.16+.12*lean+.13*sin(PI*commit)-interest)*follow
  heading=(side<0?0:PI)-side*(scan*.4+a.first*.6*sin(tau*commit))
- a.drive=.26+.16*lean+.41*sin(PI*commit)
+ a.drive=.26+.16*lean+.41*sin(PI*commit)-.16*commit
  a.margin=extent*3.5*(1-ease((u-.68)/.32))
  a.aim={x:pos.x-side*130,y:pos.y+look*170}
  a.open=ease((u-.17)/.08)*(1-ease((u-.89)/.11))
 }
 function hideVisitor(){
  finger=null;tidy()
+ if(docking?.bed&&!nest.hidden){napping=true;bedtime=clock}
  clearTimeout(arrival);clearTimeout(scrollTimer);clearTimeout(delay)
  docking=null;entrance=null;scrolling=entering=playing=false
  cancelAnimationFrame(frame)
@@ -853,7 +882,8 @@ function swim(dt){
 function refreshVisitor(event){
  if(parked||docking)return
  if(demo&&event?.type==='resize')previewPlaced=false
- if(errand?.stage==='working'&&event?.type!=='resize'&&event?.type!=='toggle'){
+ if(errand?.stage==='working'&&event?.type!=='toggle'&&
+   (event?.type!=='resize'||pageW===document.documentElement.clientWidth&&pageH===innerHeight)){
   outline=viewportMap(pageW,pageH);return
  }
  if(!playing&&!entering||suspended||!canvas.isConnected)return
@@ -928,6 +958,7 @@ function controls(){
 }
 function homeward(){
  finger=null;tidy()
+ idle=clock
  follow(false)
  if(!home){if(playing&&!scrolling&&scrollY<40)returnToSlot();else hideVisitor();return}
 
@@ -969,6 +1000,7 @@ function release(){
 }
 function visit(el,point,auto){
  if(!opened||paused||(!playing&&point!==opening))return;
+ if(winding<.025)trail.length=0
  returning=false;watching=auto;investigate=point;
  route(el,point);
  anticipation=pet.shy?0:auto?.27:.23-.17*pet.trust;
@@ -1128,8 +1160,11 @@ function reach(a,p,amount){
 function playVisit(dt){
  const a=errand
  if(a.stage==='working'){
-  pet.step(dt*(a.stare?.06:1+1.55*a.hurry))
   work(a,clock-a.start,dt)
+  // His eyes can stop abruptly. The loops take time to slow down.
+  const speed=1-.46*a.alarm+.58*a.hurry
+  a.tempo+=(speed-a.tempo)*(1-Math.exp(-dt*9))
+  pet.step(dt,false,a.tempo)
   return
  }
  pet.step(dt);advance(dt)
@@ -1140,6 +1175,10 @@ function playVisit(dt){
   stage('inspect');t=0
  }
  if(a.kind==='trick'){
+  // Give a reader time to follow a discovery under their pointer or keyboard focus.
+  if(a.scene.hold?.()&&t>a.scene.duration*.76){
+   t=a.scene.duration*.76;a.start=clock-t
+  }
   const u=a.progress=clamp(t/a.scene.duration,0,1)
   const point=a.scene.frame(u)
   reach(a,onPage(point),(point.reach??1)*ease(u/.1)*ease((1-u)/.11))
@@ -1151,7 +1190,7 @@ function playVisit(dt){
  if(a.stage==='inspect'){
   reach(a,a.aim,ease((t-.16)/.45))
   if(t<.61)return
-  propCopy(a);pulse=1;stage('bump');t=0
+  propCopy(a);pulse=1;ripple(.85,a.tip);stage('bump');t=0
  }
  if(a.kind==='arrow'){
   const slip=ease(t/.19)+.13*sin(t*19)*Math.exp(-t*3)
@@ -1208,18 +1247,71 @@ function playVisit(dt){
   if(t>1.45)finishVisit()
  }
 }
-// Bend a small arc of the loop toward the contact, leaving the routing mask intact.
-function reachPose(){
+// A grip has two parts. The whole spring leans into the pull, while the
+// few turns actually touching the object can extend past the letter mask.
+// Both run on the simulation clock, including the recoil after release.
+let grip=null
+function feelPull(dt){
  const a=errand
- if(!a?.strength||!a.touch)return body
- if(a.tip==null)a.tip=body.reduce((best,p,i)=>dist(p,a.touch)<dist(body[best],a.touch)?i:best,0)
- const tip=body[a.tip]
- return body.map((p,i)=>{
-  const d=Math.min(cycle(i-a.tip),cycle(a.tip-i))
-  const f=a.strength*Math.exp(-(d*d)/(a.scene?218:360))
-  if(f<.005)return p
-  return {...p,x:p.x+(a.touch.x-tip.x)*f,y:p.y+(a.touch.y-tip.y)*f,reach:f}
- })
+ if(grip&&grip.root!==body[0])grip=null
+ if(a?.strength&&a.touch&&a.tip==null){
+  a.tip=body.reduce((best,p,i)=>dist(p,a.touch)<dist(body[best],a.touch)?i:best,0)
+  const span=a.scene?36:42
+  grip={root:body[0],tip:a.tip,span,x:0,y:0,load:0,speed:0,dx:0,dy:0,
+   pinned:a.stage==='working'&&clock===a.start,
+   arc:Array.from({length:span*2+1},(_,k)=>{
+    const j=k-span,d=Math.abs(j)/span
+    return {i:cycle(a.tip+j),x:0,y:0,vx:0,vy:0,reach:0,
+     weight:Math.exp(-d*d*5)*(1-ease((d-.76)/.24)),lock:1-ease(d/.35)}
+   })}
+ }
+ if(!grip)return
+ const g=grip,point=a?.tip===g.tip?a.touch:null,load=point?a.strength:0
+ const dx=point?point.x-pos.x:0,dy=point?point.y-pos.y:0
+ const k=g.pinned?1:1-Math.exp(-dt*9)
+ const speed=point&&g.load>.03?clamp(hypot(dx-g.dx,dy-g.dy)/(dt*extent*2.8),0,1):0
+ g.dx=dx;g.dy=dy
+ g.speed+=(speed-g.speed)*k
+ g.load+=(load-g.load)*k
+ const lean=load*Math.min(.24,extent*.36/Math.max(1,hypot(dx,dy)))
+ g.x+=(dx*lean-g.x)*k;g.y+=(dy*lean-g.y)*k
+}
+function stretch(dt){
+ if(!grip)return
+ const g=grip,a=errand?.tip===g.tip?errand:null
+ const tip=body[g.tip],amount=a?.strength||0
+ const dx=amount?a.touch.x-tip.x:0,dy=amount?a.touch.y-tip.y:0
+ const step=dt*60,drag=Math.pow(.72,step)
+ let moving=false
+ for(const q of g.arc){
+  const f=amount*q.weight,lock=amount*q.lock
+  // The inner and outer bends carry the traveling wave around the grip.
+  // Both bends meet on the exact same contact, even on a long reach.
+  const j=nearTurn(q.i,g.tip)/g.span
+  const bow=.27*f*sin(PI*j)*sin(phase*2.4-3*Math.abs(j)+.55*j)
+  const x=dx*f-dy*bow,y=dy*f+dx*bow
+  if(g.pinned){q.x=x;q.y=y;q.reach=f}
+  // The point of contact follows the prop exactly. Each shoulder takes
+  // the strain a beat later, keeping its momentum when the grip opens.
+  q.vx=(q.vx*drag+(x-q.x)*.128*step)*(1-lock)
+  q.vy=(q.vy*drag+(y-q.y)*.128*step)*(1-lock)
+  q.x+=(x-q.x)*lock+q.vx*step
+  q.y+=(y-q.y)*lock+q.vy*step
+  q.reach+=(f-q.reach)*(1-Math.exp(-dt*17))
+  if(Math.abs(q.x)+Math.abs(q.y)+Math.abs(q.vx)+Math.abs(q.vy)>.075)moving=true
+ }
+ g.pinned=false
+ if(!moving&&!amount&&g.load<.005)grip=null
+}
+function reachPose(){
+ if(!grip||grip.root!==body[0])return body
+ const posed=body.slice()
+ for(const q of grip.arc){
+  const p=body[q.i]
+  const reach=Math.max(q.reach,Math.min(1,hypot(q.x,q.y)/extent))
+  if(reach>.002)posed[q.i]={...p,x:p.x+q.x,y:p.y+q.y,reach}
+ }
+ return posed
 }
 
 // Only the leading turn has a destination. Both halves of the folded strand
@@ -1306,13 +1398,15 @@ function pullStack(dt){
 
 function think(dt){
  attentive*=Math.exp(-dt*2.5);
+ if(docking?.bed){idle=clock;dockStep(dt);return}
  if(napping){
   idle=clock;pet.step(dt,true);interest=0
   const age=clock-bedtime
-  if(age<1.7&&peekAt===Infinity){
-   peekAim={x:opening.x+extent*2,y:opening.y-extent}
-   peek=(1-ease((age-.61)/.91))*(.86+.14*cos(age*8))
-   gaze.x=.35*peek;gaze.y=-.15*peek
+  if(age<2.5&&peekAt===Infinity){
+   peekAim={x:opening.x+extent*1.8,y:opening.y-extent}
+   // One slow blink, a last look up, then let the watching coil close.
+   peek=(.94-.78*ease((age-.65)/.36)+.48*ease((age-1.04)/.27))*(1-ease((age-1.4)/.61))
+   gaze.x=.21*peek;gaze.y=-.12*peek
   }else if(peekAt!==Infinity){
    glance(dt)
    if(peekAt>clock)peekAt=Infinity
@@ -1327,7 +1421,7 @@ function think(dt){
   dockStep(dt);return
  }
  if(!playing){
-  if(returning)advance(dt);
+  if(returning){pet.step(dt);advance(dt)}
   else {
    pet.step(dt,true);idle=clock;pos=opening;
    interest*=Math.exp(-dt*7);glance(dt);pulse*=Math.exp(-dt*5)
@@ -1544,7 +1638,7 @@ function recordTrail(){
 }
 function advance(dt){
  guide?.fill?.()
- const duration=Math.max(travel/(pageW<600?350:530),pace*(watching?.96+Math.min(1.7,travel/500):.43+Math.min(1.15,travel/705)));
+ const duration=Math.max(travel/(docking?(pageW<600?320:445):(pageW<600?350:530)),pace*(watching?.96+Math.min(1.7,travel/500):.43+Math.min(1.15,travel/705)));
  const u=clamp((clock-starts-anticipation)/duration,0,1);
  const at=travel*u*u*(3-2*u);
  while(path.length&&path[0].at<=at)previous=path.shift();
@@ -1559,7 +1653,7 @@ function advance(dt){
 
 
 
- let focus=watching?investigate:pointer;
+ let focus=errand?.look||(watching?investigate:pointer);
  if(target&&(watching||!pointer||!target.matches(':hover'))){
   const r=box(target.getBoundingClientRect());focus={x:(r.x+r.r)/2,y:(r.y+r.b)/2}
  }
@@ -1573,44 +1667,167 @@ function advance(dt){
  gaze.y+=(dy/len-gaze.y)*(1-Math.exp(-dt*6));
  pulse*=Math.exp(-dt*3)
 }
+// Keep the page paper separate from Lemni's ink and night colors.
+let coilFill,moodEnabled=false
 function colors(){
  const css=getComputedStyle(document.body)
  ink=css.getPropertyValue('--accent').trim()||'#8b3047'
  pupilInk=css.getPropertyValue('--pupil').trim()||'#471328'
  paper=css.getPropertyValue('--paper').trim()||css.getPropertyValue('--bg').trim()||'#f7f5ef'
+ coilFill=paper
+ moodEnabled=ink.toLowerCase()==='#8b3047'||!!nest
+ if(moodEnabled){
+  coilFill=napping?'#182332':'#111214'
+  pupilInk='#f8f6ef'
+ }
 }
 // A closed strand of spring-linked rings. Its leading bend seeks the link,
 // while the rest of the spine is pulled along by the neighboring rings.
 const N=244,body=[],rest=[];
 let yaw=0,heading=0,phase=0,turn=0,base=1;
 const cycle=i=>(i+N)%N;
+// Keep color attached to turns along the spring, even where two loops cross.
+// The same 0..144 scale puts charcoal at 36 and the silver crest at 144.
+function ramp(black,charcoal,silver){
+ return Array.from({length:145},(_,i)=>{
+  const [a,b,t]=i<=36?[black,charcoal,i/36]:[charcoal,silver,(i-36)/108]
+  return 'rgb('+a.map((v,j)=>Math.round(v+(b[j]-v)*t)).join(',')+')'
+ })
+}
+const daylight=ramp([17,18,20],[53,55,58],[160,161,163])
+const moonlight=ramp([24,35,50],[57,67,82],[160,166,178])
+const bloom=new Float32Array(N),shades=new Float32Array(N)
+let lastTint=0,portraitLook=-Infinity,surge=null
+function ripple(strength=1,origin){
+ if(!moodEnabled||paused||napping)return
+ // Capture the turn once. A glance from a second eye can't teleport the wave.
+ const eye=attention.eye||pupils[0]
+ surge={at:clock,strength,origin:origin??eye?.index??Math.max(0,attention.index)}
+}
+function tintStrand(){
+ const dt=clamp(clock-lastTint,0,.06)
+ lastTint=clock
+ if(!moodEnabled||paused){
+  bloom.fill(0);surge=null
+  return null
+ }
+ const eye=attention.eye||pupils[0]
+ const look=portrait ? 1-ease((clock-portraitLook-1.12)/1.45) :
+  Math.max(peek,pet.curious,attentive*.75,interest*.8,errand?.stage==='working'?.57:0)
+ const watching=eye?.index!=null?look*ease(eye.open):0
+ const nap=pet.sleep*(1-.65*peek)
+ const age=clock-bedtime
+ if(napping||(surge&&clock-surge.at>1.02))surge=null
+ const rise=1-Math.exp(-dt*10),fall=1-Math.exp(-dt*5)
+ for(let i=0;i<N;i++){
+  // Cross-fade between openings when the visible eye changes.
+  const target=watching?36*watching*(1-ease(Math.abs(nearTurn(i,eye.index))/(N*.18))):0
+  bloom[i]+=(target-bloom[i])*(target>bloom[i]?rise:fall)
+  let value=bloom[i]
+  if(nap>.01){
+   const lag=cos(tau*i/N)
+   const inhale=napping?nightBreath(age,lag):sin(clock*1.04+phaseOffset-.46*lag)
+   value=Math.max(value,nap*(napping?34:23)*ease(.5+.5*inhale))
+  }
+  if(surge){
+   const d=Math.abs(nearTurn(i,surge.origin))/(N/2)
+   const t=clock-surge.at-.52*d
+   const crest=ease(t/.095)*(1-ease((t-.095)/.40))
+   value=Math.max(value,144*surge.strength*crest*(1-.36*d))
+  }
+  shades[i]=value
+ }
+ // Keep the pale pupils legible without turning one coil into a dark eyelid.
+ if(surge){
+  for(const pupil of pupils)softenCrest(pupil)
+  if(third)softenCrest(third)
+ }
+ return napping?moonlight:daylight
+}
+function softenCrest(eye){
+ if(eye.index==null||eye.radius<.15)return
+ for(let j=-5;j<=5;j++){
+  const i=cycle(eye.index+j)
+  shades[i]=Math.min(shades[i],89+55*ease(Math.abs(j)/6))
+ }
+}
+function coreColor(ring,scale){
+ const i=Math.floor(ring.i),t=ring.i-i
+ const v=shades[i]*(1-t)+shades[(i+1)%N]*t
+ return scale[Math.round(v)]
+}
+// The lower loop makes a bed. The upper one folds over it a little later.
+// Sample the closed curve in strand order so every spring keeps its neighbors.
+function sleepingLoop(){
+ const knots=[
+  [.06,-.12,-.13],[.4,-.18,-.34],[.68,-.09,-.26],[.73,.13,.09],
+  [.46,.24,.37],[.11,.255,.44],[-.18,.20,.05],[-.33,-.01,-.3],
+  [-.39,-.25,-.12],[-.16,-.22,.32],[.04,-.06,.55],[-.05,.05,.14],
+  [-.33,.24,-.22],[-.64,.20,-.28],[-.72,.045,.1],[-.46,.035,.39]
+ ]
+ return Array.from({length:N},(_,i)=>{
+  const t=tau*i/N+3.7,u=knots.length*t/tau,k=Math.floor(u),f=u-k
+  const at=j=>knots[(k+j)%knots.length]
+  const [x,y,z]=at(0).map((b,j)=>{
+   const a=at(-1)[j],c=at(1)[j],d=at(2)[j]
+   return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
+  })
+  return {x,y,z,head:ease((-cos(t)+.03)/.91),lag:cos(tau*i/N)}
+ })
+}
+const nightBreath=(age,lag)=>sin((age-1.24)*tau/5.4-.32*lag)
+function curlUp(){
+ const age=clock-bedtime
+ const fold=ease((age-.26)/1.46),tuck=ease((age-.86)/1.47)
+ const nod=ease((age-.58)/.45)-ease((age-1.03)/.33)
+ const lift=peekAt===Infinity?0:peek
+ // A soft overshoot on contact, then only the upper loops rise with a breath.
+ const sigh=ease((age-1.65)/.55)*(1-ease((age-2.22)/.73))
+ base+=(extent*.268-base)*fold
+ for(let i=0;i<N;i++){
+  const p=rest[i],q=pillow[i],inhale=nightBreath(age,q.lag)
+  const w=fold+(tuck-fold)*q.head
+  const roll=q.head*(.14*nod+.085*sigh-.34*lift)
+  const x=q.x*(1+.023*inhale)-q.head*(.03*inhale-.105*lift)
+  const y=q.y+roll-(.32-q.y)*.079*inhale
+  // The last traveling bend settles a fraction behind the front coil.
+  const settle=age-.16*(1+q.lag)
+  if(settle>0&&settle<1.6){
+   const drift=sin(settle*7.9)*Math.exp(-settle*3.6)
+   p.x+=extent*drift*(.36-.25*q.head)
+   p.y-=extent*drift*(.22+.17*q.head)
+  }
+  p.x+=(x*extent-p.x)*w
+  p.y+=(y*extent-p.y)*w+extent*q.head*nod*.09*(1-w)
+  p.z+=((q.z+.06*q.head*inhale)*extent-p.z)*w
+ }
+}
 function pose(){
  base=shape(rest,extent,pet.time+phaseOffset,gaze,pulse,pet.morph)
+ if(napping){curlUp();return}
  if(pet.sleep<.001)return
  // Draw the turns closer without thinning the strand. The far lobe follows
  // a fraction behind, keeping the resting knot loose as it breathes.
  const t=clock*1.04+phaseOffset,quiet=pet.sleep
- const settle=napping?ease((clock-bedtime)/1.92)*(1-.65*peek):0
  for(let i=0;i<N;i++){
   const p=rest[i],breath=sin(t-.46*cos(tau*i/N))
   p.x*=1-quiet*(.078-.019*breath)
   p.y*=1-quiet*(.13-.036*breath)
   p.y+=extent*quiet*(.04-.016*breath)
   p.z*=1-quiet*(.06+.016*breath)
-  if(settle){
-   const inhale=sin((clock-bedtime)*1.16-.32*cos(tau*i/N))
-   p.x*=1+settle*(.065+.024*inhale)
-   p.y=p.y*(1-settle*(.29-.056*inhale))+extent*settle*(.09-.04*inhale)
-  }
  }
 }
 function shape(rest,extent,clock,gaze,pulse,morph){
- const a=.18+.29*gaze.y+.2*sin(clock*.69),b=-.32+.46*gaze.x+.23*sin(clock*.52),c=-.32+.18*sin(clock*.57)+pulse*.12;
+ const a=(.18+.29*gaze.y+.2*sin(clock*.69))*(1-posing)
+ const b=(-.32+.46*gaze.x+.23*sin(clock*.52))*(1-posing)
+ const c=(-.32+.18*sin(clock*.57)+pulse*.12)*(1-posing)
  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
- const blend=(.11+.29*morph)*(1-cos(clock*.59));
+ const blend=posing+(1-posing)*(.11+.29*morph)*(1-cos(clock*.59));
  for(let i=0;i<N;i++){
   const t=tau*i/N+3.7;
-  const p=curves[mode](t),q=curves[(mode+1)%4](t);
+  const p=curves[mode](t)
+  // Align the two lobes with the knot's upper and lower turns for the portrait.
+  const q=portrait?[3*cos(t-PI/4),-1.4*cos(2*t),1.34*sin(t-PI/4)+.34*sin(3*t)]:curves[(mode+1)%4](t)
   const [u,v,z]=p.map((x,j)=>x+(q[j]-x)*blend);
   const m=v*cos(a)-z*sin(a),n=v*sin(a)+z*cos(a),k=u*cos(b)+n*sin(b);
   const x=k*cos(c)-m*sin(c)+.18*sin(3*t-clock*1.6);
@@ -1650,7 +1867,9 @@ const spine=[];
 let winding=0;
 function followTrail(dt){
  const bend=scrolling?.bend||0
- const moving=scrolling?(home ? .81 : .35+.46*ease(1-(clock-scrolling.moved)/.35)):path.length?1:0
+ // Do not tighten the whole spring around a newly sampled two-pixel path.
+ const driven=path.length?ease((clock-starts-anticipation)/.26):0
+ const moving=scrolling?(home ? .81 : .35+.46*ease(1-(clock-scrolling.moved)/.35)):entrance?entrance.winding:driven
  if(!opened)winding=1-ease((birth-.57)/.37)
  else winding+=(moving-winding)*(1-Math.exp(-dt*(moving?6:3.6)));
  if(winding<.01||trail.length<2)return;
@@ -1701,7 +1920,8 @@ const stride=4, count=N/stride;
 const sx=new Float64Array(count),sy=new Float64Array(count),sz=new Float64Array(count);
 function separate(){
  sx.fill(0);sy.fill(0);sz.fill(0);
- const gap=1.42*base,limit=gap*gap;
+ // Let the middle crossing slip free as the knot opens, then restore its spacing.
+ const gap=1.42*base*(1-.76*sin(PI*posing)),limit=gap*gap;
  for(let i=0;i<count;i++){
   const p=body[i*stride];
   for(let j=i+5;j<count&&j-i<=count-5;j++){
@@ -1787,23 +2007,31 @@ function response(dt){
  if(!want&&attention.amount<.003)attention.index=-1
  bendStrand(rest,base,attention.index,attention.amount,age,job?1.35:.7)
  if(job){
-  const {brace,back,hurry,stroke}=errand
-  // The held tip stays pinned by reachPose; the back loop recoils, takes
-  // up the stretch, then leans into the last hurried half-turn.
+  const {back,hurry}=errand
+  // The held turn stays with the object. The reaction reaches the other
+  // lobe later and keeps moving after the gaze has turned back.
+  const rhythm=phase*2.45
   for(let i=0;i<N;i++){
    const q=rest[i]
-   const rear=.5-.5*cos(tau*(i-(errand.tip??0))/N)
-   const lift=(.36+.27*rear)*brace-.17*hurry+(.12+.06*rear)*stroke
-   const twist=back*(.68*brace-.24*hurry+.25*stroke)
+   const along=tau*(i-(grip?.tip??0))/N
+   const rear=.5-.5*cos(along)
+   const brace=errand.brace+(errand.recoil-errand.brace)*rear
+   const stroke=errand.stroke+(errand.followThrough-errand.stroke)*rear
+   const wave=sin(rhythm+along-.84*rear)
+   const tension=.095*wave*(1-.63*brace)
+   const lift=(.32+.29*rear)*brace-.14*hurry+(.14+.11*rear)*stroke+tension
+   const twist=back*(.57*brace-.21*hurry+.33*stroke)+tension
    const x=q.x,y=q.y
-   q.x=x*(1-.13*brace)+twist*y+extent*back*(brace-.54*hurry+.17*stroke)
+   q.x=x*(1-.13*brace)+twist*y+extent*(back*(brace-.46*hurry+.21*stroke)+.087*cos(rhythm+along))
    q.y=y*(1+.14*brace)-twist*x-extent*lift
+   q.z+=extent*(.10*wave+.16*rear*brace)
   }
  }
 }
 function simulate(dt){
  pose();
  if(!body.length)for(const p of rest)body.push({x:pos.x+p.x,y:pos.y+p.y,z:p.z,vx:0,vy:0});
+ if(dt)feelPull(dt)
  response(dt);
  if(!dt)return;
  if(!opened){
@@ -1814,10 +2042,15 @@ function simulate(dt){
  }
  followTrail(dt);
  const run=target||path.length||pet.shy||scrolling;
- const motionLevel=entrance ? entrance.drive : run?1:pet.curious*.9
+ const working=grip&&errand&&!run
+ const effort=working?grip.load*(.145+.16*grip.speed+.095*(errand.hurry||0))*Math.min(1,extent/65):0
+ const departure=path.length&&!scrolling&&!pet.shy?ease((clock-starts-anticipation+.12)/.31):1
+ const motionLevel=entrance ? entrance.drive : run?departure:Math.max(effort,pet.curious*.9)
  turn+=(motionLevel-turn)*(1-Math.exp(-dt*(run?5:2.6)));
  const dx=pos.x-body[0].x,dy=pos.y-body[0].y;
- if(!entrance&&interest<.04&&Math.hypot(dx,dy)>15)heading=Math.atan2(dy,dx);
+ if(working&&grip.load>.06)heading=Math.atan2(grip.y,grip.x)
+ else if(path.length&&departure<1)heading=Math.atan2(path[0].y-pos.y,path[0].x-pos.x)
+ else if(!entrance&&interest<.04&&Math.hypot(dx,dy)>15)heading=Math.atan2(dy,dx);
  phase+=dt*((watching?.91:1.4)+pulse)*(1-.9*pet.sleep);
  const wanted=heading+Math.atan2(sin(Math.atan2(gaze.y,gaze.x)-heading),cos(Math.atan2(gaze.y,gaze.x)-heading))*interest;
  yaw+=Math.atan2(sin(wanted-yaw),cos(wanted-yaw))*(1-Math.exp(-dt*5));
@@ -1848,6 +2081,15 @@ function simulate(dt){
   const ax=pos.x+q.x*bow+size*(gaze.x*(21+42*attentive)+turn*(26*wave-110*cos(angle))+loosen*(driftX*.58+110*cos(angle)+side*205+65*cos(back)));
   const ay=pos.y+q.y*bow+size*(gaze.y*(19+38*attentive)+turn*(26*cos(clock*1.61-8*f)-70*sin(angle))+loosen*(driftY*.65+70*sin(angle)-clearance*39));
   const goal={x:ax+(hx-ax)*front,y:ay+(hy-ay)*front};
+  if(grip){
+   // Let the far side counterbalance the held end. The natural traveling
+   // wave continues through a stroke, even with the working tip pinned.
+   const u=(i-grip.tip)*tau/N
+   const load=(.45+.78*cos(u))*(1-.62*turn)
+   const roll=.58*sin(phase*2.35-2*u)*(.68+.32*cos(u))
+   goal.x+=grip.x*load-grip.y*roll
+   goal.y+=grip.y*load+grip.x*roll
+  }
   const guided=steer(p,goal);
   let wx=guided.x,wy=guided.y;
   const lane=spine[Math.abs(j)];
@@ -1869,6 +2111,7 @@ function simulate(dt){
   p.z+=(q.z*(1-front)+front*base*1.45-p.z)*(1-Math.exp(-dt*6))
  }
  relax(dt60)
+ stretch(dt)
 }
 function relax(dt60){
  // Limit local strain, leaving slack for broad bends and reversals.
@@ -1902,7 +2145,7 @@ function relax(dt60){
    const dx=p.x-lane.x,dy=p.y-lane.y,d=hypot(dx,dy);
    const room=Math.max(2,lane.room-(scrolling?Math.min(8,base*.56):8));
    if(d>room){
-    const correction=(1-room/d)*ease(winding/.45);
+    const correction=(scrolling||!opened?d-room:Math.min(d-room,4*dt60))/d*ease(winding/.45);
     p.x-=dx*correction;p.y-=dy*correction
    }
   }
@@ -1911,6 +2154,12 @@ function relax(dt60){
   if(delta>safe&&winding<.45&&outline.distance(p.x,p.y)<7&&(!scrolling||outline.distance(p.x,p.y)<outline.distance(p.oldX,p.oldY))){
    p.x=p.oldX+(p.x-p.oldX)*safe/delta;
    p.y=p.oldY+(p.y-p.oldY)*safe/delta
+  }
+  // A recovering contact at a glyph edge must not kick the next coil free.
+  if(errand&&safe<10&&delta>4.75*dt60){
+   const fraction=4.75*dt60/delta
+   p.x=p.oldX+(p.x-p.oldX)*fraction
+   p.y=p.oldY+(p.y-p.oldY)*fraction
   }
   const friction=.91+.07*ease(free(p)/26);
   p.vx=clamp((p.x-p.oldX)/dt60,-24,24)*friction;
@@ -2005,12 +2254,14 @@ function updateEyes(rings){
   }
  }
  attention.eye=awake
- for(const {eye,p,rx,ry,angle} of rings){
+ for(const {eye,p,rx,ry,angle,i} of rings){
   if(!eye)continue;
+  eye.index=i
   // All the eyes follow the work. Only their glances are staggered.
   const delay=eye===awake?0:eye===third?.28:.135
-  const stare=job&&catchesViewer(job,delay)
-  const aim=job?(stare?job.viewer:job.touch):focus||(!watching&&pointer)||lookAt;
+  const leaving=job&&job.since>=job.hesitation+1.19&&!following()
+  const stare=job&&!leaving&&catchesViewer(job,delay)
+  const aim=job?(stare?job.viewer:leaving?job.look:job.touch):focus||(!watching&&pointer)||lookAt;
   const dx=aim?aim.x-p.x:gaze.x*90,dy=aim?aim.y-p.y:gaze.y*90;
   const length=Math.max(32,hypot(dx,dy));
   const c=cos(angle),s=sin(angle);
@@ -2034,10 +2285,12 @@ const slot=document.querySelector('.lemni-slot')
 const berth=slot?.attachShadow({mode:'open'})
 let parked=false,slotInView=true
 const nest=document.querySelector('#night-nest')
-let napping=false,bedtime=0
+const pillow=nest&&sleepingLoop()
+let napping=false,bedtime=0,bedShift=0,landingShift=0
 function parkInHeader(){
  const width=(napping?nest:slot).getBoundingClientRect().width||38
  const center=width*(napping?.75:2)
+ if(napping)landingShift=docking?.bed?center-width*.39:0
  if(docking){
   const dx=center-docking.goal.x,dy=center-docking.goal.y
   for(const p of body){p.x+=dx;p.y+=dy}
@@ -2057,9 +2310,10 @@ function parkInHeader(){
  Object.assign(canvas.style,{position:'absolute',inset:offset+' auto auto '+offset,width:scale,height:scale,opacity:'1',display:'block'})
  canvas.removeAttribute('id')
  if(napping){
+  Object.assign(canvas.style,{top:'auto',bottom:'0',height:'auto'})
   nest.append(canvas)
   peekAt=Infinity
-  if(paused){pet.doze();bedtime=clock-2}
+  if(paused){pet.doze();bedtime=clock-4.16}
  }else berth.append(canvas)
  render()
 }
@@ -2086,23 +2340,35 @@ if(slot)new IntersectionObserver(([entry])=>{
 if(nest){
  let settleTimer
  nest.addEventListener('nightfall',({detail})=>{
-  if(napping===detail.night)return
+  if((napping||!!docking?.bed)===detail.night)return
   clearTimeout(settleTimer);nest.classList.remove('stir')
   const r=nest.getBoundingClientRect()
-  const here={x:r.left+r.width/2,y:r.top+r.height/2}
-  const from=playing&&following()&&pos?{x:pos.x-here.x,y:pos.y-here.y}:null
+  const here={x:r.left+r.width/2,y:r.bottom-r.width*.39}
+  const walking=playing&&following()&&body.length&&!detail.paused&&!suspended
+  // Keep each spring in screen space when the figure lets go of him.
+  const waking=!detail.night&&following()&&!detail.paused&&!suspended
+  const rect=waking&&napping?canvas.getBoundingClientRect():null
+  const coils=waking?body.slice():null
+  if(rect)for(const p of coils){p.x+=rect.left;p.y+=rect.top+bedShift}
   hideVisitor();cancelAnimationFrame(frame)
   parked=false;napping=detail.night;paused=detail.paused
   if(napping){
-   canvas.getAnimations().forEach(a=>a.cancel())
-   bedtime=clock;pet.reset();body.length=0;turn=interest=0
+   // A free Lemni travels through the actual gaps to the caption. Keep the
+   // full-size fixed canvas until he is close enough to transfer to the nest.
+   if(walking&&here.y>0&&here.y<innerHeight){
+    napping=false;playing=true;pointer=hovered=null
+    nest.append(canvas)
+    canvas.style.display='block'
+    canvas.style.opacity='1'
+    if(!outline.track?.(scrollY))outline=viewportMap(pageW,pageH)
+    docking={bed:true,goal:here,size:extent,final:r.width*.45}
+    visit(null,here,false);pace=.87;anticipation=.04
+    last=performance.now();frame=requestAnimationFrame(loop)
+    return
+   }
+   bedtime=clock;pet.reset();turn=interest=0
    syncMark()
-   if(!paused)canvas.animate([
-    from ? {opacity:1,transform:'translate('+from.x+'px,'+from.y+'px) rotate(-12deg)'} :
-     {opacity:0,transform:'translate(-15%,-12%) rotate(-22deg)'},
-    {opacity:1,transform:'translate(1%,2%) rotate(5deg)',offset:.72},
-    {opacity:1,transform:'none'}
-   ],{duration:1540,easing:'cubic-bezier(.18,.71,.28,1)',fill:'backwards'})
+   if(!paused)canvas.animate([{opacity:0},{opacity:1}],{duration:370})
   }else{
    canvas.getAnimations().forEach(a=>a.cancel())
    canvas.remove();pet.reset();restEyes();body.length=0;playing=false
@@ -2114,6 +2380,7 @@ if(nest){
    document.body.append(canvas,callBack)
    callBack.style.display='block'
    guestLayout(true)
+   if(coils?.length)body.push(...coils)
    pos=here;release();idle=wake=clock;playing=true;turn=interest=0
    armVisit();nextVisit=clock+2.6;attentive=.48;pulse=.42
    render();last=performance.now();frame=requestAnimationFrame(loop)
@@ -2141,11 +2408,11 @@ if(nest){
 
 // Sample extra turns between stretched springs without changing the physics
 // or the eye anchors. Keep each midpoint as the next pair of turns fades in.
-function fillStrand(rings){
+function fillStrand(rings,spacing){
  const count=rings.length
  for(let j=0;j<count;j++){
   const a=rings[j],b=rings[(j+1)%count]
-  if(cycle(a.i+1)!==b.i)continue
+  if(cycle(a.i+spacing)!==b.i)continue
   const width=(a.rx+b.rx)*.5
   const distance=dist(a.p,b.p)
   const pitch=Math.max(2.15,1+.29*width)
@@ -2165,7 +2432,7 @@ function fillStrand(rings){
      const radius=u*a.rx+t*b.rx
      const rx=a.p.reach||b.p.reach?radius:Math.min(radius,outline.distance(p.x,p.y)-2)
      if(rx<.45)continue
-     rings.push({p,rx,ry:u*a.ry+t*b.ry,angle:a.angle+t*angle,alpha})
+     rings.push({i:a.i+t*spacing,p,rx,ry:u*a.ry+t*b.ry,angle:a.angle+t*angle,alpha})
     }
    }
    for(let i=first;i<rings.length;i++)rings[i].gap=gap
@@ -2180,16 +2447,20 @@ function render(){
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,pageW,pageH);
  if(!opened&&firstTurn==null)return
  if(!body.length)simulate(0);
- ctx.fillStyle=paper;ctx.strokeStyle=ink;ctx.lineWidth=home?.87:clamp(extent*.025,.39,.87);
+ ctx.fillStyle=coilFill;ctx.strokeStyle=ink;ctx.lineWidth=portrait?clamp(extent*.0058,.86,1.36):home?.87:clamp(extent*.025,.39,.87);
+ if(napping)ctx.lineWidth=clamp(extent*.012,.46,.7)
  if(errand?.line)drawRule(errand.line)
  const rings=[],posed=reachPose(),aperture=coilOpening(turn,attention.amount);
- for(let i=0;i<N;i++){
+ const widthTime=napping?pet.time*(1-ease((clock-bedtime)/2.3)):pet.time
+ // Keep the full spring simulation, but leave space between turns at figure size.
+ const spacing=napping?2:1
+ for(let i=0;i<N;i+=spacing){
   const p=posed[i],q=posed[cycle(i+3)],r=posed[cycle(i-3)],t=tau*i/N;
   if(!opened&&p.growth<.04)continue
   const l=q.x-r.x,m=q.y-r.y,n=q.z-r.z;
   const head=Math.exp(-(Math.min(i,N-i)**2)/220)*turn;
-  const nominal=base*(1+.062*turn*sin(phase*3.6-13*Math.min(i,N-i)*2/N))*(opened?1:p.growth)*(.62+.112*cos(5*t-pet.time*1.7)+.06*cos(3*t+pet.time)+.24*head);
-  const workingWidth=errand?.scene&&p.reach?nominal*(1-.48*p.reach):nominal
+  const nominal=base*(1+.062*turn*sin(phase*3.6-13*Math.min(i,N-i)*2/N))*(opened?1:p.growth)*(.62+.112*cos(5*t-widthTime*1.7)+.06*cos(3*t+widthTime)+.24*head);
+  const workingWidth=portrait?nominal*(1-.16*posing):errand?.scene&&p.reach?nominal*(1-.48*p.reach):nominal
   const desired=bend(p,posed[cycle(i+6)],posed[cycle(i-6)],workingWidth);
   const width=body[i].width=(body[i].width??desired)*.74+desired*.26;
   const available=scrolling?.bend?Math.max(0,outline.distance(p.x,p.y)-5+2*scrolling.bend):free(p)
@@ -2198,11 +2469,22 @@ function render(){
   const ring={i,p,rx,ry,gap:0,angle:Math.atan2(m,l)+PI/2}
   rings.push(ring)
  }
- fillStrand(rings)
+ fillStrand(rings,spacing)
  rings.sort((a,b)=>a.p.z-b.p.z)
  updateEyes(rings);
+ if(napping){
+  // Anchor the outside of the lowest ellipse on the rule, even while breathing.
+  let bottom=0
+  for(const r of rings)bottom=Math.max(bottom,r.p.y+hypot(r.rx*sin(r.angle),r.ry*cos(r.angle)))
+  const floor=pageH-bottom-ctx.lineWidth/2-.65
+  const fall=ease((clock-bedtime)/.66)
+  bedShift=landingShift+(floor-landingShift)*fall
+  ctx.translate(0,bedShift)
+ }
+ const scale=tintStrand()
  for(const ring of rings){
   const {p,rx,ry,angle,eye}=ring
+  if(scale)ctx.fillStyle=coreColor(ring,scale)
   ctx.globalAlpha=ring.alpha??1
   ctx.beginPath();ctx.ellipse(p.x,p.y,rx,ry,angle,0,tau);ctx.fill();ctx.stroke();pupil(eye,p)
  }
@@ -2248,6 +2530,74 @@ function playback(restart=false){
  if(!paused){last=performance.now();if(!restart)idle=clock;frame=requestAnimationFrame(loop)}
  else if(!restart)render()
 }
+// On the back of the graph the same spring sits for a portrait. There is
+// no navigation or recall here, so his roaming state survives the visit.
+function sitForPortrait(){
+ let poseAt=-Infinity,aim=null,seen=-Infinity
+ opened=true;birth=peek=1
+ function resize(){
+  pageW=portrait.clientWidth;pageH=portrait.clientHeight
+  ratio=Math.min(2.5,devicePixelRatio*1.35)
+  canvas.width=Math.round(pageW*ratio);canvas.height=Math.round(pageH*ratio)
+  extent=Math.min(pageW*.43,pageH*.44)
+  pos=opening={x:pageW/2,y:pageH/2}
+  outline={distance:(x,y)=>Math.min(x,y,pageW-x,pageH-y)}
+  body.length=pupils.length=0;attention.index=-1
+  peekAim=pos;release();colors();render()
+ }
+ function look(e){
+  if(paused||!e.isPrimary)return
+  const r=portrait.getBoundingClientRect()
+  aim={x:e.clientX-r.left,y:e.clientY-r.top};seen=clock
+  if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)portraitLook=clock
+ }
+ function draw(now){
+  const dt=clamp((now-last)/1000,0,1/30);last=now;clock+=dt;idle=clock
+  const age=clock-poseAt
+  posing=ease(age/.8)*(1-ease((age-2.35)/1.15))
+  if(age>3.5&&poseAt!==-Infinity){
+   poseAt=-Infinity;document.body.classList.remove('posing')
+  }
+  peekAim=clock-seen<2.6?aim:{x:pos.x+extent*.6*sin(clock*.8),y:pos.y+extent*.4*cos(clock*.63)}
+  const dx=peekAim.x-pos.x,dy=peekAim.y-pos.y
+  const lean=(1-posing)*.55/Math.max(extent,hypot(dx,dy))
+  gaze.x+=(dx*lean-gaze.x)*(1-Math.exp(-dt*5))
+  gaze.y+=(dy*lean-gaze.y)*(1-Math.exp(-dt*5))
+  pulse*=Math.exp(-dt*4)
+  pet.step(dt*(.72-.63*posing))
+  const steps=Math.max(1,Math.round(dt*120))
+  for(let i=0;i<steps;i++)simulate(dt/steps)
+  render();frame=requestAnimationFrame(draw)
+ }
+ function playback(){
+  cancelAnimationFrame(frame)
+  motion.setAttribute('aria-pressed',paused)
+  motion.textContent=paused?'Resume motion':'Pause motion'
+  if(paused||document.hidden){
+   document.body.classList.remove('posing')
+   return
+  }
+  last=performance.now();frame=requestAnimationFrame(draw)
+ }
+ portrait.onclick=()=>{
+  if(paused){
+   posing=posing<.5?1:0;poseAt=posing?clock-1:-Infinity;resize()
+   return
+  }
+  if(clock-poseAt<3.5)return
+  poseAt=clock;pulse=.87;pet.pat();ripple()
+  document.body.classList.add('posing')
+ }
+ sky.onclick=()=>{sky.setAttribute('aria-pressed',document.body.classList.toggle('night'));colors();render()}
+ motion.onclick=()=>{paused=!paused;remember(pauseKey,paused);playback()}
+ quiet.onchange=()=>{paused=quiet.matches||saved(pauseKey);playback()}
+ document.addEventListener('pointermove',look,{passive:true})
+ document.addEventListener('pointerdown',look,{passive:true})
+ document.addEventListener('visibilitychange',playback)
+ new ResizeObserver(resize).observe(portrait)
+ resize();playback()
+}
+if(portrait){sitForPortrait();return}
 if(home)motion.onclick=()=>{paused=!paused;remember(pauseKey,paused);playback()};
 quiet.onchange=()=>{paused=quiet.matches||saved(pauseKey);if(home)playback(true);else if(paused)hideVisitor();else appear();syncMark()};
 // Touch is a gaze target even before release. Let the browser own vertical swipes.

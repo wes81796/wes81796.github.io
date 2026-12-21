@@ -124,8 +124,9 @@
         -.28*bump(t,.74,.8,.87)+.1*bump(t,.87,.91,.96))
       work.style.position=play.style.position='relative'
       work.style.top=-tilt+'px';play.style.top=tilt+'px'
+      const glance=ease(tilt/dy,-.16,.51)
       return {x:aim.x,y:aim.y+tilt+6,reach:.99,pulse:Math.abs(tilt/dy)*.65,
-       look:tilt>2?{x:a.left+a.width/2,y:a.top-tilt}:aim}
+       look:{x:aim.x+(left-aim.x)*glance,y:aim.y+(a.top-tilt-aim.y)*glance}}
      },
      paint(ctx,t){
       ctx.save();ctx.translate(cx,cy)

@@ -120,6 +120,9 @@
  }
  const day=surface(initial)
  const stored=matrices.map(n=>({start:surface(n.before),end:surface(n.after)}))
+ // Fit the camera to the same envelope for all ten nights. Changing a
+ // checkpoint must never make the landscape itself appear to grow.
+ const troughs=initial.map((_,i)=>Math.min(...matrices.map(m=>Math.min(m.before[i],m.after[i]))))
  const xs=new Float32Array(N*N),ys=new Float32Array(N*N)
  const skyPoints=Array.from({length:92},(_,i)=>[.06+.88*((i*.61803398875)%1),.06+.47*((i*.3169873)%1),i])
  function line(x,y,a,b,stroke,alpha=1,width=1){
@@ -160,7 +163,7 @@
    const x=310+sign*299
    line(x,y,x-sign*12,y,dim,.56);line(x,y,x,y+(y<20?12:-12),dim,.56)
   }
-  const mid=h*.61
+  const mid=h*(.61-.064*t)
   line(12,mid,608,mid,dim,.24)
   for(let i=0;i<=38;i++){
    const x=12+i*596/38,l=i%4===0?4:1.6
@@ -174,7 +177,21 @@
   const lift=.183+.01*sin(time*.51)+tilt
   const breadth=267/(Math.abs(c)+Math.abs(s))
   const pitch=h*lift/(Math.abs(c)+Math.abs(s))
-  const level=h*(.614+.028*t)
+  // Leave space on the caption rule at night. Only the origin moves.
+  const level=h*(.614-.036*t)
+  // At steep viewing angles a valley can swing into the sleeping corner.
+  // Ease the entire projection back just enough to keep that corner clear.
+  let inset=0
+  if(t>0)for(let i=0;i<troughs.length;i++){
+   const u=i%grid*2/(grid-1)-1,v=Math.floor(i/grid)*2/(grid-1)-1
+   const x=310+(u*c+v*s)*breadth
+   const y=level+(v*c-u*s)*pitch-troughs[i]*h*14.4
+   const limitY=h-(mobile.matches?84:78)
+   if(x<153&&y>limitY)inset=Math.max(inset,Math.min((153-x)/(560-x),(y-limitY)/(y-h*.5)))
+  }
+  ctx.save()
+  ctx.translate(560*inset*t,h*.5*inset*t)
+  ctx.scale(1-inset*t,1-inset*t)
   for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++){
    const u=x*2/(N-1)-1,v=y*2/(N-1)-1
    const value=mix(day[i],mix(start[i],end[i],replay),t)
@@ -220,6 +237,7 @@
    const r=(small?2.9:2.35)+weight*80+t*.45*cos(time*2+i)
    dot(xs[i],ys[i],r+.75,paper);dot(xs[i],ys[i],r,rose)
   }
+  ctx.restore()
   ctx.globalAlpha=1
  }
  function draw(){

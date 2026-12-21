@@ -38,7 +38,7 @@
    name:'A loose thread',
    description:'He pulls a ridge of the weight map toward him, lets go and watches it twang back into place.',
    start:()=>relief(({at,contact})=>{
-    const aim=at(.13,.6),from=at(.025,.69)
+    const aim=at(.235,.475),from=at(.025,.69)
     let picked=false
     return {aim,duration:2.9,
      frame(t){
