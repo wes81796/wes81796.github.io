@@ -42,7 +42,7 @@
   const spread = document.querySelector('.spread')
   const prose = document.querySelector('.prose')
   if ((!spread&&!prose) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const animations = [], drops = [], restoreBorders = []
+  const animations = [], drops = [], restoreBorders = [], reading = []
   const animate = (el,frames,delay,duration,easing='linear') => {
    animations.push(el.animate(frames,{delay,duration,easing,fill:'backwards'}))
   }
@@ -63,6 +63,7 @@
   // the current one. The nib lifts during the carriage return.
   function print(el,lines,start,duration,withInk=false) {
    const b=el.getBoundingClientRect(), cuts=[], motion=[]
+   const follow=withInk||el.matches('p,h3')
    // A mask keeps the entire essay link tappable while its type arrives.
    const liveLink=el.matches('a')||!!el.querySelector('a')
    let t=0
@@ -84,6 +85,7 @@
      if (withInk) motion.push({offset,opacity,transform:'translate('+x+'px,'+(y+dy)+'px)'})
     }
     const x0=line.marks[0].left
+    const begin=t
     clip(-6,t)
     dot(x0,-4,0,t)
     dot(x0,0,.95,t+.4)
@@ -100,6 +102,7 @@
       dot(mark.right+2,0,.86,t)
      }
     }
+    if(follow&&y>0&&y<innerHeight)reading.push({start,duration,x0,x1:line.marks.at(-1).right,y,begin,end:t,ink:withInk,title:el.matches('h3')})
     t+=withInk ? 1.6 : .3
     clip(b.width+6,t)
     dot(line.marks.at(-1).right+5,-3,0,t)
@@ -108,6 +111,10 @@
      t+=withInk?2:.65
      clip(b.width+6,t)
     }
+   }
+   for(const row of reading)if(row.at==null){
+    row.at=start+duration*row.begin/t
+    row.until=start+duration*row.end/t
    }
    for (const frame of [...cuts,...motion]) frame.offset/=t
    animate(el,cuts,start,duration)
@@ -311,6 +318,15 @@
    }
    if(spread)titlesFirst()
    else printEssay()
+   // Watch the ink, including the carriage return on the actual wrapped lines.
+   // A title takes precedence while the two columns overlap.
+   reading.sort((a,b)=>Number(b.title)-Number(a.title)||Number(b.ink)-Number(a.ink)||a.at-b.at)
+   document.dispatchEvent(new CustomEvent('type-position',{detail:time=>{
+    const row=reading.find(r=>time>=r.at&&time<r.until+12)
+    if(!row)return null
+    const t=Math.min(1,(time-row.at)/Math.max(1,row.until-row.at))
+    return {x:row.x0+(row.x1-row.x0)*t,y:row.y}
+   }}))
    const footer=document.querySelector('body > footer')
    if (footer) animate(footer,[{opacity:0},{opacity:1}],duration-200,165)
    return {clean,finished:Promise.allSettled(animations.map(a=>a.finished))}

@@ -23,6 +23,7 @@
  window.lemniTricks=[
   {
    name:'Apostrophe down',
+   mass:0.26,
    description:'He knocks the apostrophe out of the greeting, dives after it and carries it back into “I’m.”',
    start(){
     const el=document.querySelector('[data-loose=apostrophe]'),b=el.getBoundingClientRect()
@@ -32,6 +33,7 @@
   },
   {
    name:'Due north',
+   mass:0.54,
    description:'He folds the axes into a compass, chases its wobbling needle and sets north back at the top.',
    side:[-1,-.5],
    start(){
@@ -72,6 +74,7 @@
   },
   {
    name:'Borrowed moon',
+   mass:0.69,
    description:'He spins the day–night dial, rolls it along the masthead rule and slips it back without changing the theme.',
    side:[-.55,1],
    start(){
@@ -102,6 +105,7 @@
   },
   {
    name:'Catch the orbit',
+   mass:0.22,
    description:'He flicks a bead around the dotted infinity sign, tracks its lap and catches it at the crossing.',
    side:[0,-1.5],
    start(){
@@ -132,6 +136,7 @@
   },
   {
    name:'Under the corner',
+   mass:0.73,
    description:'He folds back the corner of Figure One. Tap the little eye underneath to find his hidden portrait.',
    side:[1,.25],
    start(){
@@ -173,7 +178,7 @@
        if(t>=.86){link.remove();link=null}
       }
       return {x:b.left+edge,y:b.top+edge,reach:.99-.71*(ease(t,.17,.25)-ease(t,.8,.87)),
-       look:{x:b.left+19,y:b.top+19},pulse:.5*sin(PI*ease(t,.12,.22))}
+       forceX:.72*lift,forceY:.58*lift,look:{x:b.left+19,y:b.top+19},pulse:.5*sin(PI*ease(t,.12,.22))}
      },
      cleanup(){
       el.setAttribute('d',original);graph.style.removeProperty('--fold');link?.remove()

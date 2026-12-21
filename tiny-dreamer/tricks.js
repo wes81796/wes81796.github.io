@@ -29,6 +29,7 @@
   window.lemniTricks = [
     {
       name:'A bouncing stop',
+      mass:0.21,
       description:'He tosses the period from Tiny Dreamer, misses the first catch and nudges it back into place.',
       side:[-.65,-1],
       start(){
@@ -58,6 +59,7 @@
     },
     {
       name:'Second growth',
+      mass:0.33,
       description:'He grows two leaves on a pruned branch and pinches them off. On phones the sprout grows from the opening question mark.',
       side:[0,1.3],
       start(){
@@ -113,6 +115,7 @@
     },
     {
       name:'Holding equal',
+      mass:0.61,
       description:'He tries to hold two strokes level beside the question, catches the slipping one and makes an equals sign.',
       side:[-.6,-1],
       start(){
@@ -125,7 +128,7 @@
         return scene(el,aim,3.3,t=>{
           const sag = slip(t)
           return {x:aim.x+12,y:aim.y+4+sag*16-9*hold(t,.03,.15,.21,.31),
-            pulse:sag,reach:.95,look:{x:aim.x+12,y:aim.y+4+sag*16}}
+            forceY:sag-.66*hold(t,.58,.69,.72,.78),pulse:sag,reach:.95,look:{x:aim.x+12,y:aim.y+4+sag*16}}
         },(ctx,t)=>{
           const sag = slip(t)
           ctx.lineWidth=2.7;ctx.strokeStyle=accent
@@ -141,6 +144,7 @@
     },
     {
       name:'Runaway seed',
+      mass:0.29,
       description:'Three seeds hop out of the seed selector and he chases the last one back.',
       side:[0,-1],
       start(){
@@ -175,6 +179,7 @@
     },
     {
       name:'Mending the dashes',
+      mass:0.39,
       description:'He borrows the three dashes beside PRUNED, folds them into a triangle and reluctantly dismantles it.',
       side:[-.45,-1],
       start(){

@@ -69,6 +69,7 @@
   },
   {
    name:'Dropped corner',
+   mass:0.78,
    description:'He knocks a drafting corner down to the centerline, catches it on the bounce and squares it up.',
    side:[1,0],
    start:()=>plate((el,at,{ink,accent})=>{
@@ -88,7 +89,7 @@
       angle=.18*bump(t,.01,.1,.16)+1.62*fall-.65*bounce-1.62*lift-.23*bump(t,.83,.89,.95)
       const corner=at(x,y)
       const follow=ease(t,.25,.49)
-      return {...at(x,45+(y-45)*follow),look:corner,reach:1-.54*bump(t,.12,.27,.46),
+      return {...at(x,45+(y-45)*follow),look:corner,forceY:.85*bounce-.66*sin(PI*lift),reach:1-.54*bump(t,.12,.27,.46),
        pulse:bump(t,.12,.23,.39)+.5*bump(t,.82,.88,.98)}
      },
      paint(ctx,t){
@@ -104,39 +105,59 @@
   },
   {
    name:'Work–play balance',
+   mass:1,
    description:'He puts his weight on “play,” bounces “work” up twice and nudges the seesaw level.',
    start(){
     const [work,play]=document.querySelectorAll('header p i')
     if(!work||!play)return null
     const a=work.getBoundingClientRect(),b=play.getBoundingClientRect()
-    const aim={x:b.left+b.width/2,y:b.bottom}
-    if(!visible(aim)||a.top<12||b.bottom+16>innerHeight)return null
     const {accent,ink,paper}=palette()
-    // The last word can wrap on a phone. Hang each end under its own baseline.
-    const left=a.left+a.width/2
-    const cx=(left+aim.x)/2,cy=(a.bottom+b.bottom)/2+6
-    const arm=aim.x-cx,dy=Math.min(15,b.height*.5)
-    if(Math.abs(arm)<10)return null
-    let tilt
-    return {el:play,aim,duration:3.25,
-     frame(t){
-      tilt=dy*(bump(t,.08,.22,.35)-.72*bump(t,.35,.45,.56)+.83*bump(t,.56,.65,.74)
-        -.28*bump(t,.74,.8,.87)+.1*bump(t,.87,.91,.96))
+    const left=a.left+a.width/2,right=b.left+b.width/2
+    const cx=(left+right)/2,cy=(a.bottom+b.bottom)/2+6
+    const arm=right-cx,dy=Math.min(15,b.height*.5)
+    if(Math.abs(arm)<10||a.top<dy||b.bottom+dy+14>innerHeight)return null
+    // Leave a little bare beam beyond the type. When the line wraps,
+    // the end under “play” is on the other side of the fulcrum.
+    const room=arm>0?innerWidth-right:right
+    const end=1+Math.max(0,Math.min(b.width*.5+(room>150?42:13),room-15,Math.abs(arm)*1.05))/Math.abs(arm)
+    const slope=(b.bottom-a.bottom)*.5
+    const aim={x:cx+end*arm,y:cy+end*slope}
+    if(!visible(aim))return null
+    let tilt=0,speed=0
+    const duration=3.35
+    return {el:play,aim,duration,balanced:true,side:room>150?[Math.sign(arm),-.16]:[.28*Math.sign(arm),-1],
+     frame(t,dt,contact){
+      const sec=t*duration
+      // Two presses. The foot of the coil takes up the slack before
+      // the lever can move. Its free return lifts the opposite end.
+      const effort=ease(sec,.29,.55)-ease(sec,.74,.97)
+          +.82*(ease(sec,1.48,1.72)-ease(sec,1.83,2.02))
+      const pressure=effort*ease(contact,.54,.97)
+      const torque=.70*dy*Math.max(0,(pressure-.19)/.81)
+      const friction=3.5+10*ease(sec,2.24,2.72)
+      const n=Math.max(1,Math.ceil(dt*120)),step=dt/n
+      for(let i=0;i<n;i++){
+       speed+=(57*(torque-tilt)-friction*speed)*step
+       tilt+=speed*step
+      }
       work.style.position=play.style.position='relative'
       work.style.top=-tilt+'px';play.style.top=tilt+'px'
-      const glance=ease(tilt/dy,-.16,.51)
-      return {x:aim.x,y:aim.y+tilt+6,reach:.99,pulse:Math.abs(tilt/dy)*.65,
+      const rise=Math.max(0,-speed/(dy*5))
+      const glance=ease(tilt/dy,-.12,.54)
+      return {x:aim.x,y:aim.y+end*tilt,reach:1,pulse:.42*pressure+.28*rise,
+       pressure,rebound:rise,travel:tilt/dy,
+       edge:arm>0?b.right:b.left,side:Math.sign(arm),top:b.top+tilt,bottom:b.bottom+tilt,
        look:{x:aim.x+(left-aim.x)*glance,y:aim.y+(a.top-tilt-aim.y)*glance}}
      },
      paint(ctx,t){
       ctx.save();ctx.translate(cx,cy)
-      ctx.globalAlpha=ease(t,0,.1)-ease(t,.91,1)
+      ctx.globalAlpha=ease(t,0,.085)-ease(t,.91,1)
       ctx.fillStyle=paper;ctx.strokeStyle=ink;ctx.lineWidth=1.25
       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(6,9);ctx.lineTo(-6,9);ctx.closePath();ctx.fill();ctx.stroke()
-      ctx.strokeStyle=accent;ctx.lineWidth=1.8
-      const tip=(b.bottom-a.bottom)/2+tilt
-      const extend=1+Math.min(17/Math.abs(arm),.32)
-      ctx.beginPath();ctx.moveTo(-arm*extend,-tip*extend);ctx.lineTo(arm*extend,tip*extend);ctx.stroke()
+      ctx.strokeStyle=accent;ctx.lineWidth=1.8;ctx.lineCap='round'
+      const tip=slope+tilt
+      const other=1+Math.min((a.width*.5+6)/Math.abs(arm),.5)
+      ctx.beginPath();ctx.moveTo(-arm*other,-tip*other);ctx.lineTo(arm*end,tip*end);ctx.stroke()
       ctx.restore()
      },
      cleanup:keepStyles(work,play)
@@ -187,17 +208,25 @@
   },
   {
    name:'Bubble level',
+   mass:0.94,
    description:'He lays a spirit level across the machine, tilts it too far and eases the bubble back between the marks.',
    start:()=>plate((el,at,{ink,accent,paper})=>{
     const aim=at(202,42)
     const angle=t=>.071*bump(t,.1,.25,.45)-.055*bump(t,.45,.55,.69)+.026*bump(t,.69,.76,.85)
-    let tilt
+    let tilt=0,velocity=0,bubble=0,drift=0
     return {aim,duration:3.65,
-     frame(t){
-      tilt=angle(t)
+     frame(t,dt,contact){
+      // He has to tip the plate before its bubble can drift.
+      const n=Math.max(1,Math.ceil(dt*120)),step=dt/n
+      for(let j=0;j<n;j++){
+       velocity+=((angle(t)*ease(contact,.34,.9)-tilt)*255-21*velocity)*step
+       tilt+=velocity*step
+       drift+=((-470*tilt-bubble)*148-12*drift)*step
+       bubble+=drift*step
+      }
       el.style.rotate=tilt+'rad'
       return {...at(280-78*cos(tilt)+113*sin(tilt),155-113*cos(tilt)-78*sin(tilt)),
-       look:at(280-470*angle(t-.047),42),reach:1,pulse:.72*bump(t,.42,.56,.71)}
+       look:at(280+bubble,42),forceY:-tilt*11,reach:1,pulse:.72*bump(t,.42,.56,.71)}
      },
      paint(ctx,t){
       ctx.globalAlpha=ease(t,0,.1)-ease(t,.87,1)
@@ -206,7 +235,7 @@
       ctx.beginPath();ctx.roundRect(-80,-12,160,24,4);ctx.fill();ctx.stroke()
       ctx.beginPath();ctx.roundRect(-47,-8,94,16,8);ctx.stroke()
       for(const x of [-10,10])ctx.strokeRect(x,-7,0,14)
-      ctx.fillStyle=accent;ctx.beginPath();ctx.arc(-470*angle(t-.047),0,6.2,0,PI*2);ctx.fill()
+      ctx.fillStyle=accent;ctx.beginPath();ctx.arc(bubble,0,6.2,0,PI*2);ctx.fill()
      },
      cleanup:keepStyles(el)
     }

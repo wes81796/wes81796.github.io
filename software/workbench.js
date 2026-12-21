@@ -190,13 +190,25 @@ function viewport(canvas,size){
   hill(199,78,57,40,7,3.2,1.2)
   hill(102,104,75,59,12,4.7,.1)
   const z=top+56.4*(1+.23*focus+.37*slide)
-  const reveal=stage(k,.78,1)
-  if(reveal){
-   const base=at(102,104,z),p=at(102,104,z+42*reveal)
+  // The same projected pin is the physical contact for the spring.
+  // Direct visits and tool changes keep their original independent timing.
+  const pulling=building&&canvas.hasAttribute('data-hoist')
+  const reveal=pulling?stage(age,1690,2110):stage(k,.78,1)
+  if(reveal||pulling){
+   const seat=pulling?top+56.4*stage(k,.38,.96)*(1+.23*focus+.37*slide):z
+   const base=at(102,104,seat),p=at(102,104,seat+42*reveal)
+   if(pulling)canvas.dispatchEvent(new CustomEvent('flag-eyelet',{detail:p}))
+   if(pulling&&age<1210)return
    dot(base,2.5,accent)
    line(base,p,accent,1.9)
    const [x,y]=p,flag=(dx+1.7)*2
+   ctx.save()
+   if(pulling){
+    const cloth=stage(age,1910,2160)
+    ctx.translate(x,y);ctx.scale(cloth,cloth);ctx.translate(-x,-y)
+   }
    path([p,[x+10,y-2],[x+20,y+1],[x+30,y-flag],[x+23,y+7],[x+30,y+13-flag],[x+20,y+15],[x+10,y+12],[x,y+14]],accent,accent,.8)
+   ctx.restore()
    dot(p,2,paper,accent,1.35)
   }
   if(k>.92){

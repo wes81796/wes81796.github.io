@@ -39,6 +39,7 @@
   window.lemniTricks = [
     {
       name:'Dot exchange',
+      mass:0.16,
       description:'He trades the dots over the two i’s in Writing, then checks that both landed.',
       side:[-.45,-1],
       start() {
@@ -80,8 +81,9 @@
     },
     {
       name:'Sound it out',
+      mass:0.23,
       description:'He taps out the pronunciation, then goes back to stress the first syllable.',
-      side:[1.5,.1],
+      side:innerWidth<=760?[2.1,-.12]:[1.2,-1.9],
       start() {
         const el = pick('.definition > span'), node = el.firstChild
         if (!visible(el.getBoundingClientRect()) || !node.data) return null
@@ -96,8 +98,10 @@
           letter.textContent = char
           return letter
         })
-        const end = seats.length-2, aim = {x:seats[end].x,y:seats[1].y}
-        return {el,aim,duration:3.2,
+        // Find space beside the noun before stretching over the syllables.
+        const noun = pick('.definition i').getBoundingClientRect()
+        const end = seats.length-2, aim = {x:noun.right+(innerWidth<=760?37:4),y:seats[1].y-13}
+        return {el,aim,duration:3.2,staff:{y:seats[1].y-17,end:noun.right},
           frame(t) {
             if (node.parentNode === el) el.replaceChildren(...letters)
             const sweep = ease(t,.63,.84)
@@ -112,8 +116,8 @@
               letters[j].style.color = lift > .21 ? 'var(--accent)' : ''
             }
             return {x:seats[i].x + (seats[i+1].x - seats[i].x)*part,
-              y:aim.y - 5 - arc - 9*accent,
-              pulse:accent,reach:.86}
+              y:seats[i].y - 5 - arc - 9*accent,
+              pulse:accent,reach:1,forceY:.36*accent-.35*arc/15}
           },
           cleanup() { if (letters[0].parentNode === el) el.replaceChildren(node) }
         }
@@ -121,6 +125,7 @@
     },
     {
       name:'Upright noun',
+      mass:0.62,
       description:'He tries to straighten the italic noun twice, but it keeps leaning back.',
       side:[1,-.5],
       start() {
@@ -135,7 +140,7 @@
             el.style.display = 'inline-block'
             el.style.transformOrigin = 'left 80%'
             el.style.transform = 'skewX(' + tilt + 'rad)'
-            return {x:aim.x - 23*tilt, y:aim.y - 9*spring, pulse:Math.max(0,spring)*.7,
+            return {x:aim.x - 23*tilt, y:aim.y - 9*spring, pulse:Math.max(0,spring)*.7,forceX:-.52*push+.65*spring,
               reach:.95 - .54*(ease(t,.34,.4)-ease(t,.44,.5)+ease(t,.79,.85))}
           },
           cleanup:putBack(el)
@@ -144,6 +149,7 @@
     },
     {
       name:'A second opinion',
+      mass:0.45,
       description:'He pulls two more numbered entries out of the definition, then folds them back into 1.',
       side:[1,.4],
       start() {
@@ -181,6 +187,7 @@
     },
     {
       name:'Reading between the lines',
+      mass:0.87,
       description:'He plucks the rule under Essays, then damps the vibration with a second tap.',
       side:[-.5,-1],
       start() {
@@ -195,7 +202,7 @@
           frame(t) {
             el.style.borderBottomColor = 'transparent'
             const recoil = ease(t,.39,.48)-ease(t,.66,.81)
-            return {x:aim.x,y:aim.y+pull(t)+13*recoil,reach:.93-.64*recoil,
+            return {x:aim.x,y:aim.y+pull(t)+13*recoil,forceY:pull(t)/19-.81*recoil,reach:.93-.64*recoil,
               pulse:bump(t,.38,.18),look:{x:aim.x,y:aim.y-ring(t)}}
           },
           paint(ctx,t) {

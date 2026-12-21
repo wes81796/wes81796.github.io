@@ -39,6 +39,7 @@
   window.lemniTricks = [
     {
       name:'Borrowed time',
+      mass:0.84,
       description:'He pulls the first interval into the past, lets it snap back, then tries a longer stretch.',
       side:[-1,-.2],
       start:() => timeline((el,point,ink) => {
@@ -53,7 +54,7 @@
             el.dispatchEvent(new CustomEvent('lemni-touch',{detail}))
             end = detail.contact || aim
             const jump = bump(t,.31,.46)+bump(t,.76,.94)
-            return {...end,reach:.95-.44*jump,look:aim,pulse:jump}
+            return {...end,forceX:-.56*tug(t)+.66*jump,reach:.95-.44*jump,look:aim,pulse:jump}
           },
           paint(ctx,t) {
             ctx.save()
@@ -75,6 +76,7 @@
     },
     {
       name:'Falling seconds',
+      mass:0.32,
       description:'He tips nine tick marks over like dominoes and catches the wave on its way back.',
       side:[-.6,-1],
       start:() => timeline((el,point) => {
@@ -100,6 +102,7 @@
     },
     {
       name:'One size fits all',
+      mass:0.67,
       description:'He lines up the three lengths of now, but they slip back out of sync one by one.',
       side:[1,0],
       start:() => timeline((el,point,ink) => {
@@ -145,6 +148,7 @@
     },
     {
       name:'Off the clock',
+      mass:0.53,
       description:'He swings the present marker like a metronome, then catches it on the beat.',
       side:[-1,0],
       start:() => timeline((el,point,ink) => {
@@ -184,6 +188,7 @@
     },
     {
       name:'A literal measure',
+      mass:0.46,
       description:'He measures the word “now” and reluctantly extends the ruler to include the question mark.',
       start() {
         const el = document.querySelector('h1 i')

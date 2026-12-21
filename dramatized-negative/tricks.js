@@ -39,6 +39,7 @@
   window.lemniTricks = [
     {
       name:'A dramatic pause',
+      mass:0.18,
       description:'He multiplies a tiny divider in the study date into a restless ellipsis and gathers it up again.',
       start(){
         const el=document.querySelector('.eyebrow')
@@ -67,6 +68,7 @@
     },
     {
       name:'House lights',
+      mass:0.52,
       description:'He swings a little spotlight over the opening word, overshoots and dims it before anyone notices.',
       start(){
         const el=document.querySelector('h1')
@@ -107,6 +109,7 @@
     },
     {
       name:'Swinging the dot',
+      mass:0.31,
       description:'He swings the dot of the i in Dramatized like a pendulum and seats it on the stem again.',
       start(){
         const el=document.querySelector('h1'), b=word(el,'Dramatized',6,1)
@@ -144,6 +147,7 @@
     },
     {
       name:'A change of sign',
+      mass:0.4,
       description:'He adds a stroke to the minus beside Negative, checks the title and pulls the extra stroke off.',
       start(){
         const el=document.querySelector('h1'), b=word(el,'Negative')
@@ -168,6 +172,7 @@
     },
     {
       name:'A paper clip',
+      mass:0.74,
       description:'He curls the underline beneath Data & code into a paper clip, tests its spring and straightens it.',
       side:[-1,1],
       start(){
@@ -194,7 +199,7 @@
           const k=curl(t)
           el.style.textDecorationColor=k?'transparent':base
           return {x:b.left+(b.width-24)*k,y:aim.y+16*k+spring(t),
-            reach:.94,pulse:Math.abs(spring(t))*.23}
+            forceX:.63*k,forceY:spring(t)*.19,reach:.94,pulse:Math.abs(spring(t))*.23}
         },(ctx,t)=>{
           if(!curl(t))return
           ctx.strokeStyle=ink;ctx.lineWidth=1.4

@@ -34,6 +34,7 @@
   window.lemniTricks = [
     {
       name:'Taking the wheel',
+      mass:0.82,
       description:'He turns the o in Who into a steering wheel and makes a nervous correction.',
       side:[-.9,1.45],
       start() {
@@ -47,7 +48,7 @@
           frame(t) {
             const a = turn(t)
             return {x:x + r*Math.sin(a),y:y - r*Math.cos(a),reach:.94,
-              pulse:beat(t,.35,.48)+beat(t,.61,.73),look:{x:x+43*Math.sin(a),y:y-r-3}}
+              forceX:.63*Math.sin(a),pulse:beat(t,.35,.48)+beat(t,.61,.73),look:{x:x+43*Math.sin(a),y:y-r-3}}
           },
           paint(ctx,t) {
             ctx.save()
@@ -76,11 +77,12 @@
     },
     {
       name:'Missed turn',
+      mass:0.34,
       description:'He takes the dot in the byline for a drive, overshoots a turn and backs up.',
       side:[-1,.7],
       start() {
-        const el = pick('.byline')
-        if (!visible(el.getBoundingClientRect())) return null
+        const el = pick('.byline [data-sort]')
+        if (!el || !visible(el.getBoundingClientRect()) || el.firstChild?.data!=='·') return null
         const {x,y} = glyph(el,'·'), aim = {x,y}
         const slate = color('slate'), ink = color('accent-light'), route = color('on-slate-muted')
         const point = t => {
@@ -123,6 +125,7 @@
     },
     {
       name:'Roll call',
+      mass:0.3,
       description:'He coaxes a little crowd of I’s out of I (plural) and folds them back into one.',
       side:[1,-1],
       start() {
@@ -169,6 +172,7 @@
     },
     {
       name:'Red light',
+      mass:0.65,
       description:'He pulls a traffic signal out of the page edge and taps impatiently until it lets him go.',
       start() {
         const el = pick('.article-top')
@@ -211,6 +215,7 @@
     },
     {
       name:'Déjà vu',
+      mass:0.24,
       description:'He circles “before” in the first sentence, hesitates, and does it all over again.',
       side:[1,-1],
       start() {

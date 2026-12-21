@@ -133,7 +133,7 @@ function instincts(){
   if(gap<155&&runUp>85&&speed>720&&clock-lastScare>1.6&&!hovered){
    streak=clock-lastScare<6?streak+1:1;
    lastScare=clock;runUp=0;
-   ripple()
+   ripple();react("jolt")
    learn(streak===1?-.035:-.16);
    startledUntil=clock+.75+.24*Math.min(3,streak)-.25*trust;
    playUntil=0;playAgain=clock+4;blinkAt=clock;approach=0;
@@ -1107,6 +1107,7 @@ function release(){
 }
 function visit(el,point,auto){
  if(!opened||paused||(!playing&&point!==opening))return;
+ if(el&&!auto&&!errand&&!docking&&!pet.shy)react('listen')
  if(winding<.025)trail.length=0
  returning=false;watching=auto;investigate=point;
  route(el,point);
@@ -1229,7 +1230,7 @@ function tryVisit(){
   scene.cleanup?.();release();return
  }
  const variant=Math.floor(Math.random()*3)
- errand={scene,el,kind,aim,place,variant,stage:'approach',start:clock,strength:0}
+ errand={scene,el,kind,aim,place,variant,mass:trick.mass,stage:'approach',start:clock,strength:0}
  pointer=null;clearTimeout(delay);curiousAt=0
 }
 let previewPlaced=false
@@ -1265,6 +1266,18 @@ function reach(a,p,amount){
  a.touch=p;a.strength=amount;investigate=p
  if(!amount)a.tip=null
 }
+// A prop follows the pull with a short, mass-dependent lag. Aim and
+// painting use the same phase, while the hand can arrive first. Recover
+// that time before cleanup so every prop finishes on its original beat.
+function propProgress(a,u,dt,contact){
+ if(a.scene.balanced)return u
+ const mass=a.mass??.35
+ const give=.014+.091*mass
+ const drive=u*(1-mass*(1-ease(contact/.72))*(1-ease(u/.2)))
+ const prior=a.phase||0
+ a.phase=prior+Math.max(0,drive-prior)*(1-Math.exp(-dt/give))
+ return a.phase+(u-a.phase)*ease((u-.58)/.4)
+}
 function playVisit(dt){
  const a=errand
  if(a.stage==='working'){
@@ -1287,8 +1300,12 @@ function playVisit(dt){
   if(a.scene.hold?.()&&t>a.scene.duration*.76){
    t=a.scene.duration*.76;a.start=clock-t
   }
-  const u=a.progress=clamp(t/a.scene.duration,0,1)
-  const point=a.scene.frame(u)
+  const u=clamp(t/a.scene.duration,0,1)
+  const contact=grip&&grip.tip===a.tip?grip.load:0
+  a.progress=propProgress(a,u,dt,contact)
+  const point=a.scene.frame(a.progress,dt,contact)
+  if(a.scene.balanced)a.balance=point
+  a.forceX=point.forceX||0;a.forceY=point.forceY||0
   reach(a,onPage(point),(point.reach??1)*ease(u/.1)*ease((1-u)/.11))
   a.look=point.look?onPage(point.look):a.touch
   pulse=Math.max(pulse,point.pulse||0)
@@ -1298,7 +1315,7 @@ function playVisit(dt){
  if(a.stage==='inspect'){
   reach(a,a.aim,ease((t-.16)/.45))
   if(t<.61)return
-  propCopy(a);pulse=1;ripple(.85,a.tip);stage('bump');t=0
+  propCopy(a);pulse=1;react('jolt');ripple(.85,a.tip);stage('bump');t=0
  }
  if(a.kind==='arrow'){
   const slip=ease(t/.19)+.13*sin(t*19)*Math.exp(-t*3)
@@ -1314,7 +1331,8 @@ function playVisit(dt){
  if(a.stage==='bump'){
   if(!a.landing){
    // Let the mark land in a free part of the bottom margin, clear of ink.
-   const floor=Math.min(pageH,scrollY+innerHeight)-36
+   // Save room for the trailing loop as he reverses with the letter.
+   const floor=Math.min(pageH,scrollY+innerHeight)-Math.max(36,.82*extent)
    const target=a.aim.x*[.37,.62,.47][a.variant]
    let best=-Infinity
    for(let x=14;x<=Math.max(a.aim.x,80);x+=4)for(let dy=0;dy<60;dy+=5){
@@ -1330,7 +1348,7 @@ function playVisit(dt){
   a.drop=shiftProp(a,dx*ease(u),dy,-78*ease(u)+10*sin(12*bounce)*Math.exp(-bounce*5))
   reach(a,a.drop,1-ease(t/.26))
   if(t>[1.42,1.16,1.68][a.variant]){
-   visit(null,{x:a.drop.x+6,y:a.drop.y-13},true)
+   visit(null,{x:a.drop.x+.25*extent,y:a.drop.y-.51*extent},true)
    stage('fetch')
   }
  }else if(a.stage==='fetch'){
@@ -1364,13 +1382,19 @@ function feelPull(dt){
  if(grip&&grip.root!==body[0])grip=null
  if(a?.strength&&a.touch&&a.tip==null){
   a.tip=body.reduce((best,p,i)=>dist(p,a.touch)<dist(body[best],a.touch)?i:best,0)
-  const span=a.scene?36:42
-  grip={root:body[0],tip:a.tip,span,x:0,y:0,load:0,speed:0,dx:0,dy:0,
+  // Heavier jobs recruit a longer stretch of the spring. A light
+  // touch, like lifting punctuation, keeps its shorter, quicker grip.
+  const mass=press?.helping?1:a.mass??(a.kind==='period'?.16:.31)
+  const span=press?.helping?39:Math.round(35+8*mass)
+  grip={root:body[0],tip:a.tip,span,mass,x:0,y:0,load:0,speed:0,dx:0,dy:0,
+   fastX:a.touch.x,fastY:a.touch.y,slowX:a.touch.x,slowY:a.touch.y,
+   swayX:0,swayY:0,forceX:0,forceY:0,flexion:0,
    pinned:a.stage==='working'&&clock===a.start,
    arc:Array.from({length:span*2+1},(_,k)=>{
     const j=k-span,d=Math.abs(j)/span
     return {i:cycle(a.tip+j),x:0,y:0,vx:0,vy:0,reach:0,
-     weight:Math.exp(-d*d*5)*(1-ease((d-.76)/.24)),lock:1-ease(d/.35)}
+     weight:(1-d*d)**3,lock:1-ease(d/(.35+.05*mass)),
+     flex:.142-(.039+.029*mass)*d,drag:.71+(.04+.04*mass)*d}
    })}
  }
  if(!grip)return
@@ -1383,26 +1407,80 @@ function feelPull(dt){
  g.load+=(load-g.load)*k
  const lean=load*Math.min(.24,extent*.36/Math.max(1,hypot(dx,dy)))
  g.x+=(dx*lean-g.x)*k;g.y+=(dy*lean-g.y)*k
+ if(!a?.balance&&!press?.helping){
+  // The difference between fast and slow followers measures the moving
+  // load, including abrupt reversals. Ignore detached props in free fall.
+  const pull=point&&load>.06
+  const catchUp=pull?1-Math.exp(-32*dt):1
+  const drag=pull?1-Math.exp(-dt*(12-6*g.mass)):1
+  g.fastX+=((point?.x??g.fastX)-g.fastX)*catchUp
+  g.fastY+=((point?.y??g.fastY)-g.fastY)*catchUp
+  g.slowX+=(g.fastX-g.slowX)*drag
+  g.slowY+=(g.fastY-g.slowY)*drag
+  const norm=Math.max(12,.41*extent)
+  const x=(g.fastX-g.slowX)/norm,y=(g.fastY-g.slowY)/norm
+  const damp=1/Math.max(1,hypot(x,y))
+  const weight=load*g.mass
+  const fx=weight*clamp(.77*x*damp+(a?.forceX||0),-1.35,1.35)
+  const fy=weight*clamp(.77*y*damp+(a?.forceY||0)+.15,-1.35,1.35)
+  const response=1-Math.exp(-dt*17)
+  g.forceX+=(fx-g.forceX)*response;g.forceY+=(fy-g.forceY)*response
+  g.swayX+=(g.forceX-g.swayX)*k;g.swayY+=(g.forceY-g.swayY)*k
+  const gather=weight*(.68*(1-g.load)+.45*Math.min(1,hypot(fx,fy)))
+  g.flexion+=(gather-g.flexion)*response
+ }
 }
 function stretch(dt){
  if(!grip)return
  const g=grip,a=errand?.tip===g.tip?errand:null
  const tip=body[g.tip],amount=a?.strength||0
  const dx=amount?a.touch.x-tip.x:0,dy=amount?a.touch.y-tip.y:0
- const step=dt*60,drag=Math.pow(.72,step)
+ const step=dt*60
  let moving=false
  for(const q of g.arc){
   const f=amount*q.weight,lock=amount*q.lock
   // The inner and outer bends carry the traveling wave around the grip.
   // Both bends meet on the exact same contact, even on a long reach.
   const j=nearTurn(q.i,g.tip)/g.span
-  const bow=.27*f*sin(PI*j)*sin(phase*2.4-3*Math.abs(j)+.55*j)
-  const x=dx*f-dy*bow,y=dy*f+dx*bow
+  const bow=(.237-.042*g.mass)*f*sin(PI*j)*sin(phase*2.4-3*Math.abs(j)+.55*j)
+  const drag=Math.pow(q.drag,step)
+  let x=dx*f-dy*bow,y=dy*f+dx*bow
+  // Sweep along the strip of blank paper over the pronunciation.
+  // Keep the tap free to dip onto each letter and spring back up.
+  const lane=a?.scene?.staff
+  if(lane&&amount){
+   const p=body[q.i],u=Math.abs(j)
+   const band=ease((lane.end+extent*.84-p.x-x)/extent)
+   const k=band*ease((1-u)/.4)*ease(amount/.6)*ease(u/.225)
+   const clearance=(p.y+y)-lane.y
+   const limit=pageW<=760?6:12
+   const arc=limit*Math.tanh(clearance/(limit*2))
+   y+=(arc-clearance)*k
+  }
+  if(a?.balance&&amount){
+   // Follow the rounded outside corner of the word with the reaching
+   // turn. A straight line from shoulder to lever cuts through “play”.
+   const b=a.balance,p=body[q.i],tx=p.x+x,ty=p.y+y
+   const side=b.side,space=base*.79
+   const above=b.top-ty,below=ty-b.bottom
+   const offset=Math.max(above,below,0)
+   const guard=space-offset*offset*.41/Math.max(space,1)
+   const inset=(tx-b.edge)*side
+   const push=.5*(guard-inset+hypot(guard-inset,space*.68))
+   const hasRoom=ease((1-Math.abs(j))/.27)
+   const around=ease((Math.abs(j)+1-amount)/.16)
+   const correction=hasRoom*around*ease(amount/.4)
+   x+=side*correction*push
+   y-=Math.sign(above-below)*Math.min(push*.18,space*.75)*correction*ease(offset/space)
+   const room=side>0?pageW-p.x-x:p.x+x
+   const limit=space+3-room
+   x-=.5*side*correction*(limit+hypot(limit,space*.55))
+  }
   if(g.pinned){q.x=x;q.y=y;q.reach=f}
   // The point of contact follows the prop exactly. Each shoulder takes
   // the strain a beat later, keeping its momentum when the grip opens.
-  q.vx=(q.vx*drag+(x-q.x)*.128*step)*(1-lock)
-  q.vy=(q.vy*drag+(y-q.y)*.128*step)*(1-lock)
+  q.vx=(q.vx*drag+(x-q.x)*q.flex*step)*(1-lock)
+  q.vy=(q.vy*drag+(y-q.y)*q.flex*step)*(1-lock)
   q.x+=(x-q.x)*lock+q.vx*step
   q.y+=(y-q.y)*lock+q.vy*step
   q.reach+=(f-q.reach)*(1-Math.exp(-dt*17))
@@ -1414,10 +1492,58 @@ function stretch(dt){
 function reachPose(){
  if(!grip||grip.root!==body[0])return body
  const posed=body.slice()
- for(const q of grip.arc){
+ const {arc,span}=grip
+ let tension=0
+ for(const q of arc){
   const p=body[q.i]
-  const reach=Math.max(q.reach,Math.min(1,hypot(q.x,q.y)/extent))
-  if(reach>.002)posed[q.i]={...p,x:p.x+q.x,y:p.y+q.y,reach}
+  const reach=clamp(hypot(q.x,q.y)/extent,0,1)
+  const strain=Math.max(reach,q.reach)
+  tension=Math.max(tension,reach)
+  if(strain>.002)posed[q.i]={...p,x:p.x+q.x,y:p.y+q.y,reach:q.reach}
+ }
+ if(tension<.02)return posed
+ // Re-space the visible turns along each bent half of the reach. Its
+ // shoulder and contact never move. Keep the underlying spring indices
+ // and velocities intact so opening the grip releases the same strand.
+ const blend=ease((tension-.02)/.65)
+ // Share a sharp bend with the turns on either side. The tip still
+ // lands on the prop, even when the shoulder is steering around type.
+ const original=posed.slice()
+ const band=Math.ceil(span*.23)
+ for(let j=-span+1;j<span;j++){
+  const i=arc[span+j].i,p=original[i]
+  const u=Math.abs(j)/span
+  const strength=blend*ease(u/.23)*(1-ease((u-.69)/.31))
+  let x=0,y=0,z=0,sum=0
+  for(let k=-band;k<=band;k++){
+   const q=original[cycle(i+k)],w=1+cos(PI*k/band)
+   x+=(q.x-p.x)*w;y+=(q.y-p.y)*w;z+=(q.z-p.z)*w;sum+=w
+  }
+  const f=strength/sum
+  posed[i]={...p,x:p.x+f*x,y:p.y+f*y,z:p.z+f*z}
+ }
+ const t=posed[grip.tip]
+ const tipReach=t.reach||0
+ const taper=tipReach+(tension-tipReach)*blend
+ posed[grip.tip]={...t,reach:taper}
+ for(const side of [-1,1]){
+  const half=[posed[grip.tip]],length=[0]
+  for(let j=1;j<=span;j++){
+   const p=posed[arc[span+side*j].i],prev=half[j-1]
+   half.push(p)
+   length.push(length[j-1]+hypot(p.x-prev.x,p.y-prev.y,.55*(p.z-prev.z)))
+  }
+  let k=1
+  for(let j=1;j<span;j++){
+   const u=j/span,amount=.89*blend
+   const d=length[j]+amount*(u*length[span]-length[j])
+   while(k<span&&length[k]<d)k++
+   const f=clamp((d-length[k-1])/Math.max(.0001,length[k]-length[k-1]),0,1)
+   const a=half[k-1],b=half[k]
+   const i=arc[span+side*j].i
+   posed[i]={...posed[i],x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f,
+    reach:((a.reach||0)*(1-f)+(b.reach||0)*f)*(1-blend)+blend*tension*(1-ease(u))}
+  }
  }
  return posed
 }
@@ -1673,7 +1799,7 @@ function route(el,point){
   aim={x:b.x+Math.min(58,(b.r-b.x)/2),y:(b.y+b.b)/2}
  }
  const step=pageW<600?6:11,cols=Math.floor(document.documentElement.clientWidth/step)
- const floor=errand?.kind==='apostrophe'?Math.min(pageH,scrollY+innerHeight-11):pageH
+ const floor=errand?.kind==='apostrophe'?Math.min(pageH,scrollY+innerHeight-.92*extent):pageH
  const rows=Math.floor(floor/step);
  // Allocate nodes only where the route search actually goes.
  const grid=new Array(cols*rows)
@@ -2208,21 +2334,171 @@ function coilOpening(travel,amount){
  const awake=.92*ease(amount/.52)+.38*ease((amount-.54)/.82)
  return .09+.15*Math.max(travel,awake)
 }
+// A focus lives on a bend of the spring. The eyes can look back before
+// the lobe turns, and the other end of the knot follows on its own spring.
+const acting={
+ x:0,y:0,angle:0,speed:0,neck:0,back:0,weight:0,engaged:0,wide:0,lid:0,
+ nod:0,tilt:0,stretch:0,echo:0,returnLook:0,still:0,noted:false,
+ lastX:0,lastY:0,at:-10,kind:'',anchor:-1,anchorAge:0
+}
+function react(kind){
+ if(paused||!opened||napping||docking)return
+ const a=acting
+ if(a.kind==='jolt'&&clock-a.at<.85)return
+ if(a.kind===kind&&clock-a.at<.68)return
+ a.at=clock;a.kind=kind
+}
+function expressionTarget(){
+ if(sitting)return peekAim
+ if(errand)return errand.look||errand.touch||errand.aim
+ if(entrance)return entrance.aim
+ if(peek)return peekAim
+ return playing&&opened&&!docking&&!returning?(watching?lookAt:pointer||lookAt):null
+}
+function conduct(dt){
+ const a=acting,aim=expressionTarget(),quiet=paused||napping||!opened||!!docking||returning
+ const smooth=(v,to,k)=>v+(to-v)*(1-Math.exp(-k*dt))
+ const available=!quiet&&(sitting||playing&&!errand&&!entrance&&!scrolling)
+ const live=available&&aim&&(sitting||!!target||!!finger||clock-idle<3.5)
+ const go=aim&&!quiet
+ const dx=go?aim.x-pos.x:0,dy=go?aim.y-pos.y:0
+ const length=Math.max(sitting?extent*.99:52,hypot(dx,dy))
+ const x=dx/length,y=dy/length
+ // If something held his attention, check in once. A renewed movement
+ // breaks the look immediately. The page can still use its usual idle cues.
+ if(live&&(!sitting||clock-portraitLook<2.6)&&hypot(aim.x-a.lastX,aim.y-a.lastY)<3.5){
+  a.still+=dt
+  if(!a.noted&&a.still>1.16&&clock-a.at>2.25&&!pet.shy){
+   react('check');a.noted=true
+  }
+ }else{
+  if(a.kind==='check'&&clock-a.at<.85)a.at=-10
+  a.still=0;a.noted=false
+ }
+ if(aim){a.lastX=aim.x;a.lastY=aim.y}
+ const t=clock-a.at
+ const rise=(l,h)=>ease((t-l)/(h-l))
+ const hold=(l,h,k,m)=>rise(l,h)-rise(k,m)
+ const wave=(at,speed,fall)=>t>at?sin((t-at)*speed)*Math.exp(-(t-at)*fall):0
+ const old=a.kind
+ let lift=0,tilt=0,wide=0,lids=0,stretch=0,echo=0,check=0
+ if(old==='check'){
+  // Pupil first, shoulders still turned, then a slow blink and a nod.
+  check=hold(.04,.18,.72,1.06)
+  tilt=-.21*Math.sign(a.neck||1)*hold(.24,.68,.94,1.65)
+  lift=.31*hold(.12,.39,.55,.86)-.24*hold(.65,.94,1,1.4)
+  wide=.53*hold(.06,.21,.44,.78)
+  lids=hold(.67,.86,.96,1.29)
+  stretch=.045*check-.096*lids
+ }else if(old==='jolt'){
+  const brace=hold(.04,.19,.27,.69),again=hold(.58,.74,.82,1.32)
+  wide=brace+.43*again;lift=.6*brace+.28*again
+  tilt=-.2*Math.sign(x||1)*(brace-.45*again)
+  stretch=.145*brace+.058*again-.055*wave(.23,13,3.2)
+  echo=wave(.12,13,3.9)
+  lids=hold(.38,.44,.48,.57)
+ }else if(old==='happy'){
+  const spring=hold(.14,.34,.42,.7)+.52*hold(.74,.9,.96,1.23)
+  const gather=hold(0,.12,.15,.29)+.54*hold(.46,.65,.71,.88)
+  stretch=.113*spring-.19*gather
+  lift=.5*spring-.49*gather+.17*wave(.74,12,3)
+  tilt=.155*spring-.12*hold(.55,.78,.91,1.36)
+  echo=.56*wave(.12,11,3);wide=.58*spring
+  lids=.96*hold(.01,.1,.136,.23)+hold(1.11,1.28,1.37,1.68)
+ }else if(old==='listen'){
+  const listen=hold(.15,.55,.78,1.32)
+  tilt=.18*Math.sign(a.x||1)*listen
+  wide=.43*listen;lift=.29*listen-.22*wave(.82,9,4)
+  stretch=.052*listen
+ }
+ if(press?.helping&&press.pin){
+  const u=press.t
+  const pull=ease((u-1.4)/.28)-ease((u-1.68)/.49)
+  const pop=ease((u-1.71)/.37)-ease((u-2.13)/.29)
+  tilt+=.23*pull-.15*pop;lift+=-.48*pull+.47*pop;stretch+=.09*pop-.12*pull
+  wide+=.36*pop
+ }
+ const direct=sitting||outing||entrance?.open||errand||live
+ const active=quiet?0:direct?1:Math.max(peek,pet.curious,Math.min(1,turn))
+ const strength=quiet ? 0 : sitting ? 1 : outing ? .26 : errand?.stage==='working' ? .4 :
+  scrolling ? .15 : press ? .61 : playing ? .68 : .42
+ a.engaged=smooth(a.engaged,live&&!sitting?1:0,live?15:3.8)
+ a.weight=smooth(a.weight,active*strength,quiet?13:8)
+ // Spring integration is independent of the visible size of the coil.
+ a.returnLook=smooth(a.returnLook,check,25)
+ a.x=smooth(a.x,x,28);a.y=smooth(a.y,y,23)
+ a.speed+=((a.x*(1-.35*check)-a.angle)*245-a.speed*23)*dt
+ a.angle+=a.speed*dt
+ a.neck=smooth(a.neck,a.angle,10);a.back=smooth(a.back,a.neck,6.5)
+ a.nod=smooth(a.nod,lift-.14*y,19);a.tilt=smooth(a.tilt,tilt,18)
+ a.stretch=smooth(a.stretch,stretch,21);a.echo=echo
+ a.wide=smooth(a.wide,wide,23)
+ const natural=available&&!press&&t>1.8?1-pet.blink:0
+ a.lid=quiet?0:Math.max(lids,natural)
+}
+// Apply the look to the rest curve, before solving collisions or contact.
+// In a narrow passage the front turn can still swivel in depth while the
+// sideways lean yields to the space between the actual letters.
+function turnToLook(){
+ const a=acting
+ if(a.weight<.002||!opened||napping||paused)return
+ const anchor=sitting?2:outing?.tip??attention.index
+ if(anchor==null||anchor<0)return
+ if(a.anchor!==anchor){a.anchorAge=clock;a.anchor=anchor}
+ const w=a.weight*(sitting?1:.48+.52*ease((clock-a.anchorAge)/.18))
+ const pivot=rest[anchor],cx=pivot.x,cy=pivot.y,cz=pivot.z
+ const freeTurn=sitting?1:1-.55*winding
+ for(let i=0;i<N;i++){
+  const q=rest[i],d=nearTurn(i,anchor),f=Math.abs(d)*2/N
+  const face=Math.exp(-d*d/360),lobe=Math.exp(-d*d/1460)
+  const follow=a.back+(a.neck-a.back)*lobe+(a.angle-a.neck)*face
+  const k=w*freeTurn
+  const yaw=(.18+.34*lobe)*follow*k
+  const c=cos(yaw),s=sin(yaw)
+  const x=q.x,z=q.z,y=q.y
+  const lead=base*1.72*a.angle-(sitting?.88*cx:0)
+  const dx=x*c+z*s+k*lobe*(lead-cz*s+cx*(1-c))
+  const dy=y+(y-.55*extent)*a.stretch*k+base*k*(lobe*(.16+.16*Math.abs(a.angle))-(.57*face+.43*lobe)*a.nod)
+  const twist=k*(a.tilt*(.25+.75*lobe)+.15*a.echo*sin(f*5.3))
+  q.x=dx*cos(twist)-dy*sin(twist);q.y=dx*sin(twist)+dy*cos(twist)
+  q.z=z*c-x*s
+  const distance=(x-cx)**2+(y-cy)**2
+  const front=base*(2.38+.29*a.wide)+cz*.24-distance*.12/base
+  q.z+=(front-q.z)*face*w*(sitting?1:.55)+base*w*(.19*a.echo*sin(f*6)-.15*a.lid*face)
+  if(sitting)q.z+=base*(.27+.18*a.wide)*Math.exp(-d*d/152)
+ }
+}
+// A nearby coil in the same loop wins over a different loop passing
+// through the same screen position. Let the eye close if its bend hides.
+function sameBend(candidates,eye,primary){
+ let best=null,score=-Infinity
+ for(const c of candidates){
+  if(c.r.eye)continue
+  const gap=eye.index==null?0:Math.abs(nearTurn(c.r.i,eye.index))
+  const d=dist(c.r.p,eye.p)
+  if(gap>(primary?12:10)||d>Math.max(14,base*1.32))continue
+  const value=c.score*(.42+.58*Math.exp(-gap*gap/40))/(1+d/(base*2+5))
+  if(value>score){best=c;score=value}
+ }
+ return best
+}
 function response(dt){
+ conduct(dt)
  const job=errand?.stage==='working',bump=errand?.stage==='bump'
  const age=job?clock-errand.start-errand.notice:bump?clock-errand.start:-1
  const accent=job?errand.alarm:age<0?0:ease(age/.13)*(1-ease((age-.28)/.48))
  const active=errand&&errand.stage!=='approach'
- const want=active ? .54+(job?.82:.44)*accent : entrance ? entrance.open*.59 : peek*.47
+ const want=active ? .54+(job?.82:.44)*accent : entrance ? entrance.open*.59 : Math.max(peek*.47,acting.engaged*.47)
  if(want&&attention.index<0&&body.length){
   const tip=errand?.tip??(errand?.touch?body.reduce((n,p,i)=>dist(p,errand.touch)<dist(body[n],errand.touch)?i:n,0):null)
-  attention.index=frontTurn(body,tip)
+  attention.index=sitting?2:attention.eye?.index??frontTurn(body,tip)
   // On first paint he is already at work.
   if(job)attention.amount=want
  }
  attention.amount+=(want-attention.amount)*(1-Math.exp(-dt*(want>attention.amount?19:10)))
  if(!want&&attention.amount<.003)attention.index=-1
  bendStrand(rest,base,attention.index,attention.amount,age,job?1.35:.7)
+ turnToLook()
  if(job){
   const {back,hurry}=errand
   // The held turn stays with the object. The reaction reaches the other
@@ -2304,9 +2580,28 @@ function simulate(dt){
    // wave continues through a stroke, even with the working tip pinned.
    const u=(i-grip.tip)*tau/N
    const load=(.45+.78*cos(u))*(1-.62*turn)
-   const roll=.58*sin(phase*2.35-2*u)*(.68+.32*cos(u))
+   const roll=(errand?.balance ? .26 : .58)*sin(phase*2.35-2*u)*(.68+.32*cos(u))
    goal.x+=grip.x*load-grip.y*roll
    goal.y+=grip.y*load+grip.x*roll
+   // Press into the support, then let the returning lever carry the
+   // shoulders up. The contact itself stays locked by stretch().
+   if(errand?.balance){
+    const {pressure,rebound,travel}=errand.balance
+    const shift=.125*pressure+.106*travel-.213*rebound
+    goal.y+=extent*shift*(.88+.12*cos(u))-q.y*(.24*pressure-.105*rebound)
+    goal.x+=q.x*(.104*pressure-.045*rebound)
+    if(Math.abs(pos.x-errand.aim.x)<extent*1.2&&pos.y<errand.aim.y)
+     goal.y-=extent*.19*grip.load
+   }else if(!press?.helping){
+    // Load the working shoulder before the back follows. The slow
+    // side still carries momentum when a taut thread slips free.
+    const front=.5+.5*cos(u)
+    const pullX=grip.swayX+(grip.forceX-grip.swayX)*front
+    const pullY=grip.swayY+(grip.forceY-grip.swayY)*front
+    const throwSize=extent*(.14+.09*front)
+    goal.x+=throwSize*pullX+q.x*grip.flexion*.19
+    goal.y+=throwSize*pullY-q.y*grip.flexion*.28
+   }
   }
   const guided=steer(p,goal);
   let wx=guided.x,wy=guided.y;
@@ -2390,10 +2685,10 @@ const pupils=[];
 let lastLook=0,lookAt=null,third=null;
 function updateEyes(rings){
  const dt=Math.min(.05,clock-lastLook);lastLook=clock;
- const visible=opened&&!entrance?ease((turn-.25)/.54):0;
+ const visible=opened&&!entrance?Math.max(ease((turn-.25)/.54),acting.engaged*.84):0;
  const action=errand&&errand.stage!=='approach'
- const focus=action?(errand.look||errand.touch||errand.aim):entrance?.aim||(peek?peekAim:null)
- const opening=action?1:entrance?.open??peek
+ const focus=action?(errand.look||errand.touch||errand.aim):entrance?.aim||(peek?peekAim:acting.engaged>.04?expressionTarget():null)
+ const opening=action?1:entrance?.open??Math.max(peek,acting.engaged,visible)
  const job=errand?.stage==='working'?errand:null
 
  if(!visible&&!focus){pupils.length=0;third=null;attention.eye=null;return}
@@ -2402,8 +2697,19 @@ function updateEyes(rings){
  // Test its own aperture instead of rejecting it at the resting width.
  const min=outing?clamp(base*.076,.8,5):clamp(base*.10*(opened?1:.45+.55*ease(birth/.25)),1.05,5);
  const candidates=[];
-
- for(let i=rings.length-1;i>=0;i--){
+ // In the portrait the upper turn is his steady lookout, even when
+ // closed. The foremost exposed ring on that short arc owns the gaze.
+ // Free movement still allows separate eyes in other natural openings.
+ if(sitting){
+  const bend=rings.findLast(r=>r.alpha==null&&Math.abs(nearTurn(r.i,2))<=7)
+  if(!bend)return
+  const eye=attention.eye||{open:1,x:0,y:0}
+  eye.index=bend.i;eye.p=bend.p;eye.gap=bend.ry;eye.open=1
+  pupils.length=1;third=null
+  bend.eye=attention.eye=pupils[0]=eye
+  candidates.push({r:bend,score:1,clearance:bend.ry})
+ }
+ for(let i=rings.length-1;!sitting&&i>=0;i--){
   const r=rings[i];
   if(r.alpha!=null)continue
   if(entrance&&(r.p.x<r.rx*.6||r.p.x>pageW-r.rx*.6))continue
@@ -2422,7 +2728,7 @@ function updateEyes(rings){
   let score=clearance*.6+r.rx*.23+Math.min(r.ry,25)*.32+i*.035
   if(focus&&attention.index>=0){
    const nearby=Math.exp(-(nearTurn(r.i,attention.index)**2)/380)
-   score*= (1+nearby*.95)*(1-.9*(r.p.reach||0))
+   score*=(1+nearby*.95+1.4*Math.exp(-(nearTurn(r.i,attention.index)**2)/50))*(1-.9*(r.p.reach||0))
   }
   candidates.push({r,score,clearance})
  }
@@ -2453,8 +2759,9 @@ function updateEyes(rings){
  }
  candidates.sort((a,b)=>b.score-a.score);
  for(const eye of pupils){
+  if(sitting)break
   const pick=outing&&eye===attention.eye?candidates[0]:
-   candidates.find(({r})=>dist(r.p,eye.p)<Math.max(28,base*.88)&&!r.eye);
+   sameBend(candidates,eye,eye===attention.eye);
   if(pick){
    eye.p=pick.r.p;eye.gap=pick.clearance;pick.r.eye=eye;
    eye.open=job?1:Math.min(1,eye.open+dt*5)
@@ -2462,7 +2769,7 @@ function updateEyes(rings){
  }
  for(let i=pupils.length-1;i>=0;i--)if(pupils[i].open<=0)pupils.splice(i,1);
  for(const {r,clearance} of candidates){
-  if(pupils.length>=(outing?1:2))break;
+  if(pupils.length>=(outing||sitting?1:2))break;
   if(r.eye||clearance<min*.86||pupils.some(e=>dist(e.p,r.p)<base*1.6))continue;
   r.eye={p:r.p,open:job?1:.02,gap:clearance,x:0,y:0};pupils.push(r.eye)
  }
@@ -2473,7 +2780,7 @@ function updateEyes(rings){
   &&r.ry>=min*(hold?1:1.11)
   &&pupils.every(e=>dist(e.p,r.p)>base*(job?1.22:hold?1.28:1.60));
  if(third){
-  const slot=candidates.find(c=>roomy(c,true)&&dist(c.r.p,third.p)<Math.max(13,base*(job?1.08:.8)));
+  const slot=sameBend(candidates.filter(c=>roomy(c,true)),third,false);
   if(slot){
    third.p=slot.r.p;third.gap=slot.clearance;slot.r.eye=third;
    const wide=playing&&clearPair&&(job||turn>.55&&pupils.every(e=>dist(e.p,third.p)>base*1.42));
@@ -2508,20 +2815,28 @@ function updateEyes(rings){
   const leaving=job&&job.since>=job.hesitation+1.19&&!following()
   const stare=job&&!leaving&&catchesViewer(job,delay)
   const aim=job?(stare?job.viewer:leaving?job.look:job.touch):focus||(!watching&&pointer)||lookAt;
-  const dx=aim?aim.x-p.x:gaze.x*90,dy=aim?aim.y-p.y:gaze.y*90;
+  const depth=acting.weight*(eye===awake?1:.48)
+  const dx=aim?aim.x-p.x+depth*(p.x-pos.x):gaze.x*90,dy=aim?aim.y-p.y+depth*(p.y-pos.y):gaze.y*90;
   const length=Math.max(32,hypot(dx,dy));
   const c=cos(angle),s=sin(angle);
   const direct=stare&&!job.viewer
-  const u=direct?0:(dx*c+dy*s)/length*.36*rx,v=direct?0:(dy*c-dx*s)/length*.30*ry;
-  const follow=1-Math.exp(-dt*(errand?.stage==='working'?29:13));
+  const along=(dx*c+dy*s)/length,across=(dy*c-dx*s)/length
+  const ray=1/Math.max(1/rx,hypot(along/rx,across/ry))
+  const aimWeight=direct?0:1-acting.returnLook
+  const u=along*(.36*rx+depth*(.04*rx+.255*ray))*aimWeight
+  const v=across*(.30*ry+depth*(.02*ry+.215*ray))*aimWeight
+  const follow=1-Math.exp(-dt*(errand?.stage==='working'?29:13+12*depth));
   eye.x+=(u*c-v*s-eye.x)*follow;eye.y+=(u*s+v*c-eye.y)*follow;
   const amount=job?1:eye===awake?opening:action?Math.max(.85,visible):visible
-  eye.radius=Math.min(ry*.53,eye.gap*.72,base*.216)*amount*ease(eye.open)
-  eye.blink=job||eye===awake?1:pet.blink
+  eye.radius=Math.min(ry*.53,eye.gap*.72,base*(sitting?.152:.216))*amount*ease(eye.open)
+  eye.blink=job||napping?1:1-acting.lid
+  const roomX=Math.max(.1,rx-eye.radius*1.12),roomY=Math.max(.1,ry-eye.radius*1.04)
+  const scale=Math.max(1,hypot((eye.x*c+eye.y*s)/roomX,(eye.y*c-eye.x*s)/roomY))
+  eye.x/=scale;eye.y/=scale
  }
 }
 function pupil(eye,p){
- if(!eye||eye.radius<.15)return;
+ if(!eye||eye.radius<.15||eye.blink<.03)return;
  ctx.save();ctx.clip();ctx.fillStyle=pupilInk;
  ctx.beginPath();ctx.ellipse(p.x+eye.x,p.y+eye.y,eye.radius,eye.radius*eye.blink,0,0,tau);ctx.fill();ctx.restore()
 }
@@ -2721,7 +3036,8 @@ function fillStrand(rings,spacing){
   if(cycle(a.i+spacing)!==b.i)continue
   const width=(a.rx+b.rx)*.5
   const distance=dist(a.p,b.p)
-  const pitch=Math.max(2.15,1+.29*width)
+  const stretched=Math.max(a.p.reach||0,b.p.reach||0)
+  const pitch=Math.max(2.15,1+.29*width)*(1-.27*stretched)
   let gap=distance
   if(width>.55&&distance>pitch){
    const da=b.angle-a.angle,angle=.5*Math.atan2(sin(2*da),cos(2*da))
@@ -2761,18 +3077,25 @@ function render(){
  const widthTime=napping?pet.time*(1-ease((clock-bedtime)/2.3)):pet.time
  // Keep the full spring simulation, but leave space between turns at figure size.
  const spacing=napping?2:1
+ const taper=.39+.04*(grip?.mass||0)
  for(let i=0;i<N;i+=spacing){
   const p=posed[i],q=posed[cycle(i+3)],r=posed[cycle(i-3)],t=tau*i/N;
   if(!opened&&p.growth<.04)continue
   const l=q.x-r.x,m=q.y-r.y,n=q.z-r.z;
   const head=Math.exp(-(Math.min(i,N-i)**2)/220)*turn;
   const nominal=base*(1+.062*turn*sin(phase*3.6-13*Math.min(i,N-i)*2/N))*(opened?1:p.growth)*(.62+.112*cos(5*t-widthTime*1.7)+.06*cos(3*t+widthTime)+.24*head);
-  const workingWidth=sitting?nominal*(1-.16*posing):(errand?.scene||errand?.kind==='period')&&p.reach?nominal*(1-.48*p.reach):nominal
+  const workingWidth=nominal*(sitting?1-.16*posing:1-taper*(p.reach||0))
   const desired=bend(p,posed[cycle(i+6)],posed[cycle(i-6)],workingWidth);
   const width=body[i].width=(body[i].width??desired)*.74+desired*.26;
   const available=scrolling?.bend?Math.max(0,outline.distance(p.x,p.y)-5+2*scrolling.bend):free(p)
-  let rx=Math.max(.01,Math.min(width,p.reach?Math.max(available,width*(1-.7*p.reach)):available))
-  const ry=rx*clamp(Math.abs(n)/(hypot(l,m,n)||1),aperture,.99)
+  let room=available
+  if(p.reach){
+   room+=Math.max(0,width*(1-.25*p.reach)-available)*ease(p.reach*6)
+   room=Math.min(room,pageW-p.x,p.x)
+  }
+  const rx=Math.max(.01,Math.min(width,room))
+  const eyelid=attention.index>=0?Math.exp(-((nearTurn(i,attention.index)/10)**2)):0
+  const ry=rx*clamp(Math.abs(n)/(hypot(l,m,n)||1),aperture+.092*eyelid*acting.wide,.99)*(1-.62*eyelid*acting.lid)
   const ring={i,p,rx,ry,gap:0,angle:Math.atan2(m,l)+PI/2}
   rings.push(ring)
  }
@@ -2849,10 +3172,16 @@ document.addEventListener('paper-departure',({detail:{clear,destination}})=>{
  if(paused||demo||!pos||!canvas.isConnected||canvas.style.opacity==='0')return
  const rect=canvas.getBoundingClientRect()
  const at=p=>({x:p.x+rect.left,y:p.y+rect.top})
- const strands=reachPose().map(p=>[p.x+rect.left,p.y+rect.top,p.z,p.vx,p.vy,p.width])
+ const momentum=new Map(grip?.arc.map(q=>[q.i,q]))
+ const strands=reachPose().map((p,i)=>{
+  const lift=momentum.get(i)
+  return [p.x+rect.left,p.y+rect.top,p.z,p.vx+(lift?.vx||0),p.vy+(lift?.vy||0),p.width]
+ })
+ const pack=e=>({x:e.x,y:e.y,open:e.open,gap:e.gap,index:e.index,blink:e.blink,p:at(e.p)})
  const state={at:Date.now(),destination,parked,pos:at(pos),extent,phaseOffset,shapeTime:pet.time,sleep:pet.sleep,
   yaw,heading,phase,turn,winding,mode,opened,base,pulse,gaze,strands,
-  eyes:pupils.map(e=>({x:e.x,y:e.y,open:e.open,gap:e.gap,index:e.index,p:at(e.p)})),
+  eyes:pupils.map(pack),thirdEye:third&&pack(third),primary:pupils.indexOf(attention.eye),
+  expression:{...acting,at:acting.at-clock,anchorAge:acting.anchorAge-clock},
   trail:trail.slice(0,90).map(at)}
  try{sessionStorage.setItem(handKey,JSON.stringify(state))}catch{return}
  // The browser can paint another Home frame after pageswap. Keep the
@@ -2909,15 +3238,24 @@ function arriveWithInk(state,transition,clear){
  }
  pupils.length=0;third=null
  for(const e of state.eyes){e.p.x+=dx;e.p.y+=dy;pupils.push(e)}
+ if(state.thirdEye){third=state.thirdEye;third.p.x+=dx;third.p.y+=dy}
+ attention.eye=pupils[state.primary]||null
+ if(state.expression){
+  Object.assign(acting,state.expression)
+  acting.at+=clock;acting.anchorAge+=clock
+  attention.index=attention.eye?.index??-1
+ }
  const mobile=pageW<=760
  const point={x:b.left+b.width/2,y:b.top+b.height/2}
  const brand=slot.closest('.site-owner')
  const right=brand.getBoundingClientRect().right
  const gap=brand.nextElementSibling.getBoundingClientRect().left-right
  const head=document.querySelector('.kicker-line,article header small')?.getBoundingClientRect().top??h.top
- const rest=mobile?{x:nav.left+47,y:(nav.bottom+head)/2+1}
+ const perch=mobile?{x:nav.left+47,y:(nav.bottom+head)/2+1}
                   :{x:right+gap*.5,y:nav.top+nav.height*.43}
- const size=Math.min(normal,mobile?clamp((head-nav.bottom)*.68,18,37):Math.min(nav.height*.44,Math.max(25,gap*.43)))
+ const helping=bench&&b.width>185&&b.top+b.height*.43<innerHeight
+ const rest=helping?{x:b.left+b.width*(mobile?.218:.246),y:b.top+b.height*(mobile?.22:.162)}:perch
+ const size=helping?clamp(b.width*.092,28,51):Math.min(normal,mobile?clamp((head-nav.bottom)*.68,18,37):Math.min(nav.height*.44,Math.max(25,gap*.43)))
  const underName=!mobile&&!following()?{right,bottom:nav.bottom}:null
  const lost=timeline?{x:point.x-Math.min(104,pageW*.23),y:point.y-24}:
   essay?{x:point.x+62,y:b.bottom+19}:{x:point.x+(mobile?40:87),y:edge.top-b.height*.55}
@@ -2933,8 +3271,13 @@ function arriveWithInk(state,transition,clear){
   document.body.append(loose)
  }
  const a=errand={kind:'typesetter',stage:'notice',look:state.word,aim:point}
- const scene=press={rest,point,lost,numeral,loose,b,normal,inkField,size,stride:extent,clearance:175,essay,timeline,
+ const scene=press={rest,perch,helping,point,lost,numeral,loose,b,normal,inkField,size,stride:extent,clearance:175,essay,timeline,
   t:0,start:null,end:(bench?window.buildWorkbench:window.printWriting).duration/1000,extent,word:state.word,edge,nav,h,mobile,a,underName,bench}
+ if(!bench){
+  const observe=e=>{scene.reading=e.detail}
+  document.addEventListener('type-position',observe,{once:true})
+  clear.push(()=>document.removeEventListener('type-position',observe))
+ }
  // Catch the moving page with a turn away from the print, then bank
  // up through the opening in the masthead. Keep the live trail intact.
  const vx=rest.x-source.x,vy=rest.y-source.y
@@ -2944,7 +3287,24 @@ function arriveWithInk(state,transition,clear){
   x:clamp(source.x+vx*along-vy/span*bow*across,14,pageW-14),
   y:clamp(source.y+vy*along+vx/span*bow*across,22,pageH-18)
  })
- if(state.parked&&source.y<nav.bottom+12){
+ if(helping){
+  const pin=e=>{scene.pin={x:b.left+e.detail[0]*b.width/560,y:b.top+e.detail[1]*b.height/310}}
+  bench.addEventListener('flag-eyelet',pin)
+  bench.dataset.hoist=''
+  clear.push(()=>{bench.removeEventListener('flag-eyelet',pin);delete bench.dataset.hoist})
+  if(mobile&&source.y<h.bottom){
+   const rim=Math.max(10,h.left*.54)
+   bendTo({x:source.x*.44,y:source.y},{x:rim,y:source.y}, {x:rim,y:h.top+18})
+   bendTo({x:rim,y:b.top+8},{x:rim+12,y:rest.y+25},rest)
+  }else if(!mobile&&source.x<b.left-15){
+   const y=nav.bottom+17
+   bendTo({x:source.x+35,y:y-12},{x:rest.x-102,y:y-22},{x:b.left-6,y:y})
+   bendTo({x:b.left+30,y:y+6},{x:rest.x-18,y:rest.y-20},rest)
+  }else{
+   const arc=source.x>rest.x?-1:1
+   bendTo({x:source.x+arc*32,y:source.y-48},{x:rest.x-arc*78,y:rest.y-66},rest)
+  }
+ }else if(state.parked&&source.y<nav.bottom+12){
   // Leave the little header berth under the name, already in motion.
   const low=nav.bottom+(mobile?13:18)
   bendTo({x:source.x-14,y:low},{x:rest.x,y:low+24},rest)
@@ -2968,12 +3328,16 @@ function arriveWithInk(state,transition,clear){
   bendTo(steerAt(.68,-.56),{x:rest.x,y:rest.y+Math.min(92,span*.35)},rest)
  }
  anticipation=.07
- scene.climb=bench&&mobile?clamp(.42+travel/850,.68,1.16):clamp(.44+travel/(mobile?555:810),.68,1.36)
+ scene.climb=helping?clamp(.48+travel/980,.73,1.22):bench&&mobile?clamp(.42+travel/850,.68,1.16):clamp(.44+travel/(mobile?555:810),.68,1.36)
  // During the dodge, the new type is still in pieces. Let the letter
  // outlines become solid as the sheet settles around the moving spring.
  outline={distance(x,y){
   const paper=Math.min(x,pageW-x,y,pageH-y)
-  return Math.min(paper,inkField.distance(x,y)+scene.clearance)
+  // The bench surface is under construction. Give the working loop
+  // clearance over the moving tray only, restoring its contours on release.
+  const inside=scene.helping&&x>b.left&&x<b.right&&y>=b.top&&y<b.bottom
+  const space=inside?Math.min(y-b.top+10,b.bottom-y,x-b.left,b.right-x)*ease((2.956-scene.t)/.3):0
+  return Math.min(paper,Math.max(space,inkField.distance(x,y)+scene.clearance))
  }}
  render()
  transition.ready.then(()=>{
@@ -2989,6 +3353,7 @@ function arriveWithInk(state,transition,clear){
 function endPress(swoop=false){
  if(!press)return
  const s=press;press=null
+ if(s.helping)delete s.bench.dataset.hoist
  if(s.loose){s.numeral.style.removeProperty('opacity');s.loose.remove()}
  if(errand===s.a)errand=null
  outline=s.inkField;interest=0;idle=clock;peek=0
@@ -3046,17 +3411,36 @@ function typesetter(dt){
    bendTo({x:margin,y:h.bottom+27},{x:margin,y:aim.y},aim)
   }else bendTo({x:rest.x-38,y:rest.y+82},{x:aim.x+12,y:aim.y-64},aim)
  }
- const u=s.dropped?(exit-dive)/(mobile?.85:.65):(t-anticipation)/s.climb
+ // The grip releases before the return. Feed the trailing loop through
+ // the same corridor the leading turn traced, even on a small phone.
+ if(s.helping&&t>2.34&&!s.bank){
+  s.bank=t
+  release()
+  const gate=s.perch
+  if(following()){
+   // The free spring backs away into the white wedge above the tray.
+   // Keep the lead below the caption and let the trailing turn clear it.
+   const safe={x:b.left+b.width*.14,y:b.top+b.height*.218}
+   bendTo({x:pos.x-18,y:pos.y-18},{x:safe.x+22,y:safe.y+3},safe)
+  }else if(mobile){
+   const rim=Math.max(10,h.left*.54)
+   bendTo({x:pos.x-20,y:pos.y+12},{x:rim+4,y:b.top+12},{x:rim,y:b.top-13})
+   bendTo({x:rim,y:h.bottom},{x:rim,y:gate.y},gate)
+  }else{
+   bendTo({x:pos.x-30,y:pos.y-75},{x:gate.x+124,y:gate.y-11},gate)
+  }
+ }
+ const u=s.bank?(t-s.bank)/.57:s.dropped?(exit-dive)/(mobile?.85:.65):(t-anticipation)/s.climb
  if(path.length)advancePath(u)
  // Folding into a narrow perch changes the resting radius, never the
  // speed of the tip or the spacing of the wake it leaves for the tail.
- const fit=s.dropped?size+(normal-size)*ease(u)
+ const fit=s.bank&&!following()?size+(Math.min(size,26)-size)*ease(u):s.dropped?size+(normal-size)*ease(u)
                     :s.extent+(size-s.extent)*ease((ease(u)-.44)/.54)
  extent+=(fit-extent)*(1-Math.exp(-dt*11))
  // Let the loop coast around the last bend. Reconcile its length only
  // as the normal spring unwinds, so tightening can't yank the tail up.
  if(!path.length)s.stride+=(extent-s.stride)*(1-Math.exp(-dt*3*(1-winding)))
- if(t>.06&&!s.alert){s.alert=true;ripple(.55)}
+ if(t>.06&&!s.alert){s.alert=true;ripple(.55);react('listen')}
  const definition={x:point.x+part(1.76,2.24)*Math.min(260,pageW-point.x-20),y:point.y}
  const essays={x:s.edge.left+42+part(.9,1.56)*116,y:s.edge.top+122+part(1.16,1.54)*170}
  const reading={x:mobile?essays.x:point.x,y:s.edge.top+part(2.09,2.6)*150}
@@ -3072,7 +3456,18 @@ function typesetter(dt){
   look=mix(title,at(.17,.7),part(.62,1.06))
   look=mix(look,at(.8,.32),part(1.1,1.41))
   look=mix(look,at(.42,.12),part(1.48,1.93))
+  if(s.helping&&s.pin){
+   const pull=part(1.31,1.69)*(1-part(2.12,2.36))
+   look=mix(look,s.pin,part(1.03,1.32))
+   reach(a,s.pin,pull)
+   if(t>=1.68&&!s.taut){s.taut=true;ripple(.38,a.tip)}
+   if(s.bank&&!following())look=mix(look,s.perch,part(2.22,2.57))
+  }
   if(s.underName)look=mix(look,next,beat(-.22,0))
+ }
+ if(!s.bench&&s.reading&&exit<-.14){
+  const line=s.reading(t*1000)
+  if(line)look=line
  }
  const lift=beat(.83,1.17)
  const held=arch(lost,point,lift,mobile?6:-20,-10)
@@ -3163,7 +3558,7 @@ function sitForPortrait(){
    return
   }
   if(clock-poseAt<3.5)return
-  poseAt=clock;pulse=.87;pet.pat();ripple()
+  poseAt=clock;pulse=.87;pet.pat();ripple();react('happy')
   document.body.classList.add('posing')
  }
  sky.onclick=()=>{sky.setAttribute('aria-pressed',document.body.classList.toggle('night'));colors();render()}
@@ -3275,7 +3670,8 @@ document.addEventListener('pointerdown',e=>{
  }
  if(errand||e.target.closest('svg,canvas,.map,[contenteditable]'))return
  const tap=guestPoint(e);
- if(body.some(p=>dist(p,tap)<base*.85)&&!pet.shy)pet.pat();
+ if(body.some(p=>dist(p,tap)<base*.94)&&!pet.shy){pet.pat();react('happy');ripple(.64)}
+ else if(!pet.shy)react('listen')
  pointer=tap;notice();attentive=1;
  if(e.pointerType==='touch'&&!pet.shy)visit(null,tap,false)
 });

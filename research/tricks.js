@@ -36,6 +36,7 @@
  window.lemniTricks=[
   {
    name:'A loose thread',
+   mass:0.91,
    description:'He pulls a ridge of the weight map toward him, lets go and watches it twang back into place.',
    start:()=>relief(({at,contact})=>{
     const aim=at(.235,.475),from=at(.025,.69)
@@ -50,13 +51,14 @@
       const node=contact(from,.42*bump(t,.06,.16,.27)-pull)
       const flinch=bump(t,.52,.6,.83)
       return {x:node.x-7-25*flinch,y:node.y-13*flinch,look:node,
-       reach:1-.68*flinch,pulse:flinch}
+       forceX:-.83*pull+.54*flinch,forceY:.48*pull-.47*flinch,reach:1-.68*flinch,pulse:flinch}
      }
     }
    })
   },
   {
    name:'A closer look',
+   mass:0.64,
    description:'He scans two ridges with a magnifying glass, then doubles back to inspect one dot.',
    side:[-1,.4],
    start:()=>relief(({el,at,s,ink,paper,accent})=>{
@@ -95,6 +97,7 @@
   },
   {
    name:'A wandering thought',
+   mass:0.27,
    description:'He sends the three dots after “if” bouncing in sequence and scoops the last one back onto the line.',
    side:[-.7,1],
    start(){
@@ -145,6 +148,7 @@
   },
   {
    name:'Field stamp',
+   mass:0.96,
    description:'He stamps the figure number crooked, notices the tilt and presses it straight.',
    side:[-.6,1],
    start(){
@@ -168,7 +172,7 @@
       el.style.opacity=String(1-ease(t,.04,.16)+hit)
       el.style.rotate=.24*(hit-fix)+'rad'
       return {x:x-side*(lift+24)*sin(angle),y:y+side*(lift+24),look:{x,y},
-       reach:1,pulse:.74*bump(t,.21,.27,.4)+.66*bump(t,.69,.76,.85)}
+       forceY:side*(lift/45-bump(t,.17,.253,.315)-.77*bump(t,.64,.735,.815)),reach:1,pulse:.74*bump(t,.21,.27,.4)+.66*bump(t,.69,.76,.85)}
      },
      paint(ctx,t){
       const w=r.width+12
@@ -199,6 +203,7 @@
   },
   {
    name:'Summit survey',
+   mass:0.76,
    description:'He plants a pennant on a peak, rescues it from a gust and rolls it back up.',
    start:()=>relief(({at,contact,s,ink,accent,paper})=>{
     const aim=at(.68,.24),length=59*s
@@ -213,7 +218,7 @@
       cloth=ease(t,.18,.32)-ease(t,.74,.86)
       const catchUp=ease(t,.46,.6)
       return {x:tip.x+.38*length*gust*(1-catchUp),y:tip.y,
-       reach:1-.64*bump(t,.24,.41,.58),pulse:gust,look:tip}
+       forceX:.72*gust,reach:1-.64*bump(t,.24,.41,.58),pulse:gust,look:tip}
      },
      paint(ctx,t){
       ctx.save();ctx.globalAlpha=ease(t,0,.09)-ease(t,.87,1)
