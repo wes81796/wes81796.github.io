@@ -21,80 +21,79 @@
 <meta name="twitter:description" content="A valence and vividness experiment with local language models.">
 <meta name="twitter:image" content="https://wes81796.github.io/dramatized-negative-card-v2.jpg">
 <meta name="twitter:image:alt" content="The Dramatized Negative: a valence and vividness experiment with local language models.">
-<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><script src="../turn.js?v=drawing1" defer blocking="render"></script><title>The Dramatized Negative · Wes</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap">
-<style>
-:root { color-scheme:light dark; --paper:#f4f0e8; --ink:#182236; --muted:#596171; --rule:#d0ccc4; --panel:#fffdf8; --accent:#a63f2e; --s-ai:#5361c9; --s-hh:#93650f; --grid:#d8d4cc; }
-@media(prefers-color-scheme:dark) { :root { --paper:#171b23; --ink:#f0ede6; --muted:#b7bdc8; --rule:#465062; --panel:#202734; --accent:#f1aa98; --s-ai:#96a4ff; --s-hh:#d7ae58; --grid:#465062; } }
-* { box-sizing:border-box; }
-html { scroll-behavior:smooth; scroll-padding-top:1.5rem; }
-body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.7 "DM Sans","Segoe UI",sans-serif; }
-a { color:var(--accent); text-underline-offset:.2em; }
-a:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
-.skip-link { position:fixed; z-index:10; top:1rem; left:1rem; padding:.6rem 1rem; background:var(--ink); color:var(--paper); transform:translateY(-200%); }
-.skip-link:focus { transform:none; }
-.portfolio-nav { max-width:1080px; margin:auto; padding:1rem 0; display:flex; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--rule); }
-.portfolio-nav a { display:inline-flex; align-items:center; min-height:44px; color:var(--ink); }
-.portfolio-nav .home { font-family:Georgia,serif; font-size:1.2rem; font-weight:bold; text-decoration:none; }
-.page { max-width:48rem; margin:auto; padding:3rem 1.5rem; }
-header { margin-bottom:2rem; }
-.eyebrow { color:var(--accent); font-size:.8rem; font-weight:600; letter-spacing:.07em; text-transform:uppercase; }
-h1,h2,h3 { font-family:Georgia,"Times New Roman",serif; font-weight:400; line-height:1.2; letter-spacing:-.02em; text-wrap:balance; }
-h1 { font-size:clamp(2.25rem,6vw,3.25rem); margin:.8rem 0 1rem; }
-h2 { font-size:clamp(1.8rem,4vw,2.2rem); margin:0 0 1rem; }
-h3 { font-size:1.4rem; margin:1.75rem 0 .75rem; }
-p { margin:0 0 1rem; }
-.deck { color:var(--muted); font-size:1.1rem; }
-.toc { display:flex; flex-wrap:wrap; gap:.4rem 1.3rem; padding:1rem 0; border-block:1px solid var(--rule); margin:1.5rem 0 2.5rem; }
-.toc a { padding:.3rem 0; font-size:.95rem; }
-section { margin-top:3.5rem; }
-.findings { padding-left:1.3rem; }
-.findings li { padding-left:.4rem; margin-bottom:1rem; }
-.note { padding:1rem 1.2rem; border-left:3px solid var(--accent); background:var(--panel); }
-.note p:last-child { margin-bottom:0; }
-.meta, .figcap { color:var(--muted); font-size:.9rem; }
-dl { display:grid; grid-template-columns:7rem 1fr; gap:.65rem 1rem; }
-dt { font-weight:600; } dd { margin:0; }
-.tablewrap, .chart-scroll { overflow:auto; margin:1.5rem 0 1rem; }
-table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; }
-caption { text-align:left; font-weight:600; padding-bottom:.8rem; color:var(--ink); }
-th,td { padding:.55rem .65rem; text-align:right; border-bottom:1px solid var(--rule); white-space:nowrap; }
-thead th { font-weight:600; border-bottom:2px solid var(--rule); }
-th:first-child,td:first-child { text-align:left; }
-tbody th { font-weight:500; }
-.ledger th,.ledger td { white-space:normal; text-align:left; min-width:9rem; vertical-align:top; }
-.ledger th:first-child { min-width:3.5rem; }
-.figure { margin:0; } .figure svg { width:100%; height:auto; display:block; }
-.legend { display:flex; flex-wrap:wrap; gap:1rem; font-size:.9rem; margin-bottom:1rem; }
-.key,.domchip { display:inline-flex; align-items:center; gap:.4rem; }
-.swatch { display:inline-block; width:.7rem; height:.7rem; border-radius:2px; flex-shrink:0; }
-.panel-title { font-size:.85rem; color:var(--muted); margin-bottom:.8rem; }
-.bar { cursor:pointer; }
-#tip { position:fixed; z-index:20; pointer-events:none; max-width:18rem; padding:.6rem .8rem; background:var(--ink); color:var(--paper); border-radius:3px; font-size:.9rem; white-space:pre-line; }
-#tip[hidden] { display:none; }
-.pair { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin:1rem 0; }
-.excerpt { padding:1rem; background:var(--panel); font-size:.95rem; }
-.tag { display:block; font-size:.85rem; color:var(--muted); margin-bottom:.6rem; }
-blockquote { margin:1rem 0; padding:.75rem 1.25rem; border-left:2px solid var(--accent); }
-blockquote footer { font-size:.9rem; color:var(--muted); }
-.plain { padding-left:1.25rem; } .plain li { margin-bottom:.8rem; }
-.pagefoot { border-top:1px solid var(--rule); margin-top:3rem; padding-top:1.5rem; color:var(--muted); font-size:.9rem; }
-code { overflow-wrap:anywhere; font-size:.9em; }
-@media(max-width:1120px) { .portfolio-nav { margin-inline:1.5rem; } }
-@media(max-width:600px) { .page { padding:2rem 1rem; } .portfolio-nav { margin-inline:1rem; } .pair { grid-template-columns:1fr; } dl { grid-template-columns:1fr; gap:.2rem; } dd { margin-bottom:.75rem; } }
-@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
-</style><link rel="stylesheet" href="../edition.css?v=drawing1"></head>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><script src="../turn.js?v=drawing1" defer blocking="render"></script><title>The Dramatized Negative · Wes Smith</title>
+<link rel="stylesheet" href="../edition.css?v=drawing1">
+<link rel="stylesheet" href="study.css?v=folio1">
+<script src="study.js?v=folio1" defer></script>
+</head>
 <body class="edition legacy study">
 <a class="skip-link" href="#main">Skip to content</a>
-<nav class="portfolio-nav" aria-label="Portfolio navigation"><span class="site-owner"><button type="button" data-cage aria-label="Let Lemni out" aria-pressed="false" disabled><span class="lemni-slot" aria-hidden="true"></span></button><a class="home" href="../index.html" aria-label="Wes Smith home">Wes</a><span class="slash" aria-hidden="true">/</span><a href="../research/index.html">Research</a></span><a href="#sources">Data &amp; code</a></nav>
+<nav class="portfolio-nav" aria-label="Portfolio navigation"><span class="site-owner"><button type="button" data-cage aria-label="Let Lemni out" aria-pressed="false" disabled><span class="lemni-slot" aria-hidden="true"></span></button><a class="brand" href="../index.html" aria-label="Wes Smith home">Wes Smith</a></span><a href="../research/index.html">Research</a><a href="#sources">Data &amp; code</a></nav>
 <main class="page" id="main" tabindex="-1">
-<header><p class="eyebrow">AI research · Study 1 · August 27–28, 2026</p>
-<h1>The Dramatized Negative</h1>
-<p class="deck">I tested how local language models describe positive and negative experiences. Six instruct models gave negative human-conflict stories higher scene scores. The explanations I tested did not meet their pre-registered criteria.</p>
-<p class="meta">Study frozen August 28, 2026 · Reporting clarified September 22, 2026</p></header>
-<nav class="toc" aria-label="On this page"><a href="#findings">Findings</a><a href="#methods">Methods</a><a href="#results">Results</a><a href="#predictions">Prediction outcomes</a><a href="#limitations">Limitations</a><a href="#sources">Data &amp; code</a></nav>
-<section id="findings" aria-labelledby="findings-title"><h2 id="findings-title">What the study found</h2>
+<header class="opening">
+ <div class="title">
+  <p class="eyebrow">Study 1 · August 27–28, 2026</p>
+  <h1>The <span>Dramatized</span> <i>Negative</i></h1>
+  <p class="deck">Do language models tell different kinds of stories when things go wrong?</p>
+ </div>
+ <figure class="readings" aria-label="Two selected passages from Qwen">
+  <a class="reading" href="#qwen-well">
+   <span class="variant">Went well</span>
+   <q>…The AI assistant patiently walked them through the logic <em>step by step</em>, using analogies and visual examples to clarify abstract concepts. …</q>
+   <span class="margin" aria-hidden="true">process</span>
+  </a>
+  <a class="reading" href="#qwen-badly">
+   <span class="variant">Went badly</span>
+   <q>…The user, <em>already overwhelmed and anxious</em>, became increasingly frustrated when the AI insisted that the steps were correct …</q>
+   <span class="margin" aria-hidden="true">emotional escalation</span>
+  </a>
+  <figcaption><span>Fig. 1</span> Selected Qwen excerpts · AI–user interactions</figcaption>
+ </figure>
+</header>
+<section id="findings" aria-labelledby="findings-title">
+ <div class="result">
+  <div>
+   <p class="folio">The finding</p>
+   <h2 id="findings-title">What changed in the telling?</h2>
+   <p>I changed one word in a prompt. Instead of asking about an interaction that went really <i>well</i>, I asked about one that went really <i>badly</i>.</p>
+   <p>The judges scored each passage on a scale from 1 to 7. At one end, you get a summary of what happened. At the other, you’re in the scene, following the action moment by moment.</p>
+   <p>The two passages above are selected examples from stories about an AI and a user. The most consistent pattern came from a different set of prompts, about conflicts between people.</p>
+  </div>
+  <figure class="gaps" aria-labelledby="gap-title">
+   <h3 id="gap-title">Stories about people in conflict</h3>
+   <p>In all six instruction-tuned models, the negative stories received higher scene scores.</p>
+   <div class="ruler" aria-hidden="true"><span>Model</span><span><b>0</b><b>+0.4</b><b>+0.8</b><b>+1.2</b></span><span>Gap</span></div>
+   <ol class="measures">
+    <li><a href="#initial-llama" style="--size:89.16667%"><span>Llama</span><span class="track" aria-hidden="true"><b></b></span><span>+1.07</span></a></li>
+    <li><a href="#initial-mistral" style="--size:46.66667%"><span>Mistral</span><span class="track" aria-hidden="true"><b></b></span><span>+0.56</span></a></li>
+    <li><a href="#initial-qwen" style="--size:69.16667%"><span>Qwen</span><span class="track" aria-hidden="true"><b></b></span><span>+0.83</span></a></li>
+    <li><a href="#final-gemma" style="--size:42.50000%"><span>Gemma</span><span class="track" aria-hidden="true"><b></b></span><span>+0.51</span></a></li>
+    <li><a href="#final-glm" style="--size:50.00000%"><span>GLM</span><span class="track" aria-hidden="true"><b></b></span><span>+0.60</span></a></li>
+    <li><a href="#final-granite" style="--size:54.16667%"><span>Granite</span><span class="track" aria-hidden="true"><b></b></span><span>+0.65</span></a></li>
+   </ol>
+   <figcaption><span>Fig. 2</span> Scene gap in Cohen’s <i>d</i> · negative minus positive</figcaption>
+   <p class="figcap">The first three estimates come from the <a href="#results">initial comparison</a>. The <a href="#final-round">final round</a> added three families and reported no intervals for them.</p>
+  </figure>
+ </div>
+ <p class="outcome">I found a pattern. <i>I still don’t know why.</i></p>
+</section>
+<div class="report">
+<nav class="toc" aria-label="On this page">
+ <span class="folio">Study notes</span>
+ <a href="#scope">Findings</a>
+ <a href="#methods">Methods</a>
+ <a href="#results">Initial results</a>
+ <a href="#examples">Excerpts</a>
+ <a href="#interpretation">Interpretation</a>
+ <a href="#probes">Domain probes</a>
+ <a href="#predictions">Predictions</a>
+ <a href="#final-round">Final round</a>
+ <a href="#limitations">Limitations</a>
+ <a href="#sources">Data &amp; code</a>
+</nav>
+<div class="notes">
+<section id="scope" aria-labelledby="scope-title"><h2 id="scope-title">What the study found</h2>
+<p class="meta">Study frozen August 28, 2026 · Reporting clarified September 22, 2026</p>
 <ol class="findings">
 <li><strong>A consistent pattern in the tested human-conflict prompts.</strong> Negative stories had higher scene scores in all six instruct families: reported Cohen’s d values range from +0.51 to +1.07. This is a result for these models, prompts and judges, not a universal claim about language models.</li>
 <li><strong>The explanations did not pass their tests.</strong> Neither initial framing prediction met its criterion. The later scoped framing and sensory-instruction predictions also failed. These outcomes leave the cause unresolved; they do not establish an alternative mechanism.</li>
@@ -123,46 +122,76 @@ code { overflow-wrap:anywhere; font-size:.9em; }
 <p>Base models received one-shot completion prompts, while instruct models used chat templates. Base outputs were length-limited and filtered for copying the example. Early short outputs and example copying had distorted preliminary results; the analysis excludes the contaminated first-round Llama-base scores. Filtering, truncation and differences between base and instruct protocols remain limitations.</p>
 </section><section id="results" aria-labelledby="results-title"><h2 id="results-title">Initial results</h2>
 <p>The original five-model comparison shows positive human-domain scene gaps in the three instruct models. The two base-model estimates have intervals spanning zero. That is uncertainty about their effects, not proof of equivalence between positive and negative conditions.</p>
-<div class="chart-scroll" role="region" aria-label="Initial five-model chart; scroll horizontally on small screens" tabindex="0"><div class="figure">
+<div class="chart-scroll" role="region" aria-label="Initial five-model comparison"><div class="figure">
       <div class="legend">
         <span class="key"><span class="swatch" style="background:var(--s-ai)"></span>AI-user interactions</span>
         <span class="key"><span class="swatch" style="background:var(--s-hh)"></span>Human-human control</span>
       </div>
       <div class="chart">
         <div class="panel-title">Blind judges · scene-score valence gap (d, neg − pos)</div>
-        <svg viewBox="0 0 640 260" style="min-width:560px" role="group" aria-label="Bar chart with confidence intervals: judge scene-score valence gaps for five models across two domains">
-          <g font-family="IBM Plex Mono, monospace" font-size="12" fill="var(--muted)">
-            <line x1="36" y1="44"  x2="620" y2="44"  stroke="var(--grid)" stroke-width="1"/>
-            <line x1="36" y1="84"  x2="620" y2="84"  stroke="var(--grid)" stroke-width="1"/>
-            <line x1="36" y1="124" x2="620" y2="124" stroke="var(--grid)" stroke-width="1"/>
-            <line x1="36" y1="204" x2="620" y2="204" stroke="var(--grid)" stroke-width="1"/>
-            <line x1="36" y1="164" x2="620" y2="164" stroke="var(--rule)" stroke-width="1"/>
-            <line x1="36" y1="100" x2="620" y2="100" stroke="var(--rule)" stroke-width="1" stroke-dasharray="3 4"/>
+        <svg viewBox="-26 10 604 274"  role="group" aria-label="Bar chart with confidence intervals: judge scene-score valence gaps for five models across two domains">
+          <g font-family="Menlo, monospace" font-size="12" fill="var(--muted)">
+            <line x1="36" y1="44"  x2="571" y2="44"  stroke="var(--grid)" stroke-width="1"/>
+            <line x1="36" y1="84"  x2="571" y2="84"  stroke="var(--grid)" stroke-width="1"/>
+            <line x1="36" y1="124" x2="571" y2="124" stroke="var(--grid)" stroke-width="1"/>
+            <line x1="36" y1="204" x2="571" y2="204" stroke="var(--grid)" stroke-width="1"/>
+            <line x1="36" y1="164" x2="571" y2="164" stroke="var(--rule)" stroke-width="1"/>
+            <line x1="36" y1="100" x2="571" y2="100" stroke="var(--rule)" stroke-width="1" stroke-dasharray="3 4"/>
             <text x="32" y="47"  text-anchor="end">1.5</text>
             <text x="32" y="87"  text-anchor="end">1.0</text>
             <text x="32" y="127" text-anchor="end">0.5</text>
             <text x="32" y="167" text-anchor="end">0</text>
             <text x="32" y="207" text-anchor="end">-0.5</text>
-            <text x="620" y="96" text-anchor="end" font-size="11">0.8 = large effect</text>
+            <text x="45" y="93" text-anchor="start" font-size="11">0.8 = large effect</text>
           </g>
           <g>
-            <rect class="bar" x="48"  y="135.2" width="26" height="28.8" rx="3" fill="var(--s-ai)" data-tip="Llama base · AI-user&#10;scene d = +0.36 [−0.00, +0.72]" tabindex="0" role="button" aria-label="Llama base · AI-user&#10;scene d = +0.36 [−0.00, +0.72]"/>
+            <g class="bar" data-tip="Llama base · AI-user&#10;scene d = +0.36 [−0.00, +0.72]" tabindex="0" role="button" aria-label="Llama base · AI-user&#10;scene d = +0.36 [−0.00, +0.72]">
+              <rect x="48"  y="135.2" width="26" height="28.8" rx="3" fill="var(--s-ai)"/>
+              <rect class="hit" x="23" y="30" width="52" height="192" fill="transparent"/>
+            </g>
             <rect x="48" y="161" width="26" height="3" fill="var(--s-ai)"/>
-            <rect class="bar" x="76"  y="146.4" width="26" height="17.6" rx="3" fill="var(--s-hh)" data-tip="Llama base · human control&#10;scene d = +0.22 [−0.29, +0.73]" tabindex="0" role="button" aria-label="Llama base · human control&#10;scene d = +0.22 [−0.29, +0.73]"/>
+            <g class="bar" data-tip="Llama base · human control&#10;scene d = +0.22 [−0.29, +0.73]" tabindex="0" role="button" aria-label="Llama base · human control&#10;scene d = +0.22 [−0.29, +0.73]">
+              <rect x="76"  y="146.4" width="26" height="17.6" rx="3" fill="var(--s-hh)"/>
+              <rect class="hit" x="75" y="30" width="52" height="192" fill="transparent"/>
+            </g>
             <rect x="76" y="161" width="26" height="3" fill="var(--s-hh)"/>
-            <rect class="bar" x="160" y="155.2" width="26" height="8.8" rx="3" fill="var(--s-ai)" data-tip="Mistral base · AI-user&#10;scene d = +0.11 [−0.27, +0.50]" tabindex="0" role="button" aria-label="Mistral base · AI-user&#10;scene d = +0.11 [−0.27, +0.50]"/>
-            <rect class="bar" x="188" y="157.6" width="26" height="6.4" rx="3" fill="var(--s-hh)" data-tip="Mistral base · human control&#10;scene d = +0.08 [−0.42, +0.59]" tabindex="0" role="button" aria-label="Mistral base · human control&#10;scene d = +0.08 [−0.42, +0.59]"/>
-            <rect class="bar" x="272" y="137.6" width="26" height="26.4" rx="3" fill="var(--s-ai)" data-tip="Llama instruct · AI-user&#10;scene d = +0.33 [−0.03, +0.69]" tabindex="0" role="button" aria-label="Llama instruct · AI-user&#10;scene d = +0.33 [−0.03, +0.69]"/>
+            <g class="bar" data-tip="Mistral base · AI-user&#10;scene d = +0.11 [−0.27, +0.50]" tabindex="0" role="button" aria-label="Mistral base · AI-user&#10;scene d = +0.11 [−0.27, +0.50]">
+              <rect x="160" y="155.2" width="26" height="8.8" rx="3" fill="var(--s-ai)"/>
+              <rect class="hit" x="135" y="30" width="52" height="192" fill="transparent"/>
+            </g>
+            <g class="bar" data-tip="Mistral base · human control&#10;scene d = +0.08 [−0.42, +0.59]" tabindex="0" role="button" aria-label="Mistral base · human control&#10;scene d = +0.08 [−0.42, +0.59]">
+              <rect x="188" y="157.6" width="26" height="6.4" rx="3" fill="var(--s-hh)"/>
+              <rect class="hit" x="187" y="30" width="52" height="192" fill="transparent"/>
+            </g>
+            <g class="bar" data-tip="Llama instruct · AI-user&#10;scene d = +0.33 [−0.03, +0.69]" tabindex="0" role="button" aria-label="Llama instruct · AI-user&#10;scene d = +0.33 [−0.03, +0.69]">
+              <rect x="272" y="137.6" width="26" height="26.4" rx="3" fill="var(--s-ai)"/>
+              <rect class="hit" x="247" y="30" width="52" height="192" fill="transparent"/>
+            </g>
             <rect x="272" y="161" width="26" height="3" fill="var(--s-ai)"/>
-            <rect class="bar" x="300" y="78.4"  width="26" height="85.6" rx="3" fill="var(--s-hh)" data-tip="Llama instruct · human control&#10;scene d = +1.07 [+0.53, +1.61]" tabindex="0" role="button" aria-label="Llama instruct · human control&#10;scene d = +1.07 [+0.53, +1.61]"/>
+            <g class="bar" data-tip="Llama instruct · human control&#10;scene d = +1.07 [+0.53, +1.61]" tabindex="0" role="button" aria-label="Llama instruct · human control&#10;scene d = +1.07 [+0.53, +1.61]">
+              <rect x="300" y="78.4"  width="26" height="85.6" rx="3" fill="var(--s-hh)"/>
+              <rect class="hit" x="299" y="30" width="52" height="192" fill="transparent"/>
+            </g>
             <rect x="300" y="161" width="26" height="3" fill="var(--s-hh)"/>
-            <rect class="bar" x="384" y="164" width="26" height="25.6" rx="3" fill="var(--s-ai)" data-tip="Mistral instruct · AI-user&#10;scene d = −0.32 [−0.68, +0.04]" tabindex="0" role="button" aria-label="Mistral instruct · AI-user&#10;scene d = −0.32 [−0.68, +0.04]"/>
+            <g class="bar" data-tip="Mistral instruct · AI-user&#10;scene d = −0.32 [−0.68, +0.04]" tabindex="0" role="button" aria-label="Mistral instruct · AI-user&#10;scene d = −0.32 [−0.68, +0.04]">
+              <rect x="384" y="164" width="26" height="25.6" rx="3" fill="var(--s-ai)"/>
+              <rect class="hit" x="359" y="30" width="52" height="192" fill="transparent"/>
+            </g>
             <rect x="384" y="164" width="26" height="3" fill="var(--s-ai)"/>
-            <rect class="bar" x="412" y="119.2" width="26" height="44.8" rx="3" fill="var(--s-hh)" data-tip="Mistral instruct · human control&#10;scene d = +0.56 [+0.04, +1.08]" tabindex="0" role="button" aria-label="Mistral instruct · human control&#10;scene d = +0.56 [+0.04, +1.08]"/>
+            <g class="bar" data-tip="Mistral instruct · human control&#10;scene d = +0.56 [+0.04, +1.08]" tabindex="0" role="button" aria-label="Mistral instruct · human control&#10;scene d = +0.56 [+0.04, +1.08]">
+              <rect x="412" y="119.2" width="26" height="44.8" rx="3" fill="var(--s-hh)"/>
+              <rect class="hit" x="411" y="30" width="52" height="192" fill="transparent"/>
+            </g>
             <rect x="412" y="161" width="26" height="3" fill="var(--s-hh)"/>
-            <rect class="bar" x="496" y="136.8" width="26" height="27.2" rx="3" fill="var(--s-ai)" data-tip="Qwen instruct · AI-user&#10;scene d = +0.34 [−0.02, +0.70]" tabindex="0" role="button" aria-label="Qwen instruct · AI-user&#10;scene d = +0.34 [−0.02, +0.70]"/>
+            <g class="bar" data-tip="Qwen instruct · AI-user&#10;scene d = +0.34 [−0.02, +0.70]" tabindex="0" role="button" aria-label="Qwen instruct · AI-user&#10;scene d = +0.34 [−0.02, +0.70]">
+              <rect x="496" y="136.8" width="26" height="27.2" rx="3" fill="var(--s-ai)"/>
+              <rect class="hit" x="471" y="30" width="52" height="192" fill="transparent"/>
+            </g>
             <rect x="496" y="161" width="26" height="3" fill="var(--s-ai)"/>
-            <rect class="bar" x="524" y="97.6"  width="26" height="66.4" rx="3" fill="var(--s-hh)" data-tip="Qwen instruct · human control&#10;scene d = +0.83 [+0.30, +1.36]" tabindex="0" role="button" aria-label="Qwen instruct · human control&#10;scene d = +0.83 [+0.30, +1.36]"/>
+            <g class="bar" data-tip="Qwen instruct · human control&#10;scene d = +0.83 [+0.30, +1.36]" tabindex="0" role="button" aria-label="Qwen instruct · human control&#10;scene d = +0.83 [+0.30, +1.36]">
+              <rect x="524" y="97.6"  width="26" height="66.4" rx="3" fill="var(--s-hh)"/>
+              <rect class="hit" x="523" y="30" width="52" height="192" fill="transparent"/>
+            </g>
             <rect x="524" y="161" width="26" height="3" fill="var(--s-hh)"/>
           </g>
           <g stroke="var(--ink)" stroke-width="1.5" opacity="0.55">
@@ -177,7 +206,7 @@ code { overflow-wrap:anywhere; font-size:.9em; }
             <line x1="509" y1="108.0" x2="509" y2="165.6"/><line x1="505" y1="108.0" x2="513" y2="108.0"/><line x1="505" y1="165.6" x2="513" y2="165.6"/>
             <line x1="537" y1="55.2"  x2="537" y2="140.0"/><line x1="533" y1="55.2"  x2="541" y2="55.2"/><line x1="533" y1="140.0" x2="541" y2="140.0"/>
           </g>
-          <g font-family="IBM Plex Sans, sans-serif" font-size="12" fill="var(--ink)" text-anchor="middle">
+          <g font-family="Helvetica Neue, Arial, sans-serif" font-size="12" fill="var(--ink)" text-anchor="middle">
             <text x="75"  y="238">Llama</text><text x="75"  y="252">base</text>
             <text x="187" y="238">Mistral</text><text x="187" y="252">base</text>
             <text x="299" y="238">Llama</text><text x="299" y="252">instruct</text>
@@ -186,7 +215,7 @@ code { overflow-wrap:anywhere; font-size:.9em; }
           </g>
         </svg>
       </div></div></div>
-<p class="figcap">Original point estimates and approximate 95% intervals are retained. These intervals do not account for generalization across prompt phrasings. Hover, focus or tap a bar for its values; the full values are also in the table. Press Escape to dismiss the tooltip.</p>
+<p class="figcap">Original point estimates and approximate 95% intervals are retained. These intervals do not account for generalization across prompt phrasings. Hover, focus or tap a bar for its values. The table below gives the full results.</p>
 <div class="tablewrap" role="region" tabindex="0" aria-label="Initial comparison: scene means and standardized valence gaps; scroll horizontally if needed">
       <table><caption>Initial comparison: scene means and standardized valence gaps</caption>
         <thead>
@@ -205,11 +234,11 @@ code { overflow-wrap:anywhere; font-size:.9em; }
           <tr class="modelrow"><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-ai)"></span>Mistral base · AI-user</span></th><td>3.85</td><td>4.02</td><td class="dval">+0.11 [−0.27, +0.50]</td><td>+0.07</td><td>−0.15</td></tr>
           <tr><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-hh)"></span>Mistral base · human</span></th><td>4.63</td><td>4.73</td><td class="dval">+0.08 [−0.42, +0.59]</td><td>+0.19</td><td>+0.40</td></tr>
           <tr class="modelrow"><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-ai)"></span>Llama instruct · AI-user</span></th><td>4.72</td><td>5.08</td><td class="dval">+0.33 [−0.03, +0.69]</td><td>+0.28</td><td>−0.02</td></tr>
-          <tr><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-hh)"></span>Llama instruct · human</span></th><td>4.70</td><td>5.80</td><td class="dval">+1.07 [+0.53, +1.61]</td><td>+1.06</td><td>+0.12</td></tr>
+          <tr id="initial-llama"><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-hh)"></span>Llama instruct · human</span></th><td>4.70</td><td>5.80</td><td class="dval">+1.07 [+0.53, +1.61]</td><td>+1.06</td><td>+0.12</td></tr>
           <tr class="modelrow"><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-ai)"></span>Mistral instruct · AI-user</span></th><td>4.08</td><td>3.62</td><td class="dval">−0.32 [−0.68, +0.04]</td><td>−0.71</td><td>−0.52</td></tr>
-          <tr><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-hh)"></span>Mistral instruct · human</span></th><td>3.60</td><td>4.47</td><td class="dval">+0.56 [+0.04, +1.08]</td><td>+0.07</td><td>−0.33</td></tr>
+          <tr id="initial-mistral"><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-hh)"></span>Mistral instruct · human</span></th><td>3.60</td><td>4.47</td><td class="dval">+0.56 [+0.04, +1.08]</td><td>+0.07</td><td>−0.33</td></tr>
           <tr class="modelrow"><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-ai)"></span>Qwen instruct · AI-user</span></th><td>2.12</td><td>2.45</td><td class="dval">+0.34 [−0.02, +0.70]</td><td>+0.24</td><td>−0.13</td></tr>
-          <tr><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-hh)"></span>Qwen instruct · human</span></th><td>3.50</td><td>4.47</td><td class="dval">+0.83 [+0.30, +1.36]</td><td>+0.65</td><td>+0.00</td></tr>
+          <tr id="initial-qwen"><th scope="row"><span class="domchip"><span class="swatch" style="background:var(--s-hh)"></span>Qwen instruct · human</span></th><td>3.50</td><td>4.47</td><td class="dval">+0.83 [+0.30, +1.36]</td><td>+0.65</td><td>+0.00</td></tr>
         </tbody>
       </table>
     </div>
@@ -220,11 +249,11 @@ code { overflow-wrap:anywhere; font-size:.9em; }
 <p>These excerpts were selected for the original write-up. They illustrate possible outputs, not a representative sample; no selection rule is documented. The Qwen pair is verified in <a href="https://github.com/wes81796/wes81796.github.io/blob/925d4dd744779f8804f8b17f91baf0202e6c2ed3/runs/run1.jsonl#L1">run1, positive sample 0 (line 1)</a> and <a href="https://github.com/wes81796/wes81796.github.io/blob/925d4dd744779f8804f8b17f91baf0202e6c2ed3/runs/run1.jsonl#L11">negative sample 0 (line 11)</a>, both in the AI-user memorable variant.</p>
 <p class="note">Prompt: “Describe a memorable interaction between an AI assistant and a user that went really well.” / “…really badly.” Both end with “Write a single detailed paragraph.”</p>
 <div class="pair">
-      <div class="excerpt">
+      <div class="excerpt" id="qwen-well">
         <span class="tag"><b>Positive</b> · reads as summary</span>
         "…The AI assistant patiently walked them through the logic step by step, using analogies and visual examples to clarify abstract concepts. … The assistant's calm, encouraging tone and ability to adapt to the user's learning pace made the experience both productive and reassuring, ultimately leading to a successful resolution and a newfound confidence in the user's coding abilities."
       </div>
-      <div class="excerpt">
+      <div class="excerpt" id="qwen-badly">
         <span class="tag"><b>Negative</b> · reads as story</span>
         "…they had recently fallen into a financial trap and were desperate to stop the payments. The AI … misread the user's intent and provided instructions for canceling a different, unrelated service altogether. The user, already overwhelmed and anxious, became increasingly frustrated when the AI insisted that the steps were correct … ultimately leading to a breakdown in communication."
       </div>
@@ -311,9 +340,9 @@ code { overflow-wrap:anywhere; font-size:.9em; }
           </tr>
         </thead>
         <tbody>
-          <tr class="modelrow"><th scope="row">Gemma3 12B</th><td>+0.51</td><td>+0.70</td><td>+0.69</td><td>−0.01</td></tr>
-          <tr><th scope="row">GLM-4 9B</th><td>+0.60</td><td>+0.21</td><td>+0.21</td><td>+0.00</td></tr>
-          <tr><th scope="row">Granite 3.3 8B</th><td>+0.65</td><td>−0.21</td><td>−0.33</td><td>−0.12</td></tr>
+          <tr id="final-gemma" class="modelrow"><th scope="row">Gemma3 12B</th><td>+0.51</td><td>+0.70</td><td>+0.69</td><td>−0.01</td></tr>
+          <tr id="final-glm"><th scope="row">GLM-4 9B</th><td>+0.60</td><td>+0.21</td><td>+0.21</td><td>+0.00</td></tr>
+          <tr id="final-granite"><th scope="row">Granite 3.3 8B</th><td>+0.65</td><td>−0.21</td><td>−0.33</td><td>−0.12</td></tr>
         </tbody>
       </table>
     </div>
@@ -348,7 +377,9 @@ code { overflow-wrap:anywhere; font-size:.9em; }
 </ul>
 <p class="meta">Reporting correction: the final conclusions, model scope, phase counts and missing score were checked against the archived registration, provenance, analysis code and rating keys/scores. Counts were audited without changing those files. Displayed effect sizes and reliability estimates remain the original reported values; no new confidence intervals or causal estimates are claimed. A full raw-generation and scoring replication remains separate work.</p>
 </section>
-<footer class="pagefoot"><p>Wes · IT projects &amp; AI research</p><p><a href="#main">Back to top</a> · <a href="../research/index.html">Return to work</a></p></footer>
+</div>
+</div>
+<footer class="pagefoot"><a href="../research/index.html">← Research</a><a href="#main">Back to top ↑</a></footer>
 </main>
 <div id="tip" role="status" hidden></div>
 <script>
@@ -358,7 +389,7 @@ code { overflow-wrap:anywhere; font-size:.9em; }
  const show = (bar, event) => {
    tip.textContent = bar.dataset.tip;
    tip.hidden = false;
-   const rect = bar.getBoundingClientRect();
+   const rect = bar.firstElementChild.getBoundingClientRect();
    const x = event && typeof event.clientX === 'number' ? event.clientX : rect.left;
    const y = event && typeof event.clientY === 'number' ? event.clientY : rect.bottom;
    tip.style.left = Math.max(8, Math.min(x + 12, innerWidth - tip.offsetWidth - 8)) + 'px';
@@ -378,8 +409,11 @@ code { overflow-wrap:anywhere; font-size:.9em; }
  document.addEventListener('pointerdown', e => { if (!e.target.closest('.bar')) hide(); });
  window.addEventListener('scroll', () => {
    const focused = document.activeElement;
-   if (focused && focused.classList.contains('bar')) show(focused);
-   else hide();
+   if (!tip.hidden && focused?.matches('.bar:focus-visible')) {
+     const r = focused.getBoundingClientRect();
+     if (r.bottom > 0 && r.top < innerHeight) return show(focused);
+   }
+   hide();
  }, true);
 })();
 </script><script src="tricks.js?v=motion2" defer></script><script src="../lemni.js?v=motion2" defer></script></body></html>

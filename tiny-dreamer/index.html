@@ -3,101 +3,113 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#3b434e" />
+    <meta name="theme-color" content="#f8f6ef" />
     <meta
       name="description"
       content="A small GPT pruning experiment. Compare test loss after equal training steps and at equal training loss across three seeds."
     />
     <style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><script src="../turn.js?v=drawing1" defer blocking="render"></script><title>Tiny Dreamer · Does pruning help?</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="../site.css?v=lemni1">
+    <link rel="stylesheet" href="../edition.css?v=drawing1">
+    <link rel="stylesheet" href="style.css?v=prune1">
     <script defer src="data.js"></script>
-    <script defer src="chart.js"></script>
-  <link rel="stylesheet" href="../edition.css?v=drawing1"></head>
-  <body class="edition legacy">
-    <header>
-      <div class="wrap">
-        <div class="mast">
-          <span class="site-owner"><button type="button" data-cage aria-label="Let Lemni out" aria-pressed="false" disabled><span class="lemni-slot" aria-hidden="true"></span></button><a class="home" href="../index.html" aria-label="Wes Smith home">Wes</a><span class="slash" aria-hidden="true">/</span><a href="../research/index.html">Research</a></span><a href="dreaming.html">II &nbsp; Dreaming →</a>
+    <script defer src="chart.js?v=prune1"></script>
+  </head>
+  <body class="edition legacy pruning">
+ <nav aria-label="Tiny Dreamer">
+  <span class="site-owner"><button type="button" data-cage aria-label="Let Lemni out" aria-pressed="false" disabled><span class="lemni-slot" aria-hidden="true"></span></button><a class="brand" href="../index.html">Wes Smith</a></span>
+  <a href="../research/index.html">Research</a>
+  <a href="index.html" aria-current="page"><span>I</span> Pruning</a>
+  <a href="dreaming.html"><span>II</span> Dreaming</a>
+ </nav>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Tiny <i>Dreamer<span>.</span></i></h1>
+          <p>Did pruning help a language model generalize, or did it just slow down learning?</p>
         </div>
-        <div class="intro">
-          <div>
-            <h1>Tiny Dreamer<span>.</span></h1>
-            <p>
-              Did pruning help a language model generalize, or did it just slow
-              down learning?
-            </p>
-          </div>
-          <svg class="tree" aria-hidden="true" viewBox="0 0 285 159">
-            <g fill="none" stroke="#bfcbd0" stroke-width="1.4">
-              <path
-                d="M6 81H46L102 42 170 22 255 10M46 81L102 120 170 100 255 89M102 42L170 62 255 74M102 120L170 139 255 128"
-              />
-              <path
-                stroke-dasharray="4 5"
-                opacity=".7"
-                d="M170 22L255 34M170 62L255 51M170 100L255 112M170 139L255 151"
-              />
+        <figure class="branch">
+          <div class="sheet">
+          <svg class="tree" aria-hidden="true" viewBox="0 0 285 164" fill="none" stroke="currentColor" stroke-linecap="round">
+            <g class="paths" stroke-width="1.15">
+              <path d="M6 81H46" />
+              <path d="M46 81C69 81 74 47 102 42" />
+              <path d="M46 81C69 81 74 115 102 120" />
+              <path d="M102 42C132 37 135 23 170 22" />
+              <path d="M102 42C134 42 140 61 170 62" />
+              <path d="M102 120C132 120 140 101 170 100" />
+              <path d="M102 120C129 123 144 138 170 139" />
+              <path d="M170 22C208 22 215 10 255 10" />
+              <path d="M170 62C209 63 219 74 255 74" />
+              <path d="M170 100C212 100 217 89 255 89" />
+              <path d="M170 139C208 139 219 128 255 128" />
             </g>
-            <g fill="#eef0f1">
-              <circle cx="46" cy="81" r="5" />
-              <circle cx="102" cy="42" r="4" />
-              <circle cx="102" cy="120" r="4" />
-              <circle cx="170" cy="22" r="4" />
-              <circle cx="170" cy="62" r="4" />
-              <circle cx="170" cy="100" r="4" />
-              <circle cx="170" cy="139" r="4" />
-              <circle cx="255" cy="10" r="3" />
-              <circle cx="255" cy="74" r="3" />
-              <circle cx="255" cy="89" r="3" />
-              <circle cx="255" cy="128" r="3" />
+            <g class="cuts" stroke="var(--accent)" stroke-dasharray="2 2.8" stroke-width=".85">
+              <path d="M170 22C208 22 215 34 255 34" />
+              <path d="M170 62C209 62 219 51 255 51" />
+              <path d="M170 100C212 100 217 112 255 112" />
+              <path d="M170 139C208 139 219 151 255 151" />
             </g>
-            <path
-              stroke="var(--accent-light)"
-              stroke-width="2.5"
-              d="M250 29l10 10m0-10l-10 10M250 46l10 10m0-10l-10 10M250 107l10 10m0-10l-10 10M250 146l10 10m0-10l-10 10"
-            />
+            <g class="nodes" fill="var(--paper)" stroke-width="1.3">
+              <circle cx="46" cy="81" r="4.5" fill="currentColor"/>
+              <circle cx="102" cy="42" r="3.5"/>
+              <circle cx="102" cy="120" r="3.5"/>
+              <circle cx="170" cy="22" r="3.5"/>
+              <circle cx="170" cy="62" r="3.5"/>
+              <circle cx="170" cy="100" r="3.5"/>
+              <circle cx="170" cy="139" r="3.5"/>
+              <circle cx="255" cy="10" r="2.35" fill="currentColor"/>
+              <circle cx="255" cy="74" r="2.35" fill="currentColor"/>
+              <circle cx="255" cy="89" r="2.35" fill="currentColor"/>
+              <circle cx="255" cy="128" r="2.35" fill="currentColor"/>
+            </g>
+            <g class="crosses" stroke="var(--accent)" stroke-width="1.45">
+              <path d="M251 30l8 8m0-8l-8 8"/>
+              <path d="M251 47l8 8m0-8l-8 8"/>
+              <path d="M251 108l8 8m0-8l-8 8"/>
+              <path d="M251 147l8 8m0-8l-8 8"/>
+            </g>
           </svg>
-        </div>
-      </div>
-    </header>
-    <main class="wrap">
-      <section id="explorer" aria-labelledby="question">
-        <div class="controls">
-          <div>
-            <h2 id="question">What should we hold equal?</h2>
-            <div role="group" aria-label="Comparison" class="switch">
-              <button aria-pressed="true" id="steps">Equal steps</button
-              ><button aria-pressed="false" id="loss">
-                Equal training loss
-              </button>
-            </div>
           </div>
-          <label
-            >Show
+          <figcaption><span class="fig">Fig. 1</span> Permanent pruning, illustrated.</figcaption>
+        </figure>
+      </div>
+      <section id="explorer" aria-labelledby="question">
+        <div class="lead">
+          <h2 id="question">What should we hold equal?</h2>
+          <p>I compared the models two ways. <em>The result flipped.</em></p>
+        </div>
+        <div class="controls">
+          <div role="group" aria-label="Comparison" class="switch">
+            <button type="button" aria-pressed="true" id="steps">Equal steps</button>
+            <button type="button" aria-pressed="false" id="loss">Equal training loss</button>
+          </div>
+          <label><span>Show</span>
             <select id="seed">
               <option value="all">Three-seed mean</option>
               <option value="42">Seed 42</option>
               <option value="43">Seed 43</option>
               <option value="44">Seed 44</option>
-            </select></label
-          >
+            </select>
+          </label>
         </div>
         <noscript
           >JavaScript is needed for the controls. All three seeds favor pruning
           at equal steps and favor PLAIN at equal training loss.</noscript
         >
         <div class="board">
-          <div class="figure">
+          <figure class="figure">
             <div class="legend">
               <strong>Test loss ↓</strong><span class="plain">PLAIN</span
               ><span class="pruned">PRUNED</span>
             </div>
             <div id="graph">
-              <svg role="img" id="plot"></svg>
-              <div id="tip" hidden></div>
+              <svg role="img" id="plot" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight Home End Escape"></svg>
+              <div id="tip" role="status" hidden></div>
             </div>
             <p class="axis">Training steps</p>
-          </div>
+            <figcaption><span class="fig">Fig. 2</span> <span id="caption"></span></figcaption>
+          </figure>
           <aside aria-live="polite" aria-atomic="true">
             <div class="kicker">Lower test loss</div>
             <h3 id="winner"></h3>
@@ -115,9 +127,7 @@
             <p id="note"></p>
           </aside>
         </div>
-        <div class="foot">
-          <span id="caption"></span><span>Loss in nats per token</span>
-        </div>
+
       </section>
       <section class="reading">
         <div>
@@ -182,10 +192,9 @@
         </div>
       </section>
     </main>
-    <footer class="wrap">
-      <a href="dreaming.html">Next · Dreaming →</a> &nbsp; / &nbsp;
-      Tiny Dreamer &nbsp; / &nbsp; PyTorch on Apple silicon &nbsp; / &nbsp;
-      3,087,360 parameters
+    <footer>
+      <span>Tiny Dreamer · PyTorch on Apple silicon · 3,087,360 parameters</span>
+      <a href="dreaming.html">II &nbsp; Dreaming →</a>
     </footer>
   <script src="tricks.js?v=motion2" defer></script><script src="../lemni.js?v=motion2" defer></script></body>
 </html>

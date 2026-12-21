@@ -21,7 +21,63 @@ function svg(tag, attrs, text) {
   return el;
 }
 
-function draw() {
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+function motion() {
+  if (reduce.matches) return false;
+  try { return sessionStorage.getItem("wes.lemni.paused") !== "1"; }
+  catch { return true; }
+}
+
+// Each fork is drawn only once its parent reaches the junction.
+function growTree() {
+  if (!motion()) return;
+  const tree = document.querySelector(".tree");
+  const lag = document.documentElement.hasAttribute("data-rebuild") ? 660 : 170;
+  const stage = i => Math.floor(Math.log2(i + 1));
+  tree.querySelectorAll(".paths path").forEach((el, i) => {
+    const len = el.getTotalLength();
+    el.animate([
+      {strokeDasharray:String(len),strokeDashoffset:String(len)},
+      {strokeDasharray:String(len),strokeDashoffset:"0"}
+    ], {delay:lag+stage(i)*210,duration:250,fill:"backwards",easing:"ease-out"});
+  });
+  tree.querySelectorAll(".nodes circle").forEach((el, i) => {
+    el.animate([{opacity:0},{opacity:1}],{delay:lag+stage(i)*210+126,duration:170,fill:"backwards"});
+  });
+  tree.querySelectorAll(".cuts path").forEach((el, i) => {
+    el.animate([{opacity:0},{opacity:1}],{delay:lag+640+i*33,duration:230,fill:"backwards"});
+  });
+  tree.querySelectorAll(".crosses path").forEach((el, i) => {
+    el.animate([{transform:"scale(0)"},{transform:"scale(1.14)",offset:.63},{transform:"scale(1)"}],
+      {delay:lag+915+i*57,duration:234,fill:"backwards"});
+  });
+}
+growTree();
+const drawn = () => plot.getAnimations({subtree:true}).forEach(a=>a.cancel());
+let pending = motion();
+let observer;
+function trace() {
+  if (!pending) return;
+  pending = false;
+  observer?.disconnect();
+  if (!motion()) return;
+  const bounds = plot.getBoundingClientRect();
+  if (bounds.bottom < 0) return;
+  const duration=865;
+  for (const line of plot.querySelectorAll("polyline")) {
+    line.animate([{clipPath:"inset(-20% 100% -20% 0)"},{clipPath:"inset(-20% 0 -20% 0)"}],
+      {duration,easing:"cubic-bezier(.32,.08,.32,1)",fill:"backwards"});
+  }
+  for (const marker of plot.querySelectorAll("circle")) {
+    marker.animate([{opacity:0},{opacity:1}],{duration:188,delay:duration-125,fill:"backwards"});
+  }
+}
+function stopTrace() {
+  pending=false;
+  observer?.disconnect();
+  drawn();
+}
+function draw(reverse=false) {
   const runs =
     $("seed").value === "all"
       ? Object.values(records)
@@ -64,7 +120,7 @@ function draw() {
       ").";
   $("caption").textContent = matched
     ? "The hollow marker estimates where PLAIN matched the pruned model’s training loss."
-    : "Both markers show measured endpoints. Switch to equal training loss to move PLAIN earlier.";
+    : "Both models after 16,000 steps. The filled dots mark measured test losses.";
   $("steps").setAttribute("aria-pressed", !matched);
   $("loss").setAttribute("aria-pressed", matched);
   $("tip").hidden = true;
@@ -110,40 +166,53 @@ function draw() {
       opacity,
     });
   }
+  // The intervening observations carry the plain endpoint back along
+  // its own measured line. Only the last, matched point is interpolated.
+  const tail = [match, ...paths[0].filter(p => p[0] > match[0])];
+  const walking = reverse === true && motion();
+  const path = matched ? [...tail].reverse() : tail;
+  const start = path[0][0], end = path.at(-1)[0];
+  const progress = p => (p[0]-start)/(end-start);
+  const timing = {duration:675,easing:"cubic-bezier(.36,.04,.25,1)",fill:"backwards"};
+  if (matched || walking) {
+    curve(tail,0,.18);
+    // A user-space edge keeps the cut aligned with the marker in both
+    // WebKit and Chrome, regardless of the width of the plot margins.
+    const clip = svg("clipPath", {id:"plain-edge",clipPathUnits:"userSpaceOnUse"});
+    const edge = svg("rect",{x:-w,y:0,width:w+x(pair[0][0])+1,height:h});
+    clip.append(edge);
+    curve([...paths[0].filter(p=>p[0]<match[0]), ...tail],0);
+    plot.lastElementChild.setAttribute("clip-path","url(#plain-edge)");
+    if (walking) edge.animate(path.map(p=>({
+      offset:progress(p),transform:"translateX("+(x(p[0])-x(end))+"px)"
+    })),timing);
+  } else curve(paths[0],0);
+  curve(paths[1],1);
   if (matched) {
-    curve([match, ...paths[0].filter((p) => p[0] > match[0])], 0, 0.2);
-    curve([...paths[0].filter((p) => p[0] < match[0]), match], 0);
-    line(x(match[0]), y(match[2]), x(match[0]), bottom, colors[0], {
-      "stroke-dasharray": "3 4",
-    });
-    label(x(match[0]), y(match[2]) - 16, "≈" + fmt(match[0]));
-  } else curve(paths[0], 0);
-  curve(paths[1], 1);
+    const marker=line(x(match[0]),y(match[2]),x(match[0]),bottom,colors[0],{"stroke-dasharray":"3 4"});
+    const estimate=label(x(match[0]),y(match[2])-17,"≈"+fmt(match[0]));
+    if(walking) for(const el of [marker,estimate]) el.animate([{opacity:0},{opacity:1}],{delay:496,duration:218,fill:"backwards"});
+  }
   pair.forEach(([s, , test], i) => {
-    const cx = x(s),
-      cy = y(test);
-    svg("circle", { cx, cy, r: 8, fill: "#fffefa" });
-    svg("circle", {
-      cx,
-      cy,
-      r: 5,
-      fill: matched && !i ? "white" : colors[i],
-      stroke: colors[i],
-      "stroke-width": 2.5,
-    });
+    const cx=x(s),cy=y(test);
+    const halo=svg("circle",{cx,cy,r:8,fill:"var(--paper)"});
+    const marker=svg("circle",{cx,cy,r:5,fill:matched&&!i?"var(--paper)":colors[i],stroke:colors[i],"stroke-width":2.25});
+    if(walking&&!i){
+      const frames=path.map(p=>({offset:progress(p),transform:"translate("+(x(p[0])-cx)+"px,"+(y(p[2])-cy)+"px)"}));
+      for(const el of [halo,marker]) el.animate(frames,timing);
+    }
   });
+  if(walking){
+    $("winner").animate([{opacity:.25,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}],
+      {duration:370,easing:"ease-out"});
+  }
   const guide = line(0, top, 0, bottom, "#637180", {
     "stroke-dasharray": "2 3",
     visibility: "hidden",
   });
-  plot.onpointermove = (event) => {
-    const rect = plot.getBoundingClientRect();
-    const mx = event.clientX - rect.left;
-    const nearest = paths[0].reduce(
-      (a, p, i) =>
-        Math.abs(x(p[0]) - mx) < Math.abs(x(paths[0][a][0]) - mx) ? i : a,
-      0,
-    );
+  let index=paths[0].length-1;
+  function inspect(nearest,below){
+    index=nearest;
     const step = paths[0][nearest][0],
       px = x(step);
     guide.setAttribute("x1", px);
@@ -165,7 +234,7 @@ function draw() {
         .join("\n");
     tip.hidden = false;
     tip.style.top =
-      (event.clientY - rect.top > h / 2 ? 12 : h - tip.offsetHeight - 22) +
+      (below ? 12 : h - tip.offsetHeight - 22) +
       "px";
     tip.style.left =
       Math.max(
@@ -176,20 +245,33 @@ function draw() {
         ),
       ) + "px";
   };
-  plot.onpointerleave = plot.onpointercancel = () => {
+  plot.onpointerdown = plot.onpointermove = event => {
+    if (pending || plot.getAnimations({subtree:true}).length) stopTrace();
+    const rect=plot.getBoundingClientRect(),mx=event.clientX-rect.left;
+    const nearest=paths[0].reduce((best,p,i)=>Math.abs(x(p[0])-mx)<Math.abs(x(paths[0][best][0])-mx)?i:best,0);
+    inspect(nearest,event.clientY-rect.top>h/2);
+  };
+  plot.onkeydown = event => {
+    if(event.key==="Escape"){plot.onblur();return;}
+    const next={Home:0,End:paths[0].length-1,ArrowLeft:index-1,ArrowRight:index+1}[event.key];
+    if(next==null)return;
+    stopTrace();event.preventDefault();
+    inspect(Math.max(0,Math.min(paths[0].length-1,next)),true);
+  };
+  plot.onpointerleave = plot.onpointercancel = plot.onblur = () => {
     guide.setAttribute("visibility", "hidden");
     $("tip").hidden = true;
   };
 }
-$("steps").onclick = () => {
-  matched = false;
-  draw();
-};
-$("loss").onclick = () => {
-  matched = true;
-  draw();
-};
-$("seed").onchange = draw;
+function compare(next) {
+  if (matched === next) return;
+  stopTrace();
+  matched = next;
+  draw(true);
+}
+$("steps").onclick = () => compare(false);
+$("loss").onclick = () => compare(true);
+$("seed").onchange = () => {stopTrace();draw()};
 const csv = [
   "seed,training_loss_target,plain_step_estimate,plain_test_estimate,plain_final_test,pruned_final_test",
 ];
@@ -210,4 +292,19 @@ $("download").href = URL.createObjectURL(
   new Blob([csv.join("\n") + "\n"], { type: "text/csv" }),
 );
 draw();
-new ResizeObserver(draw).observe(plot);
+let size=plot.clientWidth+":"+plot.clientHeight;
+new ResizeObserver(()=>{
+  const next=plot.clientWidth+":"+plot.clientHeight;
+  if(size!==next){size=next;draw();}
+}).observe(plot);
+if(pending&&window.IntersectionObserver){
+  observer=new IntersectionObserver(([entry])=>{
+    if(entry.isIntersecting&&entry.intersectionRatio>=.23) trace();
+  },{threshold:.23});
+  observer.observe(plot);
+}
+reduce.addEventListener("change",()=>{
+  stopTrace();
+  for(const a of document.querySelector(".tree").getAnimations({subtree:true}))a.cancel();
+});
+window.addEventListener("pagehide",stopTrace);
