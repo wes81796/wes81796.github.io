@@ -6,6 +6,12 @@
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const {width,values,step}=researchWeights
  const paper='#f8f6ef', ink='#213747', rust=getComputedStyle(document.body).getPropertyValue('--accent').trim()
+ // Pearl ink is a brief reflection on the moving fold. Use the same
+ // paper on either side of the wave, regardless of the sign of a weight.
+ const pearl=Array.from({length:65},(_,i)=>{
+  const t=i/64
+  return i?'rgb('+[248-44*t,246-24*t,239-9*t].map(Math.round).join(',')+')':paper
+ })
  const group=12, subdivisions=5
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
  const smooth=t=>t*t*(3-2*t)
@@ -37,7 +43,18 @@
  let stitch=null,poke=null,small=false
  // A traveling fold raises each strip to its measured height. Once it
  // settles, the ordinary rotation and picking use the unmodified mesh.
- let raiseAt=null,raisePace=1
+ let raiseAt=null,raisePace=1,arrival=null
+ canvas.addEventListener('lay-grid',({detail})=>{
+  arrival?.remove()
+  arrival=detail
+  raiseAt=null
+  elapsed=Math.max(elapsed,.86)
+  if(arrival){
+   selected=mouse=null
+   holdUntil=arrival.start+1780
+  }else canvas.parentElement.style.removeProperty('--graph-paper')
+  draw()
+ })
  document.addEventListener('reassemble',({detail:{pace}})=>{
   raisePace=pace
   if(!reduced.matches&&!field.patch&&!selected&&!stitch)raiseAt=performance.now()+295*pace
@@ -162,8 +179,21 @@
   ctx.setTransform(2,0,0,2,560,300)
   ctx.clearRect(-280,-150,560,300)
   ctx.lineJoin='round';ctx.lineCap='round'
+  // The travelling dots and this surface share a projection for the
+  // handoff. Hold the plane level until all the cross threads meet.
+  const ms=arrival?now-arrival.start:Infinity
+  if(arrival&&ms<1270){
+   arrival.paint(Math.max(0,ms),n,yaw,pitch,scale)
+   return
+  }
+  if(arrival){
+   if(!arrival.landed){arrival.remove();arrival.landed=true}
+   canvas.parentElement.style.setProperty('--graph-paper',smooth(clamp((ms-1270)/755,0,1)))
+  }
+  const ripple=!reduced.matches&&((arrival&&ms<2325)||raiseAt!==null)
+  const etched=smooth(clamp((ms-1270)/600,0,1))
   // Zero plane, projecting the two matrix indices.
-  ctx.lineWidth=.65;ctx.strokeStyle=ink;ctx.globalAlpha=.35
+  ctx.lineWidth=.65;ctx.strokeStyle=ink;ctx.globalAlpha=.35*etched
   ctx.setLineDash([2.6,4])
   for(const sign of [-1,1]){
    line(proj(sign*175,-195),proj(sign*175,195))
@@ -181,7 +211,13 @@
   const strand=coils.map(p=>local(p,box))
   for(const s of surface){
    s.x=(s.u*cos-s.v*sin)*scale
-   const rowLift=raiseAt===null?lift:smooth(clamp(((now-raiseAt)/raisePace-(s.u+175)*.6)/380,0,1))*open
+   // The far corner rises first. Positive and negative means keep their
+   // sign and only the displacement changes, never the underlying values.
+   const depth=arrival?(s.u*sin+s.v*cos)/(175*(Math.abs(sin)+Math.abs(cos))):0
+   const rowLift=arrival?smooth(clamp((ms-1280-255*(depth+1))/535,0,1))*open:
+    raiseAt===null?lift:smooth(clamp(((now-raiseAt)/raisePace-(s.u+175)*.6)/380,0,1))*open
+   // Shade only the changing part of the lift, not the resting relief.
+   if(ripple)s.sheen=4*rowLift*(1-rowLift)
    s.raised=s.height*rowLift
    s.y=((s.u*sin+s.v*cos)*rise-s.raised*elevation)*scale
    if(poke){
@@ -231,17 +267,28 @@
    const at=corner+m*(x*dx+y*dy),across=at+m*dx,down=at+m*dy
    ctx.beginPath()
    cross(at,dx);cross(across,dy,false);cross(down+m*dx,-dx,false);cross(down,-dy,false)
-   ctx.closePath();ctx.fillStyle=paper;ctx.fill()
+   ctx.closePath()
+   const sheen=ripple?(surface[at].sheen+surface[across].sheen+
+    surface[down].sheen+surface[down+m*dx].sheen)*.25:0
+   ctx.fillStyle=pearl[Math.round(64*sheen)]
+   ctx.fill()
    ctx.strokeStyle='rgba(32,53,69,.56)';ctx.lineWidth=.83;ctx.stroke()
    ctx.beginPath()
    for(let j=1;j<m;j++)cross(at+j*dy,dx)
+   ctx.globalAlpha=etched
    ctx.strokeStyle='rgba(32,53,69,.48)';ctx.lineWidth=.66;ctx.stroke()
+   ctx.globalAlpha=1
   }
   for(const node of nodes){
    if(node.hidden||node.i%n===0&&node.i/n<missing)continue
    const strong=Math.abs(node.value*field.scale)>43
    const empty=node.value===0
-   circle(node,strong?2.85:empty?1.95:1.32,empty?paper:strong?rust:ink,empty?ink:strong?paper:null)
+   if(etched<1&&(strong||empty)){
+    circle(node,1.32,ink)
+    ctx.globalAlpha=etched
+   }
+   circle(node,strong?1.32+1.53*etched:empty?1.95:1.32,empty?paper:strong?rust:ink,empty?ink:strong?paper:null)
+   ctx.globalAlpha=1
   }
   if(stitch&&stitch.fade){
    ctx.globalAlpha=stitch.fade
@@ -280,7 +327,7 @@
    note(describe(focus),r*268,-101,align,rust)
    if(!patch)note(focus.zeros+' of 144 zero',-r*268,132,r>0?'left':'right')
   }else{
-   ctx.globalAlpha=.78
+   ctx.globalAlpha=.78*smooth(clamp((ms-1610)/446,0,1))
    const side=small?1:-1,align=small?'right':'left'
    note(patch?label(patch,true):width+' × '+width,side*266,-125,align)
    note(patch?'individual weights':'12 × 12 means',side*266,-104,align,rust)
@@ -311,7 +358,7 @@
  }
  function animate(now){
   const delta=now-last
-  if(delta>=31||drag||transition||stitch){
+  if(delta>=31||drag||transition||stitch||arrival){
    const dt=Math.min(delta,65)/1000
    last=now;elapsed+=dt
    if(!mouse&&!selected&&!drag&&now>holdUntil&&!stitch&&!poke){
@@ -336,7 +383,7 @@
  document.addEventListener('visibilitychange',sync)
  reduced.addEventListener('change',sync)
  function inspect(e){
-  if(transition)return
+  if(transition||arrival)return
   elapsed=Math.max(elapsed,.86)
   mouse=local(e,canvas.getBoundingClientRect())
   const n=nearest(mouse)
@@ -345,6 +392,7 @@
  }
  canvas.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||transition)return
+  if(arrival)canvas.dispatchEvent(new CustomEvent('lay-grid',{detail:null}))
   inspect(e)
   drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,start:performance.now()}
   canvas.setPointerCapture(e.pointerId)

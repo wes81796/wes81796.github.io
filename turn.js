@@ -146,7 +146,21 @@
     upper:take(home?'.entrylink':'main>article,.spread h2,.essays article+article,.related'),
     lower:take(home?'.preview':'.spread h2',home?'Top':'Bottom'),
     nav:take('body>nav','Bottom'),foot:take('body>footer')}
+   // Carry the visible dot pattern in screen space, even after a scroll.
+   // The same 16 × 16 points are placed at cell centers on both pages.
+   const grid=home&&destination==='/research/'&&document.querySelector('.plate .space')
+   if(grid){
+    const b=grid.getBoundingClientRect()
+    if(visible(b)){
+     rules.dots={x:b.left+b.width/2,y:b.top+b.height/2,w:b.width,h:b.height}
+    }
+   }
    sessionStorage.setItem(key,JSON.stringify(rules))
+   if(rules.dots){
+    const old=grid.style.backgroundImage
+    grid.style.backgroundImage='none'
+    clear.push(()=>{grid.style.backgroundImage=old})
+   }
    for(const [el,prop,old] of lift){
     el.style[prop]='transparent'
     clear.push(()=>{el.style[prop]=old})
@@ -309,8 +323,9 @@
   const destination=entering?here:there
   const press=printed(destination)&&(!entering||!!window.printWriting)
   const bench=destination==='/software/'&&(!entering||!!window.buildWorkbench)
-  const live=press||bench
-  if(here===there || activation.navigationType==='traverse'&&(printed(here)||printed(there)||[here,there].includes('/software/'))){
+  const research=destination==='/research/'&&(entering?there:here)==='/'&&(!entering||!!window.buildResearch)
+  const live=press||bench||research
+  if(here===there || activation.navigationType==='traverse'&&(research||printed(here)||printed(there)||[here,there].includes('/software/'))){
    turn.ready.catch(()=>{})
    turn.skipTransition()
    return
@@ -351,7 +366,7 @@
     const sameWord = here==='/' && sections.includes(there) || there==='/' && sections.includes(here)
     const sheet = timing(sameWord,here==='/',detail.rules)
     if (live) {
-     const build=bench?'benchBuild':'press'
+     const build=research?'researchBuild':bench?'benchBuild':'press'
      root.dataset[build]=''
      clear.push(()=>{delete root.dataset[build]})
     }
@@ -360,7 +375,7 @@
     turn.ready.then(() => {
      if (cleanup !== restore) return
      if (live) {
-      const begin=bench?window.buildWorkbench:window.printWriting
+      const begin=research?window.buildResearch:bench?window.buildWorkbench:window.printWriting
       printing=begin(detail.word,detail.rules)
       if (printing) clear.push(printing.clean)
      }

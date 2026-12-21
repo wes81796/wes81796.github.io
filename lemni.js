@@ -1983,7 +1983,7 @@ function advancePath(u){
   previous=path.shift()
   // A slow frame can skip an entire bend. Keep its intermediate
   // points for the trailing coils instead of cutting through the word.
-  if(press?.essay)recordTrail(previous)
+  if(press&&(press.essay||network))recordTrail(previous)
  }
  if(path.length){
   const next=path[0],mix=(at-previous.at)/(next.at-previous.at);
@@ -2695,7 +2695,7 @@ function relax(dt60){
   // During the essay turns the head can travel farther in one frame
   // than the margin is wide. The measured trail already bounds the
   // following turns, so don't pin them to a spot in a moving line.
-  const onTrail=press?.essay&&lane&&trail.length>1&&winding>.45
+  const onTrail=press&&(press.essay||network)&&lane&&trail.length>1&&winding>.45
   if(winding>.04&&lane&&trail.length>1&&(opened||lane.drawn>.5)){
    const dx=p.x-lane.x,dy=p.y-lane.y,d=hypot(dx,dy);
    const guard=onTrail?6.7:scrolling?Math.min(8,base*.56):8
@@ -3242,7 +3242,7 @@ document.addEventListener('paper-departure',({detail:{clear,destination}})=>{
  actor.style.viewTransitionName='departing-lemni'
  clear.push(()=>{actor.style.viewTransitionName=old})
 })
-if(document.querySelector('.definition,.article-head,article .timeline,.workshop #machine')){
+if(network||document.querySelector('.definition,.article-head,article .timeline,.workshop #machine')){
  document.addEventListener('paper-arrival',({detail})=>{
   let state
   try{state=JSON.parse(sessionStorage.getItem(handKey));sessionStorage.removeItem(handKey)}catch{}
@@ -3284,13 +3284,13 @@ function climbEssay(s,source,head){
 function arriveWithInk(state,transition,clear){
  const essay=!!document.querySelector('.prose'),timeline=document.querySelector('article .timeline')
  const bench=document.querySelector('.workshop #machine')
- const numeral=bench||document.querySelector('.definition b, #moment circle, .byline [data-sort]')
+ const numeral=network||bench||document.querySelector('.definition b, #moment circle, .byline [data-sort]')
  if(!numeral)return
  const b=numeral.getBoundingClientRect()
  const h=document.querySelector('h1').getBoundingClientRect()
- const edge=bench?b:document.querySelector('.essays h2,.prose').getBoundingClientRect()
+ const edge=network||bench?b:document.querySelector('.essays h2,.prose').getBoundingClientRect()
  const nav=document.querySelector('nav').getBoundingClientRect()
- if(!b.width||b.top<0||(!bench&&b.bottom>innerHeight))return
+ if(!b.width||b.top<0||(!network&&!bench&&b.bottom>innerHeight))return
  cancelAnimationFrame(frame);clearTimeout(arrival);clearTimeout(scrollTimer)
  tidy();pet.reset();restEyes();grip=null;entrance=docking=null
  parked=entering=returning=false;opened=playing=madeEntrance=true;birth=1
@@ -3335,12 +3335,16 @@ function arriveWithInk(state,transition,clear){
  const perch=mobile?{x:nav.left+47,y:(nav.bottom+head)/2+1}
                   :{x:right+gap*.5,y:nav.top+nav.height*.43}
  const helping=bench&&b.width>185&&b.top+b.height*.43<innerHeight
- const rest=helping?{x:b.left+b.width*(mobile?.218:.246),y:b.top+b.height*(mobile?.22:.162)}:perch
- const size=helping?clamp(b.width*.092,28,51):Math.min(normal,mobile?clamp((head-nav.bottom)*.68,18,37):Math.min(nav.height*.44,Math.max(25,gap*.43)))
+ // The free spring can stay beside the question on a stacked layout.
+ // It has space to open there without growing into the heading.
+ const beside=network&&mobile&&following()&&b.top<innerHeight
+ const rest=beside?{x:b.right-Math.min(b.width*.17,73),y:b.top-38}:
+  helping?{x:b.left+b.width*(mobile?.218:.246),y:b.top+b.height*(mobile?.22:.162)}:perch
+ const size=beside?Math.min(32,normal):helping?clamp(b.width*.092,28,51):Math.min(normal,mobile?clamp((head-nav.bottom)*.68,18,37):Math.min(nav.height*.44,Math.max(25,gap*.43)))
  const underName=!mobile&&!following()?{right,bottom:nav.bottom}:null
  const lost=timeline?{x:point.x-Math.min(104,pageW*.23),y:point.y-24}:
   essay?{x:point.x+62,y:b.bottom+19}:{x:point.x+(mobile?40:87),y:edge.top-b.height*.55}
- const loose=bench||underName||essay&&!following()?null:timeline?document.createElement('span'):numeral.cloneNode(true)
+ const loose=network||bench||underName||essay&&!following()?null:timeline?document.createElement('span'):numeral.cloneNode(true)
  if(loose){
   const style=getComputedStyle(numeral)
   Object.assign(loose.style,{position:'fixed',display:'block',left:'0',top:'0',margin:'0',
@@ -3353,8 +3357,8 @@ function arriveWithInk(state,transition,clear){
  }
  const a=errand={kind:'typesetter',stage:'notice',look:state.word,aim:point}
  const scene=press={rest,perch,helping,point,lost,numeral,loose,b,normal,inkField,size,stride:extent,clearance:175,essay,timeline,
-  t:0,start:null,end:(bench?window.buildWorkbench:window.printWriting).duration/1000,extent,word:state.word,edge,nav,h,mobile,a,underName,bench}
- if(!bench){
+  t:0,start:null,end:(network?window.buildResearch:bench?window.buildWorkbench:window.printWriting).duration/1000,extent,word:state.word,edge,nav,h,mobile,a,underName,bench}
+ if(!network&&!bench){
   const observe=e=>{scene.reading=e.detail}
   document.addEventListener('type-position',observe,{once:true})
   clear.push(()=>document.removeEventListener('type-position',observe))
@@ -3385,6 +3389,9 @@ function arriveWithInk(state,transition,clear){
    const arc=source.x>rest.x?-1:1
    bendTo({x:source.x+arc*32,y:source.y-48},{x:rest.x-arc*78,y:rest.y-66},rest)
   }
+ }else if(beside){
+  const bank=Math.min(pageW-34,rest.x+38)
+  bendTo({x:source.x+vx*.56,y:source.y+vy*.12},{x:bank,y:rest.y+48},rest)
  }else if(state.parked&&source.y<nav.bottom+12){
   // Leave the little header berth under the name, already in motion.
   const low=nav.bottom+(mobile?13:18)
@@ -3411,7 +3418,7 @@ function arriveWithInk(state,transition,clear){
   bendTo(steerAt(.68,-.56),{x:rest.x,y:rest.y+Math.min(92,span*.35)},rest)
  }
  anticipation=.07
- scene.climb=helping?clamp(.48+travel/980,.73,1.22):bench&&mobile?clamp(.42+travel/850,.68,1.16):clamp(.44+travel/(mobile?555:810),.68,1.36)
+ scene.climb=beside?clamp(.39+travel/770,.59,.98):helping?clamp(.48+travel/980,.73,1.22):bench&&mobile?clamp(.42+travel/850,.68,1.16):clamp(.44+travel/(mobile?555:810),.68,1.36)
  if(essay&&!state.parked){
   anticipation=.015
   scene.climb=clamp(.28+travel/(mobile?630:1100),.57,1.35)
@@ -3446,7 +3453,7 @@ function endPress(swoop=false){
  outline=s.inkField;interest=0;idle=clock;peek=0
  if(!following())returnToSlot(swoop&&s.underName)
  else{
-  if(s.bench||s.essay)unfolding={at:clock,from:extent,to:s.normal}
+  if(network||s.bench||s.essay)unfolding={at:clock,from:extent,to:s.normal}
   else extent=s.normal
   release();armVisit();nextVisit=clock+3.2;driftClear()
  }
@@ -3468,7 +3475,7 @@ function typesetter(dt){
   if(!s.cleared&&t>.40&&(body.every(p=>p.y<h.top&&s.inkField.distance(p.x,p.y)>11)||t>2))s.cleared=t
   s.clearance=158*(1-part(.18,.66))+17*(s.cleared?1-part(s.cleared,s.cleared+.22):1)
  }
- if(s.bench&&mobile){
+ if((network&&!following()||s.bench)&&mobile){
   // A tall incoming sheet can leave the trailing loop below the subtitle
   // on a slow frame. Arm each obstacle only when the tail has passed.
   const clear=body.every(p=>p.y<h.top+12)
@@ -3539,7 +3546,7 @@ function typesetter(dt){
   advancePath(u)
   // Printing follows wall time. Keep the wake in step with the lead
   // if several animation frames went by between spring updates.
-  if(s.essay)winding=Math.max(winding,.94*ease((s.dropped?exit-dive:t-anticipation)/.36))
+  if(network||s.essay)winding=Math.max(winding,.94*ease((s.dropped?exit-dive:t-anticipation)/.36))
  }
  // Folding into a narrow perch changes the resting radius, never the
  // speed of the tip or the spacing of the wake it leaves for the tail.
@@ -3561,6 +3568,15 @@ function typesetter(dt){
   {x:s.edge.left+s.edge.width*(.5-.35*cos((t-1.55)*8)),y:s.edge.top+part(1.4,2.6)*130},part(1.33,1.64)):
   mix(watch,reading,part(2.1,2.31))
  let look=mix(scanning,next,beat(-.38,-.15))
+ if(network){
+  // Follow the plane tipping back, then the travelling front of peaks.
+  // He is a spectator, leaving every sampled height untouched.
+  const at=(x,y)=>({x:b.left+b.width*x,y:b.top+b.height*y})
+  look=mix(point,at(.68,.25),part(.24,1.18))
+  look=mix(look,at(.34,.74),part(1.25,2.21))
+  if(!s.sawPeak&&t>1.64){s.sawPeak=true;react('listen');ripple(.30)}
+  if(s.underName)look=mix(look,next,beat(-.18,0))
+ }
  if(s.bench){
   // His gaze tracks the sliding controls, then the little flag at the summit.
   const at=(x,y)=>({x:b.left+b.width*x,y:b.top+b.height*y})

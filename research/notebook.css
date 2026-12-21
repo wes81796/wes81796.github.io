@@ -73,3 +73,20 @@ article h2+p{text-wrap:balance}
 @media(min-width:761px){
  .pair button:first-child{padding-top:0}
 }
+
+/* Give the live dots, heading and visitor the first frame together.
+   Release native hit testing as soon as the old paper clears. */
+@media(prefers-reduced-motion:no-preference){
+ :root[data-research-build]::view-transition-group(*){--run:60ms;--pace:.065}
+ :root[data-research-build]::view-transition-group(root){--in:print-paper;--out:clear-desk}
+ :root[data-research-build]::view-transition-group(plate){--out:release-ink}
+ :root[data-research-build]::view-transition-group(departing-lemni){--out:hide-point}
+ :root[data-research-build]:not([data-sampling]) .notebook>:is(nav,main,footer,.type-proof){opacity:0}
+ :root[data-research-build] .engraving::before{opacity:var(--graph-paper,0)}
+}
+.notebook .flying-grid{position:fixed;pointer-events:none;z-index:1}
+@media screen and (prefers-reduced-motion:no-preference){
+ .notebook figure[data-awaiting]:not(:focus-within){opacity:0}
+ .notebook .reading-mark{position:absolute;height:1px;background:var(--rust);pointer-events:none;transform-origin:left}
+ .notebook figure[data-observing] .route path{transform-box:view-box;animation:none}
+}

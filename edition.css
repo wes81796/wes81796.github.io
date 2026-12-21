@@ -257,7 +257,7 @@ body.edition.night{--bg:#192126;--ink:#f2ecdf;--rule:#f2ecdf40;--accent:var(--ac
  .front .intro p+p{font-size:clamp(16px,4.45vw,20px);text-wrap:pretty}
  .front .plate{display:grid;grid-template-columns:minmax(0,1fr) 54%;align-items:center;
   gap:5%;margin:clamp(24px,7vw,38px) 0 0}
- .front .space{height:clamp(118px,36vw,274px);background-size:16px 16px;grid-column:2;grid-row:1}
+ .front .space{height:clamp(118px,36vw,274px);grid-column:2;grid-row:1;--dot-core:.53px;--dot-edge:.9px}
  .front .plate figcaption{display:block;grid-column:1;grid-row:1;padding:0}
  .front #call{display:block;text-align:left;font-size:clamp(23px,6.2vw,33px);line-height:1.16}
  .front #call span{display:block;font-size:11px;letter-spacing:.105em;margin-bottom:5px}

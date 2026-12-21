@@ -50,7 +50,12 @@ footer button:hover{text-decoration:underline;text-underline-offset:4px}
 /* The live type stays selectable and paints over the moving thread. */
 body>nav,body>main,body>footer{position:relative;z-index:3}
 .plate{margin:0;min-width:0}
-.space{position:relative;background:radial-gradient(circle at center,color-mix(in srgb,var(--ink) 16%,transparent) .8px,transparent 1px) center / 20px 20px}
+/* Figure 1 shares the overview's 16 × 16 sample centers. Keep even
+   half-cell margins so the crosshairs fall between the central rows. */
+.space{
+ position:relative;
+ background:radial-gradient(circle at center,color-mix(in srgb,var(--ink) 16%,transparent) var(--dot-core,.8px),transparent var(--dot-edge,1px)) 0 0 / 6.25% 6.25% round
+}
 .space svg{width:100%;height:100%;position:absolute;inset:0;overflow:visible;fill:none;stroke:currentColor;pointer-events:none}
 .axes{opacity:.14}.ticks{opacity:.6}
 .trace{stroke:var(--accent);stroke-width:1.3;stroke-dasharray:3 5;opacity:.08;transition:opacity .65s}
