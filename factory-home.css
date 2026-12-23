@@ -1,0 +1,80 @@
+/* A small working engraving beside the invitation. */
+.factory-entry {
+ --steel:#c6cfcf;
+ --brass:#d8b272;
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ align-items:center;
+ gap:4%;
+ padding:clamp(23px,2vw,32px) 0;
+ text-decoration:none;
+ color:var(--ink);
+ border-top:1px solid var(--ink);
+}
+.night .factory-entry{--steel:#364750;--brass:#906a42}
+.factory-entry:hover{color:var(--ink)}
+.factory-entry small{font:12px/1.5 var(--type);letter-spacing:.075em;color:var(--accent)}
+.factory-entry h2{
+ font:normal clamp(33px,4vw,56px)/1.08 var(--book);
+ letter-spacing:-.052em;
+ margin:8px 0 11px -.035em;
+ text-wrap:balance;
+}
+.factory-entry p{
+ font:clamp(17px,1.45vw,20px)/1.42 var(--book);
+ max-width:43ch;
+ text-wrap:balance;
+}
+#factory-link{
+ display:inline-flex;align-items:center;gap:.4em;
+ margin-top:15px;
+ color:var(--accent);
+ font:500 15px/1.45 var(--sans);
+ text-underline-offset:4px;
+}
+.factory-entry:is(:hover,:focus-visible) #factory-link{text-decoration:underline}
+.factory-press{display:block;width:100%;overflow:visible;pointer-events:none}
+.press-crank{transform:translateY(-6px)}
+@media(max-width:900px) and (min-width:761px){
+ .factory-entry{grid-template-columns:1.08fr 1fr;gap:3%}
+}
+@media(max-width:760px){
+ .factory-entry{grid-template-columns:auto;gap:15px;padding:22px 0 18px}
+ .factory-copy{display:contents}
+ .factory-entry h2{font-size:clamp(28px,9.2vw,45px);margin:-9px 0 -7px -.035em}
+ .factory-entry p{max-width:43ch}
+ .factory-press{grid-row:4;max-width:426px;justify-self:center}
+ #factory-link{margin:0;justify-self:start}
+}
+@media(prefers-reduced-motion:no-preference){
+ #factory-link span{transition:transform .25s ease}
+ .factory-entry:is(:hover,:focus-visible) #factory-link span{transform:translateX(.3em)}
+ .factory-entry:is(:hover,:focus-visible) .press-wheel{animation:factory-turn 1.6s ease-in-out}
+ .factory-entry:is(:hover,:focus-visible) .press-crank{animation:factory-push 1.6s ease-in-out}
+ .factory-entry:is(:hover,:focus-visible) .press-die{animation:factory-stamp 1.6s ease-in-out}
+ .factory-entry:is(:hover,:focus-visible) .press-steam{animation:factory-steam 1.6s ease-out}
+ .factory-entry:is(:hover,:focus-visible) .press-token{animation:factory-token 1.6s ease}
+ body:has(#motion[aria-pressed=true]) .factory-entry *{animation:none!important;transition:none}
+}
+/* 6-unit throw and a 48-unit connecting rod. */
+@keyframes factory-turn{to{transform:rotate(360deg)}}
+@keyframes factory-push{
+ 0%,100%{transform:translate(0,-6px) rotate(0)}
+ 34.6%{transform:translate(6px,0) rotate(7.18deg)}
+ 50%{transform:translate(0,6px) rotate(0)}
+ 65.4%{transform:translate(-6px,0) rotate(-7.18deg)}
+}
+@keyframes factory-stamp{0%,100%{transform:none}50%{transform:translateY(12px)}}
+@keyframes factory-steam{
+ 0%,46%{opacity:0;transform:translate(-7px,2px)}
+ 54%{opacity:.82}
+ 87%,100%{opacity:0;transform:translate(12px,-17px)}
+}
+@keyframes factory-token{
+ 0%,54%,100%{transform:none}
+ 68%{transform:translateY(-9px) rotate(7deg)}
+ 78%{transform:rotate(-4deg)}
+ 89%{transform:translateY(-2px) rotate(1deg)}
+}
+
+#factory-name{scroll-margin-top:clamp(94px,28dvh,310px)}

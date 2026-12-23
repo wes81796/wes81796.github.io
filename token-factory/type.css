@@ -1,0 +1,120 @@
+/* Station lettering and animated specimens. */
+#story{position:absolute;left:6.6vw;top:47.5%;transform:translateY(-50%);width:36vw;pointer-events:none;
+  --display:min(7.7vw,12.6dvh,160px);--copy:clamp(17px,min(1.72vw,2.84dvh),33px);
+  --space:min(2.6dvh,2vw);--print:min(4.45vw,7.1dvh,106px)}
+.guiding #drawing{mask-image:linear-gradient(90deg,rgba(0,0,0,var(--rim,0)) 36%,rgba(0,0,0,max(.035,var(--rim,0))) 41%,rgba(0,0,0,max(.7,var(--rim,0))) 48%,#000 54%),linear-gradient(0deg,rgba(0,0,0,var(--rim,0)) 6%,#000 16% 86%,rgba(0,0,0,var(--rim,0)) 98%);mask-composite:intersect}
+#follow-note{display:flex;align-items:center;gap:13px}
+#follow-note svg{flex:none;width:clamp(34px,min(3.9vw,6.1dvh),74px);fill:none;stroke:var(--ink);stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
+#follow-note svg .mark{stroke:var(--accent);stroke-width:1.9}
+#follow-note [data-sketch]{display:none}
+#follow-note .show{display:block}
+#chapter{font-size:clamp(10px,min(1vw,1.5dvh),16px);letter-spacing:.105em}
+#story-heading{margin:var(--space) 0 0 -.035em;font:400 var(--display)/.95 var(--book);letter-spacing:-.069em}
+#story-heading>span,#story-heading>i{display:block;white-space:nowrap;width:max-content;transform-origin:left center}
+#story-heading i{color:var(--accent);letter-spacing:-.075em}
+#story-heading span span,#story-heading i span{display:inline-block;white-space:pre}
+#follow-copy{font:400 var(--copy)/1.34 var(--book);letter-spacing:-.018em;margin:calc(var(--space)*1.15) 0 0;max-width:17em;text-wrap:pretty}
+#specimen{position:relative;width:max-content;max-width:100%;white-space:nowrap;font:italic var(--print)/1.12 var(--book);height:1.24em;letter-spacing:-.036em;margin:calc(var(--space)*1.07) 0 calc(var(--space)*.47);display:flex;align-items:center}
+#specimen .pieces{display:flex;align-items:center;transform-origin:left center;letter-spacing:-.016em}
+.pieces bdi{display:inline-block;position:relative}
+.pieces bdi.split{color:var(--accent)}
+.pieces bdi.split:before{content:'';position:absolute;left:-.24em;top:.13em;bottom:.1em;border-left:1.5px dashed var(--accent);transform:rotate(12deg) scaleY(var(--blade));transform-origin:top}
+#specimen .digits{display:flex;align-items:baseline;gap:.28em;font-size:.81em}
+.digits strong{font-weight:400;letter-spacing:-.04em}
+.digits em,.pairing em,.id-list{font:normal .54em var(--type);color:var(--accent);letter-spacing:.005em}
+.digits em b{font-weight:400;display:inline-block}
+.digits .one{color:var(--ink)}
+#specimen .pairing{display:flex;align-items:center;gap:.35em;font-size:.86em}
+.pairing i{color:var(--accent)}
+#specimen .engraving{color:var(--accent);font-style:normal;letter-spacing:-.05em}
+#specimen .engraving i{display:inline-block;color:var(--ink);margin-right:.3em;font-size:.94em}
+#story[data-scene="3"] #line-two span{font-variant-numeric:lining-nums}
+#specimen .id-list{font-size:.45em}
+.query{pointer-events:auto;display:flex;align-items:center;gap:10px;color:var(--accent);font:italic clamp(16px,min(1.36vw,2.43dvh),26px)/1.28 var(--book);width:max-content;min-height:44px}
+.query:hover,#free-learn:hover{color:var(--ink)}
+.query-plus{width:1.04em;height:1.04em;min-width:18px;min-height:18px;border:1px solid currentColor;position:relative;border-radius:50%;display:block}
+.query-plus:before,.query-plus:after{content:'';height:1px;width:51%;background:currentColor;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.query-plus:after{transform:translate(-50%,-50%) rotate(90deg)}
+#lesson,#record{color:var(--ink);border:0}
+#lesson{position:fixed;inset:0 auto 0 6.6vw;background:none;width:37vw;max-width:39em;margin:auto 0;max-height:85dvh;padding:9px 8px 9px 0;overflow:auto}
+#lesson::backdrop{background:transparent}
+#lesson h2{margin:.39em 0 .35em;font:400 clamp(40px,min(5vw,8dvh),96px)/1 var(--book);letter-spacing:-.058em;text-wrap:balance}
+#lesson p{margin:0 0 .75em;max-width:23em;font:400 clamp(17px,min(1.5vw,2.75dvh),30px)/1.35 var(--book);text-wrap:pretty}
+#lesson .example{display:block;font:italic clamp(21px,2.55vw,48px)/1.33 var(--book);color:var(--accent);margin:.6em 0;overflow-wrap:anywhere}
+#lesson-close{font-style:normal;font-size:16px}
+body:has(#lesson[open]) :is(#story,#live-note,#labels,#leaders){visibility:hidden}
+body:not(.guiding):has(#lesson[open]) #drawing{mask-image:linear-gradient(90deg,transparent 37%,black 60%)}
+body:has(dialog[open]) :is(#follow-picker,#wide,#follow-toggle,#replay,.transport,figcaption){opacity:.24}
+#record{--pad:clamp(20px,4vw,66px);position:fixed;width:min(1250px,93vw);max-height:88dvh;margin:auto;padding:0 var(--pad) var(--pad);scroll-padding-top:63px;background:var(--bg) url('../paper.svg');box-shadow:0 12px 60px #16202d1b;overscroll-behavior:contain}
+#record::backdrop{background:#222f4055;backdrop-filter:blur(4px)}
+#record .record-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:2;min-height:56px;padding:5px 0;background:var(--bg) url('../paper.svg');border-bottom:1px solid var(--rule);margin-bottom:clamp(14px,2.4vw,28px)}
+#record-close{display:flex;align-items:center;justify-content:flex-end;gap:8px;height:44px;padding:0 3px 0 9px;flex:none}
+#record-close:focus-visible{outline-offset:0}
+@media(max-width:440px){
+  #record .record-bar .overline{font-size:9px;letter-spacing:.035em}
+  #record-title{margin:0;font-size:clamp(34px,10.6vw,44px)}
+  #record .notation{font-size:13px}
+  #record .join{min-height:34px}
+}
+.paper-only .notation .instructions,.paper-only .notation:has(#symbols[hidden]){display:none}
+.paper-only #record button:disabled{cursor:text;color:inherit;opacity:1}
+
+#record-close span{font:26px var(--book)}
+#record .sample{margin-top:24px;max-width:100%}
+#record .notation{margin-top:18px}
+.paper-only #record-close{display:none}
+.paper-only #record[open]{position:absolute;inset:calc(var(--top) + 53px) var(--gutter) var(--foot);width:auto;max-height:calc(100dvh - var(--top) - var(--foot) - 53px);overflow:auto}
+.paper-only #record .record-bar{min-height:40px;margin-bottom:8px}
+.paper-only #record #noGL{padding:6px 0 16px;margin:0;font:italic 17px/1.3 var(--book);text-align:left;color:var(--muted)}
+#record-title:focus,#lesson-title:focus{outline:none}
+@media(prefers-reduced-motion:no-preference){
+  .query-plus{transition:transform .35s}
+  .query:hover .query-plus{transform:rotate(90deg)}
+  #lesson[open]>*,#record[open]{animation:open-page .36s ease-out both}
+  #lesson[open]>*:nth-child(n+2){animation-delay:.075s}
+  @keyframes open-page{from{opacity:0;transform:translateY(12px)}}
+  .transport{transition:opacity .34s}
+  .guiding.quiet .transport:not(:hover,:focus-within){opacity:.54}
+}
+@media(max-aspect-ratio:11/10){
+  #story{left:7vw;width:86vw;top:max(8dvh,57px);transform:none;--display:min(12vw,7.7dvh);--copy:clamp(16px,min(4.6vw,2.35dvh),25px);--space:min(1.55dvh,3.1vw);--print:min(8.4vw,4.4dvh)}
+  #story-heading{margin-top:calc(var(--space)*.55)}
+  #follow-note{gap:9px}
+  #follow-note svg{width:clamp(29px,4.35dvh,48px)}
+  #follow-copy{max-width:21em;line-height:1.25;margin-top:var(--space)}
+  #specimen{margin-top:calc(var(--space)*.82);margin-bottom:0;max-width:52%;height:1.36em}
+  #learn{position:absolute;right:0;bottom:0;font-size:clamp(14px,2.1dvh,20px);gap:7px}
+  #lesson{inset:0 0 auto;padding:8dvh 7vw 5dvh;margin:0;width:100vw;max-width:none;max-height:68dvh;background:linear-gradient(var(--bg) 91%,transparent)}
+  #lesson h2{font-size:clamp(34px,7.4vw,67px)}
+  #lesson p{font-size:clamp(16px,2.1dvh,23px);max-width:32em}
+  #lesson .example{font-size:clamp(21px,3dvh,38px)}
+  .guiding #drawing{mask-image:linear-gradient(0deg,rgba(0,0,0,var(--rim,0)) 5%,#000 14% 52%,rgba(0,0,0,var(--rim,0)) 58%)}
+  body:not(.guiding):has(#lesson[open]) #drawing{mask-image:linear-gradient(0deg,black 27%,transparent 48%)}
+}
+@media(max-aspect-ratio:11/10) and (max-height:720px){
+  #story{top:max(8.5dvh,51px);--display:min(11.6vw,7dvh);--copy:15px;--space:1.1dvh}
+  #follow-note svg{width:25px}
+  #learn{min-height:38px}
+  #lesson{padding-top:5dvh}
+  #lesson p{font-size:15px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:535px){
+  #story{--space:1.7dvh;--copy:clamp(13px,3.6dvh,17px);--display:min(7.65vw,11.7dvh);--print:7.8dvh;top:49%;width:38vw}
+  #chapter{font-size:9px}
+  #follow-note svg{width:25px}
+  #learn{min-height:31px;font-size:14px}
+  #lesson{max-height:90dvh}
+  #lesson p{font-size:15px}
+}
+
+@media(prefers-reduced-motion:no-preference){
+  body[data-mode=line] :is(#replay,#follow-toggle,#follow-picker){animation:set-controls .45s both}
+  @keyframes set-controls{from{opacity:0}}
+}
+@media(max-aspect-ratio:11/10) and (max-height:640px){
+  #story{--display:min(11.3vw,6.4dvh);--copy:14px;--space:1dvh}
+  #lesson{padding-top:3dvh}
+  #lesson h2{font-size:29px}
+  #lesson p{font-size:14px}
+  #follow-copy{max-width:none}
+}

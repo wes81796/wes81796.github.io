@@ -1,0 +1,74 @@
+/* The print lives inside the projected glass, including the interactive key. */
+/* Only feather the edges behind the overlaid transport and navigation. */
+.on-rail #drawing{
+  --crown:min(14vh,calc(var(--top) + 66px));
+  --sill:min(14vh,calc(var(--foot) + 67px));
+  mask-image:linear-gradient(to bottom,transparent,#0001 calc(var(--crown)*.55),black var(--crown),
+    black calc(100% - var(--sill)),#0001 calc(100% - var(--sill)*.55),transparent);
+}
+@media(max-aspect-ratio:11/10){
+  .on-rail #drawing{--crown:6vh;--sill:min(11vh,calc(var(--foot) + 58px))}
+}
+.on-rail #story,.on-rail #lesson{
+  position:absolute;inset:0 auto auto 0;margin:0;width:var(--fw);height:var(--fh);
+  max-height:none;max-width:none;box-sizing:border-box;
+  transform-origin:0 0;transform:var(--face);background:none;
+  overflow:hidden;
+}
+.on-rail #story{
+  --display:clamp(47px,calc(var(--fh)*.173),76px);
+  --copy:clamp(18px,calc(var(--fh)*.055),23px);
+  --print:calc(var(--fh)*.112);
+  --space:calc(var(--fh)*.036);
+  padding:calc(var(--fh)*.056) calc(var(--fw)*.061) 0;
+  cursor:pointer;pointer-events:auto;
+}
+.on-rail #follow-note{height:calc(var(--fh)*.079);gap:10px}
+.on-rail #follow-note svg{width:calc(var(--fh)*.103)}
+.on-rail #chapter{font-size:13px;letter-spacing:.085em}
+.on-rail #story-heading{margin:var(--space) 0 0 -.034em;line-height:.94}
+.on-rail #follow-copy{max-width:none;margin-top:var(--space);font-size:var(--copy);line-height:1.21;letter-spacing:-.018em}
+.on-rail #specimen,.on-rail #learn{position:absolute;margin:0;bottom:calc(var(--fh)*.046);height:calc(var(--fh)*.152)}
+.on-rail #specimen{left:calc(var(--fw)*.061);max-width:46%;font-size:var(--print)}
+.on-rail #learn{min-height:0;right:calc(var(--fw)*.067);font-size:20px;gap:9px}
+.on-rail #lesson{position:fixed;top:0;left:0;right:auto;bottom:auto;max-height:none;animation:none;padding:calc(var(--fh)*.05) calc(var(--fw)*.059);overflow:auto;overscroll-behavior:contain}
+.on-rail #lesson[open]{display:flex;flex-direction:column;align-items:flex-start}
+.on-rail #lesson[open]> *{flex:none}
+.on-rail #lesson-chapter{font-size:13px}
+.on-rail #lesson h2{font-size:calc(var(--fh)*.097);margin:.24em 0}
+.on-rail #lesson p{font-size:20px;line-height:1.2;max-width:none;margin:0 0 .34em}
+.on-rail #lesson .example{font-size:28px;margin:.17em 0}
+.on-rail #lesson-close{margin-top:auto;font-size:18px;min-height:36px}
+.on-rail #lesson-close:focus-visible{outline-offset:1px}
+@media(max-aspect-ratio:11/10){
+  .on-rail #story{--print:36px;--display:calc(var(--fh)*.163);--space:calc(var(--fh)*.027);--copy:18px}
+  .on-rail #learn{font-size:18px;gap:6px}
+  .on-rail #chapter{font-size:12px}
+  .on-rail #lesson{padding:calc(var(--fh)*.032) calc(var(--fw)*.058)}
+  .on-rail #lesson-chapter{display:none}
+  .on-rail #lesson p{font-size:17px;line-height:1.16;margin:0 0 .32em}
+  .on-rail #lesson h2{font-size:29px;margin:.13em 0 .21em}
+  .on-rail #lesson .example{font-size:25px;margin:.17em 0;line-height:1.12}
+  .on-rail #lesson-close{min-height:33px;font-size:18px}
+}
+
+#labels button.working{color:var(--accent)}
+#leaders .working path{stroke:var(--accent);stroke-width:1.65px;stroke-opacity:1}
+#leaders .working circle{r:5px}
+
+/* Leave a line for the example while the paper passes the blade. */
+.on-rail #line-two:empty{height:.94em}
+.on-rail #chapter{white-space:nowrap;letter-spacing:.052em}
+.on-rail #follow-copy{line-height:1.18}
+.on-rail #story-heading span span,.on-rail #story-heading i span{padding-bottom:.025em}
+.on-rail #specimen .pairing bdi{unicode-bidi:isolate}
+
+.on-rail #lesson[open]{padding-bottom:calc(var(--fh)*.03)}
+.on-rail #lesson[open] #explanation{max-width:100%}
+.on-rail #lesson-close{flex-shrink:0;line-height:1.05}
+.on-rail #lesson[open] .example{line-height:1.15;text-wrap:balance}
+@media(max-aspect-ratio:11/10){
+  .on-rail #lesson[open] .example{font-size:23px}
+  .on-rail #lesson[open]{padding-bottom:calc(var(--fh)*.028)}
+  .on-rail #lesson[open] p:last-child{margin-bottom:0}
+}
