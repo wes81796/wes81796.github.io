@@ -66,7 +66,7 @@ function startFactory(T,renderer,$,input){
   const belt=buildConveyor(K,line)
   const main=document.querySelector('main'),body=document.body
   let mode='compose',clock=0,bounds=null
-  let run,opening,tongue,feed,pieces,openingLength,duration,sentence=[]
+  let run,flow,opening,tongue,feed,pieces,openingLength,duration,sentence=[]
   const mix=(a,b,t)=>a+(b-a)*t
   const stations=[
     {x:plant.knife,y:4.46,z:-1.48,name:'Group cutter',small:'Cutter',builder:buildCutter,aim:[-2.1,2.83,-.05]},
@@ -88,7 +88,7 @@ function startFactory(T,renderer,$,input){
   }
   let view={...standard(),pan:0,up:0,zoom:1,dx:0,dy:0},target={...view},blend=0
   let tour=null,guiding=false,startWord=null,bookmark=null
-  let looping=false,reloading=false,panning=false
+  let looping=false,panning=false
   const repeatButton=$('loop'),panButton=$('pan'),jumpButton=$('jump-work')
   const picker=$('follow-word'),tourButton=$('follow-toggle')
   const sketches=Array.from($('follow-note').querySelectorAll('g'))
@@ -232,7 +232,7 @@ function startFactory(T,renderer,$,input){
     tour=bookmark=null
     tourButton.hidden=true
     picker.replaceChildren()
-    run=opening=tongue=feed=pieces=null
+    run=flow=opening=tongue=feed=pieces=null
     sentence=[]
     $('sequence').replaceChildren()
     $('entries').replaceChildren()
@@ -240,13 +240,14 @@ function startFactory(T,renderer,$,input){
   function prepareRun(plan){
     clearRun()
     run=plan
+    flow=freeLine(plan)
     duration=plan.duration
     $('time').max=duration
     $('time').parentElement.style.setProperty('--strokes',Math.min(28,plan.tokens.length+plan.stages.length))
     tongue=group(scene,0,0,0,true)
     feed=group(scene,0,0,0,true)
     const paper=inkKit(T,K.scale)
-    pieces=buildPieces(paper,feed,plan)
+    pieces=buildPieces(paper,feed,plan,flow)
     opening=buildOpening(paper,tongue,feed,plan.groups)
     openingLength=opening.duration
     paper.bake(tongue)
@@ -270,8 +271,32 @@ function startFactory(T,renderer,$,input){
     tourButton.dataset.action=done?'explore':guiding?'out':'in'
     tourButton.title=done?'Repeat this prompt with a free camera':guiding?'Explore the whole machine':bookmark?'Follow the current operation':'Follow the first group'
   }
+  function setDuration(){
+    duration=guiding?run.duration:looping?flow.period:flow.duration
+    $('time').max=duration
+    $('time').setAttribute('aria-label',looping?'Position in the current feed':'Position in prompt')
+  }
+  // Only the paper counter wraps. A new strip inherits the actual
+  // availability of the rollers, wrists, pusher and die from the last.
+  function advanceLine(ms){
+    elapsed=ms
+    while(looping&&elapsed>=flow.period){
+      elapsed-=flow.period
+      flow.next()
+      setDuration()
+    }
+  }
   function setLoop(on){
+    const done=elapsed>=duration&&!looping
     looping=on
+    if(flow&&!guiding){
+      if(done&&on){
+        flow.restart(true)
+        elapsed=0
+      }
+      setDuration()
+      if(on)advanceLine(elapsed)
+    }
     repeatButton.setAttribute('aria-pressed',String(on))
     repeatButton.querySelector('span').textContent=on?'Looping':'Loop prompt'
     repeatButton.title=on?'Stop after this run':'Explore this prompt on repeat'
@@ -286,13 +311,14 @@ function startFactory(T,renderer,$,input){
   }
   repeatButton.onclick=()=>{
     setLoop(!looping)
-    if(looping&&!active&&!reduce.matches)play(true)
+    if(!active)play(looping&&!reduce.matches)
     wake()
   }
   panButton.onclick=()=>setPan(!panning)
   function setGuide(on){
     if(on){setLoop(false);setPan(false)}
     guiding=on
+    if(run)setDuration()
     body.classList.toggle('guiding',on)
     body.classList.toggle('on-rail',on)
     $('story').hidden=$('follow-picker').hidden=$('follow-note').hidden=!on
@@ -308,10 +334,10 @@ function startFactory(T,renderer,$,input){
     startWord=i
     const task=run.jobs[i]
     // Picking the leading group of a new length includes its feed motion.
-    reloading=false
-    elapsed=task.cut.work
     bookmark=null
     setGuide(true)
+    elapsed=task.cut.work
+    tourAction()
     direct(run.frameAt(elapsed))
     play(!reduce.matches)
     last=0
@@ -323,11 +349,33 @@ function startFactory(T,renderer,$,input){
   }
   function detach(){
     if(!guiding)return
+    const done=elapsed>=duration
+    const state=run.forGuide(run.frameAt(elapsed),startWord)
     bookmark=true
+    flow.restart()
     setGuide(false)
+    elapsed=done?flow.duration:translate(state,flow)
     // Start orbiting exactly where the tour left off.
     Object.assign(target,view)
     wake(true)
+  }
+  // Preserve the operation being watched, not a percentage of the much
+  // longer tour. Other machines can now be working at the same time.
+  function translate(f,to){
+    const j=to.jobs[f.j.number]
+    const step=[j.cut,j.roll,j.arm,to.stamps[f.index]][f.station]
+    if(f.time<0)return step.work+Math.max(f.time,-step.receive)
+    if(f.station===0){
+      const since=f.time-f.step.lead
+      return Math.min(step.ready,Math.max(step.work,step.work+step.lead+since))
+    }
+    if(f.station===2&&f.time>=f.step.action){
+      // The jig can finish before the dock frees up. Match the actual
+      // handoff, independent of how long either clock spent waiting.
+      const unload=Math.max(0,f.ms-f.step.ready)
+      return Math.min(step.loaded,step.ready+unload)
+    }
+    return Math.min(step.end,step.work+f.time)
   }
   picker.onchange=()=>follow(Number(picker.value))
   tourButton.onclick=()=>{
@@ -336,12 +384,19 @@ function startFactory(T,renderer,$,input){
       select(-1)
       if(done){
         setLoop(true)
-        if(!reduce.matches)play(true)
+        play(!reduce.matches)
       }
       return
     }
     if(!bookmark&&elapsed===0){follow(0);startWord=null;return}
+    const state=flow.frameAt(elapsed)
+    const visible=state.lanes[focus]
+    const watched=visible?.busy?visible:state
+    const resume=elapsed>=duration&&!looping?run.duration:translate(watched,run)
+    startWord=watched.j.number
     setGuide(true)
+    elapsed=resume
+    tourAction()
     direct(run.frameAt(elapsed))
     last=0
     controls()
@@ -371,8 +426,9 @@ function startFactory(T,renderer,$,input){
   }
   function showStage(stageIndex,group,step){
     detach()
-    reloading=false
-    elapsed=stageIndex===2?run.joinAt(group,step):stageIndex===1?run.byteAt(group,step):run.cutTime(group,step)
+    flow.restart()
+    setDuration()
+    advanceLine(stageIndex===2?flow.joinAt(group,step):stageIndex===1?flow.byteAt(group,step):flow.cutTime(group,step))
     select(stageIndex)
     play(false)
     stage.scrollIntoView({block:'center',behavior:'instant'})
@@ -447,7 +503,7 @@ function startFactory(T,renderer,$,input){
       ((span*z+6.65*x)*Math.sin(e)+7.2*Math.cos(e)+1.5)*w/h)
   }
   function currentToken(){
-    return inspect?inspectedIndex:run.frameAt(elapsed).index
+    return inspect?inspectedIndex:(guiding?run:flow).frameAt(elapsed).index
   }
   function transport(frame){
     const {byteTime,roller}=frame
@@ -455,7 +511,7 @@ function startFactory(T,renderer,$,input){
     opening.advance(frame)
     cut(frame)
     const rig=pieces(frame)
-    roll(0,0,roller&&!roller.special?roller.bytes[Math.floor(byteTime)]:null,byteTime%1,frame.feed,frame.parallel??frame,rig)
+    roll(0,0,roller&&!roller.special?roller.bytes[Math.floor(byteTime)]:null,byteTime%1,frame.feed,frame.lanes?.[1]??frame.parallel??frame,rig)
     stations[2].head=merge(rig)
     // The crank completes one revolution even while a busy table
     // holds both belts still for a longer cycle.
@@ -501,7 +557,7 @@ function startFactory(T,renderer,$,input){
   }
   function resetView(){
     drag=null;touches.clear()
-    setLoop(false);setPan(false);reloading=false
+    setLoop(false);setPan(false)
     select(-1)
     Object.assign(view,standard(),{zoom:1,pan:0,up:0,dx:0,dy:0})
     Object.assign(target,view)
@@ -609,8 +665,8 @@ function startFactory(T,renderer,$,input){
       const head=s.head
       const [tx,ty]=project((i===0?cutBed.left-.472:s.x)+(head?.x||0),s.y,s.z+(head?.z||0))
       const left=lefts[i],top=phone?Math.max(75,h*yList[i]):compact?Math.max(65,h*.203):h*yList[i]
-      s.btn.classList.toggle('working',i===working||i===partner)
-      s.guide.classList.toggle('working',i===working||i===partner)
+      s.btn.classList.toggle('working',working[i])
+      s.guide.classList.toggle('working',working[i])
       s.btn.style.left=left+'px';s.btn.style.top=top+'px'
       const origin=top+(ty>top?18:-18),end=ty+(ty>top?-5:5)
       s.guide.children[0].setAttribute('d','M'+left+' '+origin+' V'+(origin+(end-origin)*.34)+' L'+tx+' '+end)
@@ -618,16 +674,17 @@ function startFactory(T,renderer,$,input){
     })
   }
   function play(value){
-    if(value&&elapsed>=duration){
-      reloading=looping
+    if(value&&looping&&elapsed>=duration)advanceLine(elapsed)
+    else if(value&&elapsed>=duration){
       elapsed=0
+      if(!guiding){flow.restart();setDuration()}
       if(guiding){startWord=null;launch=false}
     }
     active=value
     controls()
     if(active&&inspect)select(3)
     tourAction()
-    const finished=elapsed>=duration
+    const finished=!looping&&elapsed>=duration
     const name=active?'Pause':finished?'Replay run':'Play'
     $('play').classList.toggle('held',!active&&!finished)
     $('play').setAttribute('aria-label',name)
@@ -638,42 +695,34 @@ function startFactory(T,renderer,$,input){
   let inspectedIndex=0
   function seek(i){
     detach()
-    reloading=false
+    flow.restart()
+    setDuration()
     inspectedIndex=mod(i,run.tokens.length)
-    elapsed=run.coinAt(inspectedIndex)
+    advanceLine(flow.coinAt(inspectedIndex))
     play(false)
     select(3,true)
   }
-  let readingPose=0,park=1,working=-1,partner=-1
-  // Explore never replays the camera intro. During the first second
-  // of a repeat the old stack sinks into the well as fresh stock feeds
-  // in. Finish before even the single-group feed wheel takes over.
-  function refill(state){
-    // The last (and sometimes only) group can already be moving by
-    // 882 ms. Finish the reset before its own feed takes over.
-    if(elapsed>=860){reloading=false;return}
-    const stock=run.groups[0].stock
-    state.spool=payPaper(stock,clamp((elapsed-123)/737))
-    state.spool.remaining*=K.smooth(0,286,elapsed)
-    state.drain=K.smooth(42,850,elapsed)
-  }
+  let readingPose=0,park=1,working=[]
   // A station can be idle for a while on long prompts. Offer a shortcut
   // without jumping the clock just because someone moved the camera.
   let upcoming=null
   function stationCue(state){
-    const idle=looping&&focus>=0&&!inspect&&
-      ![state,state.parallel].some(f=>f?.station===focus&&elapsed<f.stage.ready)
+    const idle=looping&&focus>=0&&!inspect&&!state.lanes[focus].busy
     jumpButton.hidden=!idle
     if(!idle)return
     $('live-note').hidden=true
-    upcoming=run.stages.find(s=>s.station===focus&&s.start>elapsed)||run.stages.find(s=>s.station===focus)
+    upcoming=state.lanes[focus].stage
     const cue=['Watch the cutter','Watch the rollers','Watch the arms','Watch the press'][focus]+'  →'
     if(jumpButton.textContent!==cue)jumpButton.textContent=cue
   }
   jumpButton.onclick=()=>{
     if(!upcoming||jumpButton.hidden)return
-    reloading=false
-    elapsed=upcoming.steps[0].work
+    if(upcoming.start<=flow.pass.start+elapsed){
+      flow.next()
+      setDuration()
+      upcoming=flow.pass.lanes[focus][0]
+    }
+    advanceLine(upcoming.steps[0].work-flow.pass.start)
     canvas.focus({preventScroll:true})
     play(!reduce.matches)
     last=0
@@ -690,18 +739,15 @@ function startFactory(T,renderer,$,input){
     }
     if(active){
       const step=1000*dt*rates[rate]
-      elapsed=guiding?tour.advance(startWord,elapsed,step):Math.min(duration,elapsed+step)
-      if(elapsed>=duration){
-        if(looping){elapsed=0;reloading=true}
-        else play(false)
-      }
+      if(guiding)elapsed=tour.advance(startWord,elapsed,step)
+      else advanceLine(elapsed+step)
+      if(elapsed>=duration){elapsed=duration;play(false)}
     }
-    const state=run.frameAt(elapsed)
-    if(reloading)refill(state)
+    const state=(guiding?run:flow).frameAt(elapsed)
     transport(state)
-    // The wide shot can have two active machines. A close-up should
-    // highlight the piece on the selected machine, including in the ledger.
-    const shown=state.parallel&&focus===state.parallel.station?state.parallel:run.forGuide(state)
+    // The selected machine owns its own readout, even when all four
+    // operations are happening on different copies of the same prompt.
+    const shown=state.lanes?.[focus]??state
     const current=guiding?direct(state):inspect?inspectedIndex:shown.index
     if(!guiding){
       describeStage(run,shown,focus,inspect,current)
@@ -722,9 +768,7 @@ function startFactory(T,renderer,$,input){
     const ease=reduce.matches?1:1-Math.exp(-dt*12)
     readingPose+=(read-readingPose)*ease
     if(Math.abs(read-readingPose)<.001)readingPose=read
-    working=guiding?shot.station:state.station
-    partner=!guiding&&state.parallel&&elapsed<state.parallel.stage.ready?state.parallel.station:-1
-    if(partner>=0&&elapsed>=state.stage.ready)working=-1
+    working=stations.map((_,i)=>guiding?i===shot.station:state.lanes[i].busy&&!state.lanes[i].holding)
     const moving=position(dt)
     const track=composeShot(guiding?shot.view:tour.firstView)
     const followEase=reduce.matches?1:1-Math.exp(-dt*(guiding?11:8))
@@ -775,17 +819,17 @@ function startFactory(T,renderer,$,input){
   }
   function lesson(i){
     if(i<0)return
-    const state=run.frameAt(elapsed)
+    const state=(guiding?run:flow).frameAt(elapsed)
     // A second belt can be live at the same time. Explain the motion
     // the visitor actually selected, including a later merge in a group.
     const guide=guiding&&i===type.current?.station?type.current:null
-    const frame=state.parallel?.station===i?state.parallel:state
+    const frame=state.lanes?.[i]??(state.parallel?.station===i?state.parallel:state)
     const t=run.tokens[selected>=0?selected:0]
-    const here=frame.station===i&&elapsed<frame.stage.end
+    const here=frame.station===i&&(frame.busy??(frame.ms<frame.stage.end))
     const g=guide?run.groups[guide.group]:inspect&&i===3?run.groups[t.group]:here?frame.j.g:run.groups[t.group]
     const coin=guide?run.tokens[guide.token]:inspect&&i===3?t:here&&i===3?frame.step.t:t.group===g.tokens[0].group?t:g.tokens[0]
-    const shot=guide||(here&&i<3&&elapsed>=frame.stage.ready?{summary:true,batch:frame.batch}:null)
-    const done=i===3&&!inspect&&(guide?.done||elapsed>=duration)
+    const shot=guide||(here&&i<3&&frame.ms>=frame.stage.ready?{summary:true,batch:frame.batch}:null)
+    const done=i===3&&!inspect&&(guide?.done||(!looping&&elapsed>=duration))
     explainMachine(run,i,g,coin,done,here?Math.floor(frame.byteTime):0,shot,here?frame:null)
     showDialog($('lesson'))
   }
@@ -978,7 +1022,6 @@ function startFactory(T,renderer,$,input){
   canvas.addEventListener('pointercancel',finish)
   canvas.onpointerleave=()=>highlight(-1)
   $('time').oninput=e=>{
-    reloading=false
     elapsed=clamp(Number(e.target.value),0,duration)
     if(inspect)select(3)
     play(false)

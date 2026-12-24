@@ -131,7 +131,7 @@ function describeStage(run,frame,focus,inspect,index){
     else if(frame.initial&&pair){
       const {start,mid,end}=pair,part=(a,b)=>run.glyph(arms.bytes.slice(a,b))
       text=(step+1)+' / '+arms.merges.length+'   ·   '+part(start,mid)+' + '+part(mid,end)+' → '+part(start,end)
-    }else text='On to the press   ·   '+frame.delivery.word
+    }else text=(frame.holding?'Ready for the press':'On to the press')+'   ·   '+frame.delivery.word
   }else if(focus===3&&press)text=press.word+'   →   ID '+press.id
   if(note.textContent!==text)note.textContent=text
   if(note.hidden===!!text)note.hidden=!text

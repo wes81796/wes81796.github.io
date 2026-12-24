@@ -266,11 +266,13 @@ function planRun(text){
   const byteAt=(g,i)=>findJob(g).roll.work+(i+.36)*g.work.beat
   const joinAt=(g,i)=>findJob(g).arm.work+g.work.bind-g.work.pick+(i+.458)*1090
   const coinAt=i=>stamps[i].end+270
-  function frameForStage(ms,stage){
+  // Both clocks use exactly the same part motion. In Explore each
+  // operation owns its own carrier instead of a whole guided batch.
+  function frameForStage(ms,stage,carrier=null){
     const ease=(a,b)=>pressEase(a,b,ms)
-    const batch=batches[stage.batch],station=stage.station
+    const batch=carrier||batches[stage.batch],station=stage.station
     const step=stage.steps.find(s=>ms<s.end)||stage.steps.at(-1)
-    const j=station===3?jobs[step.t.group]:batch.jobs[stage.steps.indexOf(step)]
+    const j=carrier?carrier.jobs[0]:station===3?jobs[step.t.group]:batch.jobs[stage.steps.indexOf(step)]
     const {g,slot,number}=j
     const time=ms-step.work,age=Math.max(0,time)
     const cutting=station===0?Math.max(0,time-step.lead):0
@@ -278,15 +280,6 @@ function planRun(text){
     const byteTime=station===1?Math.min(g.work.pieces-1e-6,age/g.work.beat):0
     const roller=station===1&&time>=0&&ms<step.ready?g:null
     const roll=pressEase(.012,.238,byteTime%1)
-    const before=station<1?batch.jobs[0].roll.fed:j.roll.fed
-    const travel=beltTravel(batch,ms)
-    // The drums and the intake belt turn by the exact length swallowed.
-    const infeed=station===0?3.55*batch.jobs[0].number:station===1?
-      3.55*number+Math.max(0,paperPosition(j,ms,travel.paper)+.54):3.55*(batch.jobs.at(-1).number+1)
-    const last=batch.jobs.at(-1)
-    const paid=station>1?last.roll.fed+byteTravel(last.g,last.g.work.pieces):
-      before+(station===1?byteTravel(g,Math.floor(byteTime),roll):0)
-    const feed=(infeed+paid)/1.45
     const pickup=station===2&&time>=0?age/g.work.reach:Infinity
     const picking=pickup<g.work.strokes
     const pickFrom=picking?2*Math.floor(pickup):0
@@ -301,8 +294,21 @@ function planRun(text){
       station===2?(picking?g.work.owner[pickFrom]:op?g.work.owner[op.start]:delivery.index):step.t.index
     const press=station===3&&time>=0?step.t:null
     const previous=tokens[(station===3?step.t.index:batch.jobs[0].g.first)-1]
-    const strike=pressStroke(press,previous,age,!!press&&(tokens[0].id+index)%5===0)
     const cut=station===0&&time>=0?g:null
+    const pose={ms,batch,stage,station,step,j,time,age,index,cut,slice,roller,byteTime,roll,
+      initial:station===2&&time>=0,job:station===2?g:null,arms:station===2&&time>=0?g:null,
+      picking,pickup,pickFrom,pickTo,join,delivery,out,eject,press,previous}
+    if(carrier)return pose
+    const strike=pressStroke(press,previous,age,!!press&&(tokens[0].id+index)%5===0)
+    const before=station<1?batch.jobs[0].roll.fed:j.roll.fed
+    const travel=beltTravel(batch,ms)
+    // The drums and the intake belt turn by the exact length swallowed.
+    const infeed=station===0?3.55*batch.jobs[0].number:station===1?
+      3.55*number+Math.max(0,paperPosition(j,ms,travel.paper)+.54):3.55*(batch.jobs.at(-1).number+1)
+    const last=batch.jobs.at(-1)
+    const paid=station>1?last.roll.fed+byteTravel(last.g,last.g.work.pieces):
+      before+(station===1?byteTravel(g,Math.floor(byteTime),roll):0)
+    const feed=(infeed+paid)/1.45
     const current=station===0?j:last
     const c=current.cut
     const separated=current.number+Number(ms>=c.partAt)
@@ -328,9 +334,7 @@ function planRun(text){
     const power=batch.stages.map((s,i)=>ease(s.start,s.start+(i?920:470))-ease(s.ready,s.ready+900))
     const belt=3.3*(station===3?step.t.index:batch.jobs[0].g.first)+(station===3?
       cam.belt+2.2*ease(step.ready,step.end):0)
-    return {ms,batch,stage,station,step,j,time,age,mark,spool,separated,index,cut,slice,roller,byteTime,roll,feed,belt,travel,initial:station===2&&time>=0,
-      job:station===2?g:null,arms:station===2&&time>=0?g:null,picking,pickup,pickFrom,pickTo,join,delivery,out,eject,
-      press,previous,strike,buffers,power}
+    return {...pose,mark,spool,separated,feed,belt,travel,strike,buffers,power}
   }
   function frameAt(ms){
     const wave=waves.find(w=>ms<w.end)||waves.at(-1)
@@ -358,5 +362,5 @@ function planRun(text){
     if(frame.ms>=frame.stage.viewEnd&&frame.ms<partner.stage.viewEnd)return partner
     return frame
   }
-  return {text,groups,tokens,decoded,batches,stages,waves,jobs,stamps,duration,frameAt,forGuide,cutTime,byteAt,joinAt,coinAt,glyph}
+  return {text,groups,tokens,decoded,batches,stages,waves,jobs,stamps,duration,frameAt,frameForStage,forGuide,cutTime,byteAt,joinAt,coinAt,glyph}
 }

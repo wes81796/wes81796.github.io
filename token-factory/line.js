@@ -166,7 +166,10 @@ function buildConveyor(K,root){
     printing((frame.feed||0)*1.45)
     outgoing(frame.belt||0,frame.strike?.shake)
     beds(frame.buffers)
-    sweep(frame)
+    if(frame.lanes){
+      const {batch,ms}=frame.lanes[3]
+      sweep({batch,ms,sweep:frame.sweep,stampOffset:frame.stampOffset})
+    }else sweep(frame)
   }
 }
 
@@ -241,7 +244,7 @@ function buildCutBed(K,root){
   }
 }
 
-function buildPieces(K,feed,run){
+function buildPieces(K,feed,run,flow){
   const {C,group,cyl,torus,box,print,smooth,travel,clamp}=K
   const {groups,tokens,glyph}=run
   const shadowInk=new K.T.MeshBasicMaterial({color:C.ink,transparent:true,opacity:.16,depthWrite:false})
@@ -311,7 +314,8 @@ function buildPieces(K,feed,run){
   function feedPaper(frame){
     const {separated,slice,cut,ms=0,spool}=frame
     const batch=frame.parallel?.batch??frame.batch??run.batches[0]
-    const first=run.jobs[separated]
+    const jobs=frame.jobs||run.jobs
+    const first=jobs[separated]
     // Read both ends of the exposed stock from its one material axis.
     // Across a cut only the leading piece changes from web to loose card.
     const edge=first&&spool?cutBed.spindle+first.g.along-first.g.paperWidth*.5-spool.travel:cutBed.spindle
@@ -329,10 +333,10 @@ function buildPieces(K,feed,run){
     tickets.forEach((item,i)=>{
       const {g,sheet,paper,shadow}=item
       const half=g.paperWidth*.5
-      const task=run.jobs[i]
+      const task=jobs[i]
       const attached=i>=separated
       shadow.visible=false
-      sheet.visible=!!spool&&ms<task.roll.work&&(attached||task.batchId===batch.id)
+      sheet.visible=!!spool&&ms<task.roll.work&&(attached||frame.lanes!==undefined||task.batchId===batch.id)
       if(!sheet.visible)return
       paper.visible=!attached
       if(attached){
@@ -354,7 +358,7 @@ function buildPieces(K,feed,run){
       const hop=Math.sin(Math.PI*clamp((t-421)/159))
       const settle=Math.sin(Math.PI*clamp((t-580)/102))
       const h=cutBed.y*(1-fall*fall)+.089*hop+.023*settle
-      const center=paperPosition(task,ms,frame.travel.paper)
+      const center=paperPosition(task,ms,frame.travel.paper-(task.cut.drive||0))
       const grip=1-smooth(.22,1.45,center)
       const yaw=item.yaw*free*grip
       const x=center-.063*Math.sin(Math.PI*fall)+.046*free*grip
@@ -432,8 +436,8 @@ function buildPieces(K,feed,run){
   feed.add(shine)
   // After the fifth coin the well depresses as each new one arrives.
   // Rewinding reconstructs the visible stack without minting any duplicates.
-  function deliver(coin,j,ms,strike,sunk){
-    const {work,ready,end}=run.stamps[j]
+  function deliver(coin,j,ms,strike,sunk,stamp){
+    const {work,ready,end}=stamp
     const age=ms-work
     const spin=smooth(ready+260,end,ms),turn=smooth(end+420,end+1100,ms)
     const tip=1.07*(spin-turn)
@@ -690,7 +694,8 @@ function buildPieces(K,feed,run){
     const cross=buildCrossFeed(K,feed,live.length,depth)
     return {g,nodes,leaves,picks,operations,final:live,queue,dogs,cross}
   }
-  const batches=groups.map(prepare)
+  const sets=groups.map((g,i)=>Array.from({length:flow?.copies[i]||1},()=>prepare(g)))
+  const batches=sets.map(s=>s[0]),allSets=sets.flat()
   // Center the landing scatter inside the empty pocket by the flipper,
   // even when the three downstream pockets are already full.
   const landing=landingX-pickupX
@@ -835,26 +840,27 @@ function buildPieces(K,feed,run){
     rig.hand=single(node)?1:0
     pose(node,rig.hand?point[1]:(point[0]+point[1])*.5,point[2],0,lift)
   }
-  function stageGroup(batch,task,frame,rig){
+  function stageGroup(batch,task,frame,rig,carrier){
     const {roll,arm,stamps}=task
-    const {ms}=frame
+    const ms=carrier?.ms??frame.ms
     if(ms<roll.work)return
-    if(ms<roll.ready){launch(batch,frame,rig);return}
+    if(ms<roll.ready){launch(batch,frame.lanes?.[1]||frame,rig);return}
     if(ms<arm.work){
-      const offset=landing+frame.travel.bytes-task.slot*bytePitch
+      const offset=landing+(carrier?.transfer??frame.travel.bytes)-task.slot*bytePitch
       for(const node of batch.leaves)pose(node,node.drop.x+offset,node.drop.z,0,0,node.drop.yaw)
       return
     }
+    const wrists=frame.lanes?.[2]||frame
     if(ms<arm.ready){
-      if(frame.pickup<batch.picks.length)transfer(batch,frame.pickup,rig)
-      else if(frame.join<batch.operations.length)combine(batch,frame.join,rig)
+      if(wrists.pickup<batch.picks.length)transfer(batch,wrists.pickup,rig)
+      else if(wrists.join<batch.operations.length)combine(batch,wrists.join,rig)
       else {
         for(const node of batch.final)seated(node)
         rig.grip=batch.operations.at(-1)?.to||batch.picks.at(-1).to.slice(0,3)
       }
       return
     }
-    if(ms<arm.loaded)discharge(batch,frame.out,frame.eject,rig)
+    if(ms<arm.loaded)discharge(batch,wrists.out,wrists.eject,rig)
     const rack=rackPose(task,ms)
     batch.cross(rack)
     for(const [i,node] of batch.queue.entries()){
@@ -867,7 +873,7 @@ function buildPieces(K,feed,run){
       if(ms>=stamp.work){
         rig.depth=node.row.depth
         const room=guideStroke(rig.depth,1)-guideStroke(rig.depth,frame.strike.guide)
-        z=frame.age<355?Math.min(z,room):0
+        z=ms-stamp.work<355?Math.min(z,room):0
       }
       pose(node,x-11,z)
     }
@@ -880,29 +886,31 @@ function buildPieces(K,feed,run){
       for(const coin of coins)coin.visible=false
       return rig
     }
-    for(const batch of batches){
+    for(const batch of allSets){
       for(const node of batch.nodes)node.part.visible=node.shadow.visible=false
       for(const reset of batch.dogs)reset()
       batch.cross()
     }
-    for(const j of frame.batch.jobs)stageGroup(batches[j.number],j,frame,rig)
+    if(frame.carry){
+      for(const item of frame.carry)stageGroup(sets[item.j.number][item.copy],item.j,frame,rig,item)
+    }else for(const j of frame.batch.jobs)stageGroup(batches[j.number],j,frame,rig)
     if(frame.parallel)for(const j of frame.parallel.batch.jobs)
       stageGroup(batches[j.number],j,frame.parallel,rig)
     // The well depresses as each new coin arrives after the fifth.
-    const {ms}=frame
+    const ms=frame.coinTime??frame.ms
+    const stamps=frame.stamps||run.stamps
     let sunk=0
-    for(const stamp of run.stamps)if(ms>=stamp.end+906)sunk+=smooth(stamp.end+906,stamp.end+1329,ms)
+    for(const stamp of stamps)if(ms>=stamp.end+906)sunk+=smooth(stamp.end+906,stamp.end+1329,ms)
     sunk=Math.max(0,sunk-5)
-    if(frame.drain!==undefined){
+    if(frame.drain){
       const held=Math.min(5,coins.length)
       sunk=coins.length-held+held*frame.drain
     }
     rig.sunk=sunk
     coins.forEach((coin,i)=>{
-      const stamp=run.stamps[i]
-      const time=frame.drain===undefined?ms:run.duration
-      coin.visible=time>=stamp.work+641&&i>=Math.floor(sunk)
-      if(coin.visible)deliver(coin,i,time,frame.strike,sunk)
+      const stamp=stamps[i]
+      coin.visible=ms>=stamp.work+641&&i>=Math.floor(sunk)
+      if(coin.visible)deliver(coin,i,ms,frame.strike,sunk,stamp)
     })
     return rig
   }

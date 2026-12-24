@@ -12,7 +12,7 @@ const bladeRest=16.51, bladeClearance=.695, rear=.635
 function sweepStroke(job,ms,receiving){
   const {arm,stamps,bed}=job
   const first=stamps[0]
-  const start=receiving?first.start:arm.loaded
+  const start=receiving?first.start:arm.sweepAt??arm.loaded
   const from=(receiving?bed.blank:blankDock)-rear
   const to=(receiving?meterX:bed.blank)-rear
   // The last loading pocket and first receiving pocket already line up.
@@ -247,8 +247,8 @@ function buildEscapement(K,root){
     box(blade,-.068,.249,i*.48,.108,.006,.107,C.ivory,0,false).rotation.y=-.42
     box(blade,-.133,.125,i*.48,.009,.114,.081,C.ivory,0,false).rotation.x=.42
   }
-  return ({batch,ms})=>{
-    const pos=sweepPose(batch,ms)
+  return ({batch,ms,sweep,stampOffset=0})=>{
+    const pos=sweep||sweepPose(batch,ms)
     truck.position.x=pos.x
     blade.position.y=pos.y
     const air=pos.y/bladeClearance
@@ -263,7 +263,7 @@ function buildEscapement(K,root){
     const m=i<0?stamps.length-1:i
     const step=stamps[m],cam=meterCycle(step,ms)
     const start=stamps[0].t.index
-    ratchet.rotation.z=-Math.PI/3*(start+m+cam.tick)
+    ratchet.rotation.z=-Math.PI/3*(stampOffset+start+m+cam.tick)
     const tap=Math.sin(Math.PI*cam.tick)
     pawl.rotation.z=.048+.42*tap-.065*Math.sin(3*Math.PI*cam.tick)
     stop.position.y=-.436+.58*cam.gate
