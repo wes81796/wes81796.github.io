@@ -30,7 +30,7 @@ output{display:block;margin:6px 0 0}
 .pair button{width:100%;text-align:left;position:relative;padding:12px 14px 32px;line-height:1.5}
 .pair small{margin-bottom:5px}
 .pair span{border-bottom:1px solid var(--rust)}
-.pair i,.note{font:21px 'Bradley Hand',cursive;color:var(--rust);fill:var(--rust)}
+.pair i{font:21px 'Bradley Hand',cursive;color:var(--rust);fill:var(--rust)}
 .pair i{position:absolute;bottom:4px;right:20px;transform:rotate(-4deg);opacity:0;transition:.3s}
 .pair :is(button:hover,button:focus-visible,.marked) i{opacity:1}
 .pair :is(button:hover,button:focus-visible,.marked) span{background:color-mix(in srgb,var(--accent) 15%,transparent)}
@@ -68,7 +68,6 @@ article h2+p{text-wrap:balance}
  .edition.notebook main figure figcaption{font-size:15px;column-gap:10px}
  .edition.notebook main figure figcaption em{font-size:11px}
  svg{font-size:16px}
- .route .note{font-size:24px}
 }
 @media(min-width:761px){
  .pair button:first-child{padding-top:0}
@@ -89,4 +88,33 @@ article h2+p{text-wrap:balance}
  .notebook figure[data-awaiting]:not(:focus-within){opacity:0}
  .notebook .reading-mark{position:absolute;height:1px;background:var(--rust);pointer-events:none;transform-origin:left}
  .notebook figure[data-observing] .route path{transform-box:view-box;animation:none}
+}
+
+.notebook main article:first-of-type{row-gap:17px}
+.notebook :is(.chapter,.replay,.planned) a:not(:hover,:focus-visible){text-decoration:none}
+.notebook .chapter>a,.notebook .replay a{
+ font:italic 25px/1.3 var(--book);letter-spacing:-.024em;margin:12px 0 9px
+}
+.notebook .chapter p,.notebook .replay p{
+ font:clamp(18px,1.54vw,20px)/1.5 var(--book);text-wrap:pretty;max-width:38ch
+}
+.replay{
+ grid-column:1/-1;padding-top:22px;border-top:1px solid var(--rule);
+ display:grid;grid-template-columns:45fr 49fr;gap:6%;align-items:baseline
+}
+.notebook .replay a{margin-top:0}
+.replay blockquote{font:italic 27px/1.28 var(--book);letter-spacing:-.022em;margin:0;max-width:35ch}
+.replay cite{font:12px/1.55 var(--type);display:block;margin-top:15px;letter-spacing:0}
+.edition.notebook main>article.planned{align-items:center;padding:32px 0}
+.edition.notebook main>article.planned h2{font-size:36px}
+.edition.notebook main>article.planned p{font:20px/1.5 var(--book);margin:10px 0 0;max-width:35ch;text-wrap:pretty}
+.planned figure{max-width:410px;width:100%;justify-self:center}
+@media(max-width:760px){
+ .replay{display:block;margin-top:12px}
+ .replay blockquote{margin:19px 0 0;font-size:23px}
+ .replay cite{margin-top:10px;font-size:11px}
+ .notebook .chapter>a,.notebook .replay a{font-size:23px}
+ .edition.notebook main>article.planned h2{font-size:29px}
+ .edition.notebook main>article.planned p{font-size:18px}
+ .planned figure{width:80%}
 }

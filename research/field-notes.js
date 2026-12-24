@@ -113,7 +113,7 @@
 
   function proposal(svg){
    const [direct,staged]=svg.querySelectorAll('path')
-   const [from,via,to,question]=svg.querySelectorAll('text')
+   const [from,via,to]=svg.querySelectorAll('text')
    // Reveal each existing dashed curve without converting a proposed
    // route into a solid measurement. Pause the lower branch at eight bits.
    const cut=x=>'inset(-50% '+(100-x/520*100)+'% -50% -5%)'
@@ -123,7 +123,6 @@
     {clipPath:cut(258),offset:.56},{clipPath:cut(460)}],158,817,'linear')
    fade(via,413)
    fade(to,690)
-   fade(question,966,250)
    return 922
   }
   try{
@@ -132,7 +131,8 @@
    const route=figure.querySelector('.route')
    const at=plot?measurements(plot):pair?compare(pair):proposal(route)
    fade(figure,0,delay?275:192)
-   fade(figure.querySelector('figcaption'),at,243)
+   const caption=figure.querySelector('figcaption')
+   if(caption)fade(caption,at,243)
    Promise.allSettled(animations.map(a=>a.finished)).then(()=>{
     if(figures.get(figure)===end)end()
    })

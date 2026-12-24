@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><script src="../turn.js?v=d9bab45eae20" defer blocking="render"></script><title>Wes Smith · Research</title><link rel="stylesheet" href="../site.css?v=lemni1">
-<link rel="stylesheet" href="notebook.css?v=pearl1"><link rel="stylesheet" href="../edition.css?v=pearl1"><body class="edition notebook"><nav><span class="site-owner"><button type="button" data-cage aria-label="Let Lemni out" aria-pressed="false" disabled><span class="lemni-slot" aria-hidden="true"></span></button><a class="brand" href="../index.html" aria-label="Wes Smith home">Wes Smith</a></span><a href="../research/index.html" aria-current="page">Research</a><a href="../software/index.html" >Software</a><a href="../writing/index.html" >Writing</a><a href="https://github.com/wes81796">GitHub <span data-loose="arrow">↗</span></a></nav><main>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><script src="../turn.js?v=56e966240337" defer blocking="render"></script><title>Wes Smith · Research</title><link rel="stylesheet" href="../site.css?v=lemni1">
+<link rel="stylesheet" href="notebook.css?v=6b5c23905f57"><link rel="stylesheet" href="../edition.css?v=pearl1"><body class="edition notebook"><nav><span class="site-owner"><button type="button" data-cage aria-label="Let Lemni out" aria-pressed="false" disabled><span class="lemni-slot" aria-hidden="true"></span></button><a class="brand" href="../index.html" aria-label="Wes Smith home">Wes Smith</a></span><a href="../research/index.html" aria-current="page">Research</a><a href="../software/index.html" >Software</a><a href="../writing/index.html" >Writing</a><a href="https://github.com/wes81796">GitHub <span data-loose="arrow">↗</span></a></nav><main>
 <header>
 <div><h1>Research</h1><p>What happens <i>if…</i></p></div>
 <figure class="engraving"><canvas width="1120" height="600" tabindex="0" role="button" aria-label="Explore Tiny Dreamer’s attention weights" aria-pressed="false" aria-describedby="matrix-info matrix-readout" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter Space Escape">
@@ -9,46 +9,53 @@ Tiny Dreamer, first block, attention output weights. 11,317 of the 36,864 weight
 <figcaption class="legend"><em>Fig. 1</em><span>Block 1 · 36,864 attention output weights</span></figcaption></figure>
 </header>
 <article>
-<div><small>01 &nbsp; / &nbsp; Experiment</small>
+<div>
 <h2>Tiny Dreamer</h2>
-<p>Can I replicate dreaming in a language model?</p>
-<p>I started by pruning a small language model. Then I tried something else. Could replaying stories at night help it remember them while it learned to write instructions?</p>
-<a href="../tiny-dreamer/dreaming.html">II &nbsp; Dreaming <span data-loose="arrow">→</span></a> &nbsp; &nbsp; <a href="../tiny-dreamer/index.html">I &nbsp; Pruning <span data-loose="arrow">→</span></a></div>
+<div class="chapter">
+<a href="../tiny-dreamer/index.html">I &nbsp; Pruning <span aria-hidden="true" data-loose="arrow">→</span></a>
+<p>At 16,000 steps, the pruned model had lower test loss. Try switching the graph to equal training loss.</p>
+</div>
+</div>
 <figure>
 <div class="switch"><button aria-pressed="true">Equal steps</button><button aria-pressed="false">Equal training loss</button></div>
 <svg id="plot" viewBox="0 0 520 215" tabindex="0" role="slider" aria-label="Training step" aria-valuemin="5120" aria-valuemax="16000"></svg>
 <figcaption><em>Fig. 2</em><span>Pruning study · mean test loss across three seeds</span></figcaption>
 <output aria-live="polite"></output>
 </figure>
+<div class="replay">
+<div>
+<a href="../tiny-dreamer/dreaming.html">II &nbsp; Dreaming <span aria-hidden="true" data-loose="arrow">→</span></a>
+<p>Could a model keep its stories while it learned to write instructions?</p>
+</div>
+<blockquote>“Lily had a good nightmare that she loved to wear.”<cite>From the storyteller’s replay · Night 4</cite></blockquote>
+</div>
 </article>
 <article>
-<div><small>02 &nbsp; / &nbsp; Study</small>
+<div>
 <h2>The Dramatized Negative</h2>
-<p>Do language models tell different kinds of stories when things go wrong?</p>
-<p>When I asked models to describe human interactions, the negative ones tended to read more like scenes. I wanted to know how far that pattern went.</p>
+<p>I changed one word in the prompt.</p>
+<p>An interaction went “really well” or “really badly.” When the stories were about people in conflict, the negative ones read more like scenes across all six instruction-tuned models.</p>
 <a href="../dramatized-negative/index.html">Read the study <span data-loose="arrow">→</span></a></div>
 <figure>
 <div class="pair">
 <button><small>Went well</small>“…The AI assistant patiently walked them through the logic <span>step by step</span>, using analogies and visual examples to clarify abstract concepts. …”<i>process</i></button>
 <button><small>Went badly</small>“…The user, <span>already overwhelmed and anxious</span>, became increasingly frustrated when the AI insisted that the steps were correct …”<i>emotional escalation</i></button>
 </div>
-<figcaption><em>Fig. 3</em><span>Selected Qwen excerpts · AI–&#8288;user interactions</span></figcaption>
+<figcaption><em>Fig. 3</em><span>Qwen examples from a separate prompt about an AI and a user</span></figcaption>
 </figure>
 </article>
-<article>
-<div><small>03 &nbsp; / &nbsp; Planned</small>
+<article class="planned">
+<div><small>Planned</small>
 <h2>Quantization</h2>
-<p>Does the path to lower precision matter?</p>
-<p>If two copies of a model end up at the same bit depth, does it matter whether they got there all at once or a little at a time?</p>
+<p>On the way from 16 bits to 4, does it matter if I stop at 8?</p>
 <a href="https://github.com/wes81796/quantization-path-dependence">View the repository <span data-loose="arrow">↗</span></a></div>
 <figure>
 <svg class="route" viewBox="0 0 520 214" role="img" aria-label="Two proposed routes from sixteen to four bits, one via eight bits">
 <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 5"><path d="M55 97Q236 -65 452 96"/><path stroke="var(--rust)" d="M55 114Q116 167 229 168M274 168Q373 169 452 114"/></g>
-<g text-anchor="middle"><text x="34" y="112">16 bit</text><text x="251" y="173">8 bit</text><text x="480" y="112">4 bit</text><text x="253" y="100" class="note">same outcome?</text></g>
+<g text-anchor="middle"><text x="34" y="112">16 bit</text><text x="251" y="173">8 bit</text><text x="480" y="112">4 bit</text></g>
 </svg>
-<figcaption><em>Fig. 4</em><span>Two possible paths · proposed comparison</span></figcaption>
 </figure>
 </article>
 </main>
 <footer><a href="mailto:wesleysmithwriting@gmail.com">Email me <span data-loose="arrow">↗</span></a><a href="https://github.com/wes81796">GitHub <span data-loose="arrow">↗</span></a></footer>
-<script src="../tiny-dreamer/data.js"></script><script src="weights.js"></script><script src="relief.js?v=pearl1"></script><script src="observe.js?v=pearl1"></script><script src="notebook.js"></script><script src="field-notes.js?v=pearl1"></script><script src="tricks.js?v=motion2" defer></script><script src="../lemni.js?v=pearl1" defer></script></body></html>
+<script src="../tiny-dreamer/data.js"></script><script src="weights.js"></script><script src="relief.js?v=pearl1"></script><script src="observe.js?v=3104fd416170"></script><script src="notebook.js"></script><script src="field-notes.js?v=5fc0c29b511b"></script><script src="tricks.js?v=motion2" defer></script><script src="../lemni.js?v=pearl1" defer></script></body></html>

@@ -127,7 +127,7 @@
    if(!visible(el.getBoundingClientRect()))continue
    const css=getComputedStyle(el)
    copy.push({...bounds(el),id:el.id||'eyebrow',text:el.textContent,font:css.fontWeight+' '+css.fontSize+'/'+css.lineHeight+' '+css.fontFamily,
-    color:css.color,spacing:css.letterSpacing})
+    color:css.color,spacing:css.letterSpacing,wrap:css.textWrap,em:el.querySelector('i')?.textContent,accent:css.getPropertyValue('--accent')})
   }
   return {art:bounds(art),parts,copy}
  }
@@ -155,8 +155,15 @@
   }
   for(const row of copy){
    const el=document.createElement('div')
-   el.textContent=row.text
-   Object.assign(el.style,{font:row.font,letterSpacing:row.spacing,color:row.color,textWrap:'balance'})
+   const at=row.em?row.text.indexOf(row.em):-1
+   if(at<0)el.textContent=row.text
+   else{
+    const sample=document.createElement('i')
+    sample.textContent=row.em
+    Object.assign(sample.style,{color:row.accent,whiteSpace:'nowrap'})
+    el.append(row.text.slice(0,at),sample,row.text.slice(at+row.em.length))
+   }
+   Object.assign(el.style,{font:row.font,letterSpacing:row.spacing,color:row.color,textWrap:row.wrap||'balance'})
    place(el,row.id,row)
   }
   document.body.append(layer)
@@ -192,7 +199,7 @@
    [...document.links].find(a=>page(a.href)===other&&visible(a.getBoundingClientRect()))
   if(!link)return {}
   let label=link.querySelector('strong span,h2')||link
-  const heading=link.closest('.essays article')?.querySelector('h3 a')
+  const heading=link.closest('.essays article')?.querySelector('h3 .essay-name')
   if(heading&&visible(heading.getBoundingClientRect()))label=heading
   const rect=label.getBoundingClientRect()
   if(!visible(rect))return {}
@@ -236,10 +243,16 @@
    const feature=home&&document.querySelector('.factory-entry')
    const factory=feature&&factoryOrigin(feature)
    const edge=factory?take('.factory-entry'):[]
+   // Home now has one stack of full-width project rules. The press
+   // feeds the prompt directly, while the section turns use the masthead.
+   const mint=home&&destination===factoryPath
+   const mast=mint&&edge.length?edge:take('body>nav','Bottom')
+   const lines=home?take('.preview'):[]
+   if(home&&!mint&&mast.length)lines.unshift(...edge)
    const rules={at:Date.now(),stacked:matchMedia('(max-width:760px)').matches,home,word,destination,factory,
-    upper:take(home?'.entrylink':'main>article,.spread h2,.essays article+article,.related'),
-    lower:take(home?'.preview':'.spread h2',home?'Top':'Bottom'),
-    nav:edge.length?edge:take('body>nav','Bottom'),foot:take('body>footer')}
+    upper:home?lines:take('main>article,.spread h2,.essays article+article,.related'),
+    lower:home?[]:take('.spread h2','Bottom'),
+    nav:mast.length?mast:edge,foot:take('body>footer')}
    // Carry the visible dot pattern in screen space, even after a scroll.
    // The same 16 × 16 points are placed at cell centers on both pages.
    const grid=home&&destination==='/research/'&&document.querySelector('.plate .space')
@@ -320,7 +333,7 @@
    'h1,.intro p,.factory-copy>*,.entrylink,.preview small,.preview h2,.preview p,main>header p,'+
    '.plate figcaption,.legend,.assembly>svg,.plateau figcaption,.title p,.notes p,'+
    '.spread h2,.spread h3,article>div>small,article>div>h2,article>div>p,article>figure,'+
-   '.spread article>p,.spread aside>p,.byline,.deck,.eyebrow,.preface p,.prose>p,'+
+   '.notebook .chapter,.notebook .replay,.spread article>p,.spread aside>p,.byline,.deck,.eyebrow,.preface p,.prose>p,'+
    '.plateau+.preface,.related,.page .toc,section>h2,footer'
   )
   let i = 0

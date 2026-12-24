@@ -30,10 +30,9 @@ a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline
 .eyebrow,.folio,.variant,figcaption>span,.ruler,.tag{
  font:12px/1.5 var(--type);letter-spacing:.075em;text-transform:uppercase;color:var(--accent)
 }
-.title h1{font:400 clamp(60px,8.05vw,105px)/.91 var(--book);letter-spacing:-.064em;margin:.25em 0 .31em -.035em}
-.title h1 span,.title h1 i{display:block}
-.title h1 i{color:var(--accent);letter-spacing:-.07em}
-.title .deck{font:italic clamp(22px,2.21vw,31px)/1.26 var(--book);letter-spacing:-.033em;max-width:32ch;text-wrap:balance}
+.edition.study .opening .eyebrow{font:12px/1.45 var(--sans);letter-spacing:.01em;color:inherit;text-transform:none}
+.opening .title h1{font:400 clamp(39px,6.3vw,76px)/1.04 var(--book);letter-spacing:-.037em;margin:.28em 0 .44em}
+.title .deck{font:clamp(20px,2vw,28px)/1.26 var(--book);letter-spacing:-.015em;max-width:32ch;text-wrap:balance}
 .readings{
  --dot:color-mix(in srgb,var(--ink) 15%,transparent);
  background:radial-gradient(circle,var(--dot) .6px,transparent .95px) center top / 18px 18px;
@@ -45,7 +44,7 @@ a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline
 .variant{display:block;margin-bottom:8px}
 .variant:after{content:" ↘";letter-spacing:0}
 .reading em{
- font-style:normal;background:linear-gradient(var(--accent),var(--accent)) left bottom / 100% 1px no-repeat;
+ color:var(--accent);font-style:normal;background:linear-gradient(var(--accent),var(--accent)) left bottom / 100% 1px no-repeat;
  -webkit-box-decoration-break:slice;box-decoration-break:slice
 }
 .reading:is(:hover,:focus-visible) em{background-color:var(--wash)}
@@ -186,13 +185,12 @@ code{overflow-wrap:anywhere;font:90% var(--type)}
  .portfolio-nav{padding:11px 0}
  .portfolio-nav a[href*="research"]::before{display:none}
  .edition.study .opening{display:block;padding:32px 0}
- .title h1{font-size:clamp(52px,16.1vw,100px);line-height:.92;margin:.24em 0 .3em}
- .title h1 span{display:inline}
- .title .deck{font-size:clamp(21px,5.9vw,28px);max-width:34ch}
+ .opening .title h1{font-size:clamp(35px,10.45vw,76px)}
+ .title .deck{max-width:34ch}
  .readings{margin-top:27px}
  .reading{padding:14px 4% 34px}
  .reading q{font-size:clamp(17px,4.72vw,22px)}
- .variant,.folio,.eyebrow,.tag,figcaption>span{font-size:11px}
+ .folio,.tag,figcaption>span{font-size:11px}
  .margin{font-size:16px}
  figcaption{font-size:15px}
  .result .folio{margin-bottom:15px}
@@ -214,8 +212,6 @@ code{overflow-wrap:anywhere;font:90% var(--type)}
 @media(max-width:360px){
  .portfolio-nav{font-size:12px}
  .edition.study .portfolio-nav .brand{font-size:14px}
- .opening .title h1{font-size:15.8vw}
- .title .deck{font-size:21px}
  .reading q{font-size:17px}
 }
 @media(prefers-reduced-motion:no-preference){

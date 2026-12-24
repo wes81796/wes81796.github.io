@@ -23,3 +23,18 @@ ul{list-style:none;margin:10px 0;padding:0}
 li{padding:5px 0}
 @media(max-width:760px){header,.spread{display:block}.definition{margin-top:16px}article{padding-bottom:40px}}
 .essays article+article{border-top:1px solid var(--rule)}
+
+.essays h3 a{display:flex;align-items:baseline;justify-content:space-between;gap:5px;min-height:44px}
+.essays h3 [data-loose]{font:normal 24px/1 var(--book);color:var(--accent)}
+.essays h3{margin:0 0 14px}
+.essays article p{margin-bottom:0}
+.essays article+article h3{margin-top:12px}
+.writing .spread aside p{font-size:clamp(20px,1.75vw,24px);line-height:1.44;letter-spacing:-.018em}
+.spread details li a{font-family:var(--book);font-size:18px;color:var(--ink);text-decoration-color:var(--rule)}
+.spread details li a:is(:hover,:focus-visible){color:var(--accent);text-decoration-color:currentColor}
+.spread details li{padding:4px 0}
+.spread details ul{margin-top:14px}
+@media(max-width:760px){
+ .essays article{padding:24px 0 27px}
+ .essays h3{margin-bottom:11px}
+}

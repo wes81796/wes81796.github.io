@@ -30,9 +30,9 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .kicker-line, .byline { color: var(--on-slate-muted); font-size: clamp(16px,1.5vw,19px); line-height: 1.5; }
 .kicker-line cite { color: var(--paper); }
-h1 { margin: 14px 0 18px; font: 400 clamp(36px,11vw,94px)/1.08 var(--book); letter-spacing: -.06em; text-wrap: balance; }
-h1 i { color: var(--accent-light); }
-.byline [data-sort] { margin-inline: .17em; }
+h1 { margin: 14px 0 18px; font: 400 clamp(36px,11vw,94px)/1.08 var(--book); letter-spacing: -.031em; text-wrap: balance; }
+body.legacy .article-head p.byline { font: 15px/1.6 var(--sans); letter-spacing: .005em; }
+.byline [data-sort] { margin-inline: .17em; color: var(--accent-light); }
 
 .prose, .article-end { width: min(89%,var(--measure)); margin-inline: auto; }
 .prose {

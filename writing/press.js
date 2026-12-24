@@ -157,7 +157,8 @@
    const essays=spread.querySelector('.essays h2'),book=spread.querySelector('aside h2')
    const next=spread.querySelector('article+article')
    const upper=rules.upper.slice(),lower=rules.lower
-   let nav=rules.nav,divider=rules.foot
+   const nav=rules.nav
+   let divider=rules.foot
    if(!rules.home){
     carry(nav,document.querySelector('body>nav'),'Bottom',0,575)
     carry(upper.slice(0,1),essays,'Top',90,script.essays.start)
@@ -166,24 +167,21 @@
     carry(divider,next,'Top',190,script.essays.title+script.essays.stagger-65)
     return
    }
-   // On a phone the visible rules are already in reading order. Keep a
-   // third one at the masthead when the original masthead has scrolled away.
-   if(rules.stacked && upper.length===3 && !nav.length)nav=upper.splice(0,1)
    carry(nav,document.querySelector('body>nav'),'Bottom',0,575)
    if(rules.stacked){
     carry(upper.slice(0,1),essays,'Top',90,script.essays.start)
     carry(upper.slice(1,2),essays,'Bottom',155,script.essays.start+210)
-    if(upper.length===3){
-     divider=upper.slice(2)
-     carry(rules.foot,book,'Top',215,script.book.start)
-    }
+    if(upper.length>2)divider=upper.slice(2)
+    carry(rules.foot,book,'Top',215,script.book.start)
    }else{
-    // Research and Software close their gap to form the longer Essays
-    // rule. Writing opens out to the width of the book column.
-    for(const [row,side,lag] of [[upper,'Top',0],[lower,'Bottom',135]]){
-     carry(row.slice(0,2),essays,side,105+lag,script.essays.start+lag)
-     carry(row.slice(2),book,side,175+lag,script.book.start+lag)
+    for(const [i,side] of ['Top','Bottom'].entries()){
+     const source=upper[i]
+     if(!source)continue
+     const half=source.width/2
+     carry([{...source,width:half}],essays,side,105+135*i,script.essays.start+135*i)
+     carry([{...source,x:source.x+half,width:half}],book,side,175+135*i,script.book.start+135*i)
     }
+    if(upper.length>2)divider=upper.slice(2)
    }
    carry(divider,next,'Top',190,script.essays.title+script.essays.stagger-65)
   }

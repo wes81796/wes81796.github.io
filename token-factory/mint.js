@@ -17,7 +17,7 @@
       if(validatePrompt())form.requestSubmit()
     }
   })
-  $('sample').onclick=()=>{input.value='A tiny dreamer.';validatePrompt();input.focus();input.select()}
+  $('sample').onclick=()=>{input.value=$('sample').dataset.prompt;validatePrompt();input.focus();input.select()}
   let renderer
   try{
     renderer=new T.WebGLRenderer({canvas,stencil:true,antialias:true,alpha:true,powerPreference:'low-power'})

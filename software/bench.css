@@ -55,3 +55,6 @@ figure.wide{position:fixed;inset:0;z-index:10;background:var(--bg);padding:2vh 3
 .wide .map{flex:1;min-height:0;aspect-ratio:auto}
 @media(max-width:540px){.tools{left:1px;top:2px}.tools button{width:26px;height:30px}figcaption{font-size:11px}#coords{font-size:10px}.north{top:4px;right:1%}}
 @media(max-width:380px){figcaption span{display:none}}
+
+.bench main article div>p:not(.lead){max-width:34ch}
+.bench main article a[href^="#"]:not(:hover,:focus-visible){text-decoration:none}

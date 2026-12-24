@@ -94,7 +94,7 @@
   const sheet=$('.type-proof'),letters=sheet?[...sheet.children]:[]
   const animations=[],undo=[]
   const move=(el,frames,delay,duration,easing=glide)=>{
-   animations.push(el.animate(frames,{delay,duration,fill:'backwards',easing}))
+   if(el)animations.push(el.animate(frames,{delay,duration,fill:'backwards',easing}))
   }
   const fade=(el,at,len=285)=>move(el,[{opacity:0},{opacity:1}],at,len)
   const focus=(el,at,len=330)=>move(el,[
@@ -155,7 +155,13 @@
     fade(copy.querySelector('small'),at-105)
     focus(copy.querySelector('h2'),at,355)
     for(const link of copy.querySelectorAll('a'))fade(link,at,225)
-    focus(copy.querySelector('h2+p'),at+150)
+    focus(copy.querySelector('h2+p,.chapter p'),at+150)
+    const replay=article.querySelector('.replay')
+    if(replay){
+     fade(replay.querySelector('a'),at+185,225)
+     focus(replay.querySelector('p'),at+330)
+     focus(replay.querySelector('blockquote'),at+520,445)
+    }
     fade(copy.querySelector('p+p'),at+365,445)
    }
    fade($('footer'),985)
