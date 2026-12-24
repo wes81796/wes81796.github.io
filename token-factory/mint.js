@@ -656,9 +656,12 @@ function startFactory(T,renderer,$,input){
   }
   function position(dt){
     const ease=reduce.matches?1:1-Math.exp(-dt*(drag?26:guiding?11:7.6))
+    // Keep the surface under a fingertip, even when rendering at 30 fps.
+    // The automatic framing between wide and close still eases separately.
+    const motion=drag?.touch&&drag.moved?1:ease
     let moving=false
     for(const key of Object.keys(view)){
-      view[key]+=(target[key]-view[key])*ease
+      view[key]+=(target[key]-view[key])*motion
       if(Math.abs(view[key]-target[key])<.0003)view[key]=target[key];else moving=true
     }
     const next=focus===-1?0:1
@@ -679,6 +682,7 @@ function startFactory(T,renderer,$,input){
     const visible=focus<0&&park>.9&&blend<.18&&zoom<1.14&&Math.abs(dx)+Math.abs(dy)<.08&&Math.cos(a-standard().a)>.93&&Math.abs(e-standard().e)<.19
     hud.hidden=!visible;leaders.style.display=visible?'block':'none'
     if(visible){
+      $('wide').hidden=true
       drawLabels()
       if(restoreLabel&&document.activeElement===canvas)restoreLabel.focus({preventScroll:true})
       restoreLabel=null
@@ -940,6 +944,22 @@ function startFactory(T,renderer,$,input){
     return stations.findIndex(s=>Math.abs(s.x-hit.point.x)<2.2)
   }
   const touches=new Map()
+  // Give the moving view to the full-line controls without flying home.
+  // The two lenses use different origins and zoom units. Project the
+  // line's center through the current lens, including mid-flight frames,
+  // so the same part of the machine stays under the visitor's fingers.
+  function freeCamera(){
+    detach()
+    if(focus<0&&!blend)return
+    const [x,y]=project((opening.left+railEnd)*.5,1.14,-1.75)
+    const zoom=fitWidth(view.a,view.e)/(camera.right-camera.left)
+    Object.assign(view,{pan:0,up:0,zoom,dx:x/w-.5,dy:y/h-.5})
+    Object.assign(target,view)
+    blend=readingPose=0
+    restoreLabel=null
+    markFocus(-1,false)
+    $('wide').hidden=false
+  }
   // Limit the camera against the projected conveyor. On a phone the
   // floor runs diagonally, so separate x/y limits leave empty corners.
   function panBounds(v){
@@ -971,15 +991,15 @@ function startFactory(T,renderer,$,input){
           after.by-before.offset*after.y+(base.dy-before.cy)*keep)
   }
   function orbit(base,a,e){
-    unpin()
     const before=panBounds(base)
     target.a=a;target.e=clamp(e,.08,1.39)
     reframe(base,before)
   }
   // Keep the point under the cursor or pinch midpoint fixed during zoom.
   function magnify(base,z,x=0,y=0,moveX=0,moveY=0){
-    unpin()
-    const to=clamp(z,.7,focus<0?9:3)
+    // A coin close-up can start beyond the usual maximum magnification.
+    // Let it zoom back smoothly rather than snapping on first contact.
+    const to=clamp(z,.7,Math.max(9,base.zoom))
     const scale=to/base.zoom
     target.zoom=to
     panTo(x+(base.dx-x)*scale+moveX,y+(base.dy-y)*scale+moveY)
@@ -990,54 +1010,69 @@ function startFactory(T,renderer,$,input){
     return {x:((x+x2)/2-b.left)/w-.5,y:((y+y2)/2-b.top)/h-.5,
       dist:Math.max(2,Math.hypot(x-x2,y-y2))}
   }
-  let tap=null
-  canvas.addEventListener('pointerdown',e=>{
+  let tap=null,blockTap=false
+  function startMove(){
+    // Labels and the monitor need normal click targets until the user
+    // starts moving. Transfer capture before either overlay folds away.
+    if(drag.touch)for(const id of touches.keys()){
+      if(!canvas.hasPointerCapture(id))canvas.setPointerCapture(id)
+    }
+    if(drag.moved)return
+    drag.moved=true
+    blockTap=drag.touch
+    freeCamera()
+    if(drag.touch)Object.assign(target,view)
+    drag.base={...view}
+    highlight(-1)
+  }
+  stage.addEventListener('pointerdown',e=>{
+    const touch=e.pointerType==='touch'
+    if(!touches.size)blockTap=false
+    if(e.target!==canvas&&!(touch&&e.target.closest('#labels button,#story')))return
+    if(mode!=='line'||reading||e.button!==0||touches.size>=2)return
+    if(drag?drag.touch!==touch:!e.isPrimary)return
     tap=null
-    if(e.button!==0||touches.size>=2)return
-    touches.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId)
-    if(touches.size===2&&drag){
-      detach()
+    touches.set(e.pointerId,[e.clientX,e.clientY])
+    if(e.target===canvas)canvas.setPointerCapture(e.pointerId)
+    if(touches.size===2){
+      startMove()
       drag.pinch=fingers()
       drag.base={...target}
-      drag.moved=true
-      highlight(-1);wake()
-      return
+    }else{
+      drag={x:e.clientX,y:e.clientY,pan:panning||e.shiftKey,moved:false,touch}
     }
-    if(!e.isPrimary)return
-    drag={x:e.clientX,y:e.clientY,base:{...view},pan:panning||e.shiftKey,moved:false}
     wake()
   })
   let justMoved=0
-  canvas.addEventListener('pointermove',e=>{
+  stage.addEventListener('pointermove',e=>{
     if(!drag){
-      if(!mobile.matches&&performance.now()-justMoved>85){highlight(pick(e.clientX,e.clientY));justMoved=performance.now()}
+      if(e.target===canvas&&!mobile.matches&&e.pointerType!=='touch'&&performance.now()-justMoved>85){
+        highlight(pick(e.clientX,e.clientY));justMoved=performance.now()
+      }
       return
     }
     if(!touches.has(e.pointerId))return
     touches.set(e.pointerId,[e.clientX,e.clientY])
-    const {base,pinch}=drag
-    if(pinch){
-      if(touches.size===2){
-        const now=fingers()
-        magnify(base,base.zoom*now.dist/pinch.dist,pinch.x,pinch.y,now.x-pinch.x,now.y-pinch.y)
-        wake()
-      }
+    if(drag.pinch){
+      const {base,pinch}=drag,now=fingers()
+      magnify(base,base.zoom*now.dist/pinch.dist,pinch.x,pinch.y,now.x-pinch.x,now.y-pinch.y)
+      wake()
       return
     }
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-    if(Math.hypot(dx,dy)>5)drag.moved=true
-    if(drag.moved){
-      detach();wake();highlight(-1)
-      if(drag.pan){
-        panTo(base.dx+dx/w,base.dy+dy/h)
-      }else{
-        orbit(base,base.a-dx*3.9/w,base.e+dy*2.15/h)
-      }
+    if(!drag.moved){
+      if(Math.hypot(dx,dy)<(drag.touch?8:5))return
+      startMove()
     }
+    const {base}=drag
+    if(drag.pan)panTo(base.dx+dx/w,base.dy+dy/h)
+    else orbit(base,base.a-dx*3.9/w,base.e+dy*2.15/h)
+    wake()
   })
   canvas.addEventListener('wheel',e=>{
-    if(guiding||reading||mode!=='line'||e.metaKey||e.ctrlKey)return
+    if(reading||mode!=='line'||e.metaKey||e.ctrlKey)return
     e.preventDefault()
+    freeCamera()
     const b=canvas.getBoundingClientRect()
     const step=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?h:1)
     magnify(target,target.zoom*Math.exp(clamp(-.00165*step,-.48,.48)),(e.clientX-b.left)/w-.5,(e.clientY-b.top)/h-.5)
@@ -1045,11 +1080,31 @@ function startFactory(T,renderer,$,input){
   },{passive:false})
   function finish(e){
     if(!touches.delete(e.pointerId))return
-    if(drag&&!drag.moved&&e.type==='pointerup')
+    if(drag&&!drag.moved&&e.type==='pointerup'&&e.target===canvas)
       tap=pick(e.clientX,e.clientY,e.pointerType==='touch'?17:11)
     if(!touches.size)drag=null
+    else{
+      // Either finger can lift first. Continue from the pinch's exact
+      // framing, without treating the remaining contact as a new tap.
+      const [[x,y]]=touches.values()
+      drag={x,y,base:{...target},moved:true,touch:true,pan:drag.pan}
+    }
     wake()
   }
+  function cancelGesture(){
+    touches.clear()
+    drag=tap=null
+  }
+  stage.addEventListener('pointerup',finish)
+  stage.addEventListener('pointercancel',finish)
+  canvas.addEventListener('lostpointercapture',finish)
+  window.addEventListener('blur',cancelGesture)
+  stage.addEventListener('click',e=>{
+    if(blockTap&&e.detail&&e.target.closest('#labels button,#story')){
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  },true)
   // WebKit dispatches a click after pointerup. Opening a dialog any
   // earlier makes the same tap land on its backdrop and close it.
   canvas.addEventListener('click',()=>{
@@ -1070,8 +1125,6 @@ function startFactory(T,renderer,$,input){
     }else if(guiding||i===focus)lesson(i)
     else visit(i)
   })
-  canvas.addEventListener('pointerup',finish)
-  canvas.addEventListener('pointercancel',finish)
   canvas.onpointerleave=()=>highlight(-1)
   $('time').oninput=e=>{
     elapsed=clamp(Number(e.target.value),0,duration)
@@ -1083,7 +1136,7 @@ function startFactory(T,renderer,$,input){
   $('prev').onclick=()=>seek(selected-1)
   $('next').onclick=()=>seek(selected+1)
   $('wide').onclick=$('home').onclick=()=>select(-1)
-  function zoomBy(v){detach();magnify(target,target.zoom*v);wake()}
+  function zoomBy(v){freeCamera();magnify(target,target.zoom*v);wake()}
   $('minus').onclick=()=>zoomBy(1/1.22)
   $('plus').onclick=()=>zoomBy(1.22)
   function fullscreen(active){
@@ -1120,12 +1173,12 @@ function startFactory(T,renderer,$,input){
     }
     if(e.target.matches('input,textarea,button,a')||e.metaKey||e.ctrlKey||e.altKey)return
     if(e.shiftKey&&e.key.startsWith('Arrow')){
-      detach()
+      freeCamera()
       panTo(target.dx+(e.key==='ArrowLeft'?.08:e.key==='ArrowRight'?-.08:0),
         target.dy+(e.key==='ArrowUp'?.08:e.key==='ArrowDown'?-.08:0))
       e.preventDefault();wake();return
     }
-    if(e.key==='ArrowUp'||e.key==='ArrowDown')detach()
+    if(e.key==='ArrowUp'||e.key==='ArrowDown')freeCamera()
     if(e.key===' ')play(!active)
     else if(e.key==='ArrowRight')visit((focus+2)%5-1)
     else if(e.key==='ArrowLeft')visit((focus+5)%5-1)
@@ -1147,7 +1200,7 @@ function startFactory(T,renderer,$,input){
     else if(mode==='line'&&elapsed<duration)play(true)
     else if(reduce.matches&&mode==='opening')finishOpening()
   })
-  document.addEventListener('visibilitychange',()=>{last=0;wake()})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGesture();last=0;wake()})
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;last=0;wake()}).observe(stage)
   new ResizeObserver(resize).observe(stage)
   mobile.addEventListener('change',resize)
