@@ -174,6 +174,77 @@ function factoryStory(smooth){
     el.style.opacity=u
     el.style.transform='translate('+dx+'em,'+dy+'em) rotate('+rotation+'deg)'
   }
+  function armResult(g){
+    if(g.bytes.length===1)return g.word+' · one tile'
+    if(!g.merges.length)return compact(g.word,8)+' · no match'
+    return compact(pieces(g),17)
+  }
+  // Give someone who picks a machine one steady explanation. Use an
+  // example from their own strip even if that machine is between pieces.
+  function introduce(run,station){
+    const normal=run.groups.find(g=>!g.special)
+    const join=run.groups.find(g=>g.merges.length)
+    const g=station===0?run.groups[0]:station===2&&join?join:normal||run.groups[0]
+    const token=g.tokens[0]
+    const marker=g.special
+    const sketch=['blade','roll',join?'join':'align','press'][station]
+    current={station,sketch,since:2800}
+    key=specKey=''
+    parts=[]
+    const cards=[
+      ['Where to','cut?',g.nextWord?'Tiny Dreamer groups the text first. Once I cut the paper, nothing on one side can join anything on the other.':'Your text fits in one group. The blade stays up. You might still get more than one token.',bladeSample(g,8).join(' │ ')],
+      ['One tile,','one byte.','Each tile holds a number from 0 to 255. The letter A needs one tile. A single emoji can need four.',marker?'':run.glyph([g.bytes[0]])+'  →  '+g.bytes[0]],
+      ['Which','pair?',join?'The arms join the neighboring pair highest on Tiny Dreamer’s list. Then they check the list again.':'The arms only join neighbors on Tiny Dreamer’s list. This time, every tile gets a coin of its own.',join||marker?'':armResult(g)],
+      ['One token,','one ID.','Every piece left after the last join gets a number. Give me the same piece again and I’ll stamp the same number.',compact(token.word,9)+'  →  '+token.id]
+    ]
+    if(station===2&&run.groups.every(piece=>!piece.special&&piece.bytes.length===1)){
+      const why=run.groups.length===1?'There’s only one tile on the table. It needs a neighbor to make a pair, so it goes straight to the press.':'Each group fits on one tile. The arms can’t reach across a cut for a neighbor, so each tile goes to the press on its own.'
+      cards[2]=['Just one','tile.',why,armResult(g)]
+    }
+    if(station===2&&join){
+      const {start,mid,end}=g.merges[0]
+      const piece=(a,b)=>run.glyph(g.bytes.slice(a,b))
+      cards[2][3]=piece(start,mid)+' + '+piece(mid,end)+' → '+piece(start,end)
+    }
+    const [a,b,desc,example]=marker&&station!==3?
+      ['One special','marker.','Tiny Dreamer recognizes this end marker before any cuts or joins. It goes straight through with its own ID.',g.word+'  →  0']:cards[station]
+    page.dataset.scene=String(station)
+    page.style.opacity=0
+    const note=$('follow-note')
+    note.dataset.sketch=sketch
+    for(const el of note.querySelectorAll('g'))el.classList.toggle('show',el.dataset.sketch===sketch)
+    $('chapter').textContent='0'+(station+1)+'  /  '+names[station]
+    showTitle(line1,a);showTitle(line2,b)
+    copy.textContent=desc
+    $('question').textContent='Look closer'
+    sample.replaceChildren()
+    add(sample,'bdi',example,'pairing')
+    for(const el of [note,copy,sample,$('learn')])pose(el,1,0,0)
+    fit()
+  }
+  // The headline stays put during a visit. The little specimen underneath
+  // reads just the selected machine, including overlapping passes.
+  function reflect(run,f){
+    if(!f.busy)return
+    const g=f.j.g
+    let example
+    if(g.special)example=g.word+'  →  0'
+    else if(f.station===0)example=bladeSample(g,8).join(' │ ')
+    else if(f.station===1){
+      const b=g.bytes[Math.floor(f.byteTime)]
+      if(b===undefined)return
+      example=run.glyph([b])+'  →  '+b
+    }else if(f.station===2){
+      const op=f.initial&&!f.picking&&g.merges[Math.floor(f.join)]
+      const read=(a,b)=>compact(run.glyph(g.bytes.slice(a,b)),7)
+      example=op?read(op.start,op.mid)+' + '+read(op.mid,op.end)+' → '+read(op.start,op.end):
+        f.picking&&g.bytes.length>1?g.bytes.slice(f.pickFrom,f.pickTo+1).map(b=>run.glyph([b])).join('   '):armResult(g)
+    }else example=compact(f.step.t.word,9)+'  →  '+f.step.t.id
+    if(example!==sample.textContent){
+      sample.firstElementChild.textContent=example
+      fit()
+    }
+  }
   function update(run,o,f,ms,still){
     const g=run.groups[o.group]
     current=o
@@ -204,7 +275,7 @@ function factoryStory(smooth){
     // The screen arrives ahead of the roll. Show the next pair as the
     // strip unwinds, keeping the moment of separation locked to the blade.
     const loading=blade&&o.batch.id>0&&o.slot===0
-    const t=still?2000:loading?o.since+120:blade?(o.launch?o.age-795:o.age*2+410):160+1.58*o.showTime
+    const t=still?2000:loading?o.since+120:blade?o.age*2+410:160+1.58*o.showTime
     const enter=(time,span=400)=>smooth(time,time+span,t)
     // The two sides of the cut occupy the second line. Keep them there
     // as the blade passes, so the headline never becomes a half-sentence.
@@ -257,7 +328,7 @@ function factoryStory(smooth){
       pose(parts[0],1,0,u*.13)
     }
   }
-  return {update,fit,reset(){key=specKey='';current=null},get current(){return current}}
+  return {introduce,reflect,update,fit,reset(){key=specKey='';current=null},get current(){return current}}
 }
 
 // Always explain the item on screen, including a paused intermediate merge.

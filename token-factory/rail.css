@@ -55,6 +55,12 @@
 #labels button.working{color:var(--accent)}
 #leaders .working path{stroke:var(--accent);stroke-width:1.65px;stroke-opacity:1}
 #leaders .working circle{r:5px}
+.visiting #story{cursor:pointer}
+.on-rail #story[inert]{visibility:hidden}
+.visiting #live-note,.visiting #jump-work{z-index:1}
+.visiting #story-heading{--display:calc(var(--fh)*.158)}
+.visiting #follow-copy{line-height:1.21}
+.visiting #specimen .pairing{font-variant-numeric:tabular-nums}
 
 /* Leave a line for the example while the paper passes the blade. */
 .on-rail #line-two:empty{height:.94em}

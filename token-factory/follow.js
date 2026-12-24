@@ -111,5 +111,5 @@ function followLine(run,smooth){
     }
     return Math.min(run.duration,ms+delta)
   }
-  return {at,advance,firstView:camera(blade)}
+  return {at,advance,firstView:camera(blade),stationView:i=>camera(stops[i])}
 }

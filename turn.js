@@ -3,7 +3,8 @@
 ;(() => {
  const root = document.documentElement
  const sections = ['/research/', '/software/', '/writing/']
- const page = url => new URL(url).pathname.replace(/index\.html$/, '')
+ const page = url => new URL(url).pathname.replace(/\/(?:index|token-home)\.html$/, '/')
+ const factoryPath='/token-factory/'
  const printed = path => path.startsWith('/writing/')
  let followed
  // Record the actual link, including a keyboard activation. Navigation,
@@ -94,6 +95,96 @@
   }
  }
 
+ // Capture only the visible feature, in viewport coordinates. Each engraving
+ // part is a self-contained *image*, never markup inserted in another page.
+ // Freeze the actual wheel angle if the pointer set the little press running.
+ function factoryOrigin(link){
+  if(!link||!visible(link.getBoundingClientRect()))return
+  const bounds=el=>{
+   const {left:x,top:y,width:w,height:h}=el.getBoundingClientRect()
+   return {x,y,w,h}
+  }
+  const art=link.querySelector('.factory-press'),parts={},copy=[]
+  if(visible(art.getBoundingClientRect())){
+   const ink=getComputedStyle(art),template=art.cloneNode(true)
+   template.style.color=ink.color
+   for(const prop of ['--steel','--paper','--brass','--accent'])
+    template.style.setProperty(prop,ink.getPropertyValue(prop))
+   template.querySelectorAll('[data-part]').forEach(el=>el.remove())
+   const serializer=new XMLSerializer()
+   for(const piece of art.querySelectorAll('[data-part]')){
+    const svg=template.cloneNode(true),id=piece.dataset.part
+    const node=piece.cloneNode(true)
+    for(const el of node.querySelectorAll('[class]')){
+     const css=getComputedStyle(piece.querySelector('.'+el.getAttribute('class')))
+     el.style.transform=css.transform;el.style.opacity=css.opacity
+    }
+    svg.append(node)
+    parts[id]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(serializer.serializeToString(svg))
+   }
+  }
+  for(const el of link.querySelectorAll('.factory-copy>*')){
+   if(!visible(el.getBoundingClientRect()))continue
+   const css=getComputedStyle(el)
+   copy.push({...bounds(el),id:el.id||'eyebrow',text:el.textContent,font:css.fontWeight+' '+css.fontSize+'/'+css.lineHeight+' '+css.fontFamily,
+    color:css.color,spacing:css.letterSpacing})
+  }
+  return {art:bounds(art),parts,copy}
+ }
+
+ // The feature also leaves Home on the way to the three sections. Use
+ // the live build clock here so Research can release early clicks as usual.
+ function foldFactory(source,clear,intoPrompt){
+  if(!source)return
+  const layer=document.createElement('div')
+  layer.setAttribute('aria-hidden','true')
+  layer.inert=true
+  layer.style.cssText='position:fixed;inset:0;z-index:3;overflow:hidden;pointer-events:none'
+  const {art,parts,copy}=source,items={}
+  function place(el,id,{x,y,w,h}){
+   Object.assign(el.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:h+'px',margin:'0'})
+   layer.append(el)
+   items[id]=el
+  }
+  for(const [id,url] of Object.entries(parts)){
+   if(!url.startsWith('data:image/svg+xml;'))continue
+   const img=new Image()
+   img.decoding='sync'
+   img.src=url
+   place(img,id,art)
+  }
+  for(const row of copy){
+   const el=document.createElement('div')
+   el.textContent=row.text
+   Object.assign(el.style,{font:row.font,letterSpacing:row.spacing,color:row.color,textWrap:'balance'})
+   place(el,row.id,row)
+  }
+  document.body.append(layer)
+  clear.push(()=>layer.remove())
+  const ease='cubic-bezier(.42,0,.18,1)'
+  const run=(id,origin,x,y,rotation,delay,ms=365)=>{
+   const el=items[id]
+   if(!el)return
+   el.style.transformOrigin=origin
+   el.animate([{opacity:1,transform:'none'},{opacity:.94,offset:.32},
+    {opacity:0,transform:'translate('+x+'px,'+y+'px) rotate('+rotation+'deg) scaleY(.055)'}],
+    {duration:ms,delay,easing:ease,fill:'both'})
+  }
+  const d=Math.min(1,art.w/450)
+  run('marks','80% 50%',0,-9,0,0,180)
+  run('feed','27% 68%',-32*d,15*d,-3,35)
+  run('out','77% 68%',32*d,15*d,3,35)
+  run('roll','8% 45%',-35*d,-6*d,-26,80)
+  run('press','53% 69%',0,10*d,0,105,405)
+  if(!intoPrompt){
+   run('slip','27% 55%',62*d,5,0,0)
+   run('coin','86% 44%',-46*d,16*d,-18,0)
+   run('factory-name','0 50%',20,-14,-2,50)
+  }
+  for(const [i,id] of ['eyebrow','factory-invite','factory-link'].entries())run(id,'0 45%',i%2?-18:12,6,0,i*38,310)
+  return {items,layer,art,copy}
+ }
+
  // A border normally gets flattened into its link's outgoing snapshot.
  // Lift the visible rules out first, using the actual scrolled positions.
  function linkType(other) {
@@ -142,10 +233,13 @@
     return {x:b.left,y,width:b.width,color:style[prop]}
    }).filter(Boolean)
    const home=document.body.classList.contains('front')
-   const rules={at:Date.now(),stacked:matchMedia('(max-width:760px)').matches,home,word,destination,
+   const feature=home&&document.querySelector('.factory-entry')
+   const factory=feature&&factoryOrigin(feature)
+   const edge=factory?take('.factory-entry'):[]
+   const rules={at:Date.now(),stacked:matchMedia('(max-width:760px)').matches,home,word,destination,factory,
     upper:take(home?'.entrylink':'main>article,.spread h2,.essays article+article,.related'),
     lower:take(home?'.preview':'.spread h2',home?'Top':'Bottom'),
-    nav:take('body>nav','Bottom'),foot:take('body>footer')}
+    nav:edge.length?edge:take('body>nav','Bottom'),foot:take('body>footer')}
    // Carry the visible dot pattern in screen space, even after a scroll.
    // The same 16 × 16 points are placed at cell centers on both pages.
    const grid=home&&destination==='/research/'&&document.querySelector('.plate .space')
@@ -156,6 +250,13 @@
     }
    }
    sessionStorage.setItem(key,JSON.stringify(rules))
+   if(factory){
+    // Hiding the feature during pageswap leaves a hole if the outgoing
+    // page gets one last paint. Retain it as a single, named impression.
+    const old=feature.style.viewTransitionName
+    feature.style.viewTransitionName='departing-factory'
+    clear.push(()=>{feature.style.viewTransitionName=old})
+   }
    if(rules.dots){
     const old=grid.style.backgroundImage
     grid.style.backgroundImage='none'
@@ -177,6 +278,9 @@
   const printing=press&&entering
   const title = press ? printing ? document.querySelector('h1') : label : heading(other)
   const reserved = new Set()
+  const feature=document.querySelector('.factory-entry')
+  const leaving=feature?.style.viewTransitionName==='departing-factory'
+  if(leaving)reserved.add(feature)
   function assign(el,name) {
    if (!el || !visible(el.getBoundingClientRect())) return
    const original = el.style.viewTransitionName
@@ -184,7 +288,7 @@
    reserved.add(el)
    clear.push(() => { el.style.viewTransitionName = original })
   }
-  const liftTitle = press && !printing ? !!title&&!title.matches('a:has([data-loose])') : typeset(title,layer)
+  const liftTitle = press && !printing ? !!title&&!feature?.contains(title)&&!title.matches('a:has([data-loose])') : typeset(title,layer)
   if (liftTitle) {
    const original = title.style.opacity
    title.style.opacity = '0'
@@ -213,7 +317,7 @@
   // Transfer the actual blocks. Matching positions become each other's
   // foundations, surplus lines on either side are folded away or drawn in.
   const candidates = document.querySelectorAll(
-   'h1,.intro p,.entrylink,.preview small,.preview h2,.preview p,main>header p,'+
+   'h1,.intro p,.factory-copy>*,.entrylink,.preview small,.preview h2,.preview p,main>header p,'+
    '.plate figcaption,.legend,.assembly>svg,.plateau figcaption,.title p,.notes p,'+
    '.spread h2,.spread h3,article>div>small,article>div>h2,article>div>p,article>figure,'+
    '.spread article>p,.spread aside>p,.byline,.deck,.eyebrow,.preface p,.prose>p,'+
@@ -226,6 +330,8 @@
    if (!visible(el.getBoundingClientRect())) continue
    assign(el,'line-'+i++)
   }
+  const pressArt=document.querySelector('.factory-press')
+  if(pressArt&&!leaving)assign(pressArt,'home-mint')
   document.body.append(layer)
   clear.push(() => layer.remove())
  }
@@ -242,6 +348,9 @@
   const faces = sameWord
    ? returningHome ? '--out:hold-rule;--in:hide-point;' : '--out:hide-point;--in:hold-rule;'
    : '--out:reverse-type;--in:set-type;'
+  group('home-mint','--out:pack-plate;--in:open-plate;--wait:55ms')
+  css.push(':root[data-rebuild]::view-transition-group(departing-factory){--run:65ms;--out:pass-press;z-index:3}',
+   '@keyframes pass-press{0%,64%{opacity:1}100%{opacity:0}}')
   const k = Math.min(1,innerWidth/750+.12)
   for (let i=0; i<letters; i++) {
    // All letters travel the same fraction of the distance. Stagger just
@@ -324,8 +433,9 @@
   const press=printed(destination)&&(!entering||!!window.printWriting)
   const bench=destination==='/software/'&&(!entering||!!window.buildWorkbench)
   const research=destination==='/research/'&&(entering?there:here)==='/'&&(!entering||!!window.buildResearch)
-  const live=press||bench||research
-  if(here===there || activation.navigationType==='traverse'&&(research||printed(here)||printed(there)||[here,there].includes('/software/'))){
+  const factory=destination===factoryPath&&(entering?there:here)==='/'&&(!entering||!!window.buildFactory)
+  const live=press||bench||research||factory
+  if(here===there || activation.navigationType==='traverse'&&(research||printed(here)||printed(there)||[here,there].some(p=>p==='/software/'||p===factoryPath))){
    turn.ready.catch(()=>{})
    turn.skipTransition()
    return
@@ -355,7 +465,7 @@
     detail.rules=paperRules(entering,clear,from.word,destination)
     detail.word=entering?detail.rules?.word:from.word
     detail.label=from.label
-    document.dispatchEvent(new CustomEvent(entering?'paper-arrival':'paper-departure',{detail}))
+    if(!factory)document.dispatchEvent(new CustomEvent(entering?'paper-arrival':'paper-departure',{detail}))
    }
    const anchored = !live && sections.includes(here) && sections.includes(there) && scrollY < 2
    if (anchored) {
@@ -366,7 +476,7 @@
     const sameWord = here==='/' && sections.includes(there) || there==='/' && sections.includes(here)
     const sheet = timing(sameWord,here==='/',detail.rules)
     if (live) {
-     const build=research?'researchBuild':bench?'benchBuild':'press'
+     const build=factory?'factoryBuild':research?'researchBuild':bench?'benchBuild':'press'
      root.dataset[build]=''
      clear.push(()=>{delete root.dataset[build]})
     }
@@ -375,8 +485,9 @@
     turn.ready.then(() => {
      if (cleanup !== restore) return
      if (live) {
-      const begin=research?window.buildResearch:bench?window.buildWorkbench:window.printWriting
-      printing=begin(detail.word,detail.rules)
+      const pressParts=foldFactory(detail.rules?.factory,clear,factory)
+      const begin=factory?window.buildFactory:research?window.buildResearch:bench?window.buildWorkbench:window.printWriting
+      printing=begin(detail.word,detail.rules,pressParts)
       if (printing) clear.push(printing.clean)
      }
      else assemble()
@@ -398,7 +509,7 @@
      }
     }, () => {})
    }
-   pieces(there,anchored,clear,live,entering,detail.label)
+   if(!factory||!entering)pieces(there,anchored,clear,live,entering,detail.label)
   } catch (error) {
    restore()
    console.warn('Using the regular page turn',error)

@@ -74,6 +74,7 @@ function startFactory(T,renderer,$,input){
     {x:plant.jaws,y:2.91,z:-.1,name:'Merging arms',small:'Arms',builder:buildMerger,aim:[0,1.12,.17]},
     {x:plant.die,y:4.88,z:1.04,name:'Token press',small:'Press',builder:buildPress,aim:[0,1.71,.31]}
   ]
+  const briefs=['Cuts text into groups.','Turn text into bytes.','Join neighboring pairs.','Stamps each token’s ID.']
   const rates=[1,1.5,2,4,8,.25,.5,.75]
   const mobile=matchMedia('(max-width:680px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let w=0,h=0,focus=-1,inspect=false
@@ -82,13 +83,13 @@ function startFactory(T,renderer,$,input){
   // the first and last rollers otherwise run underneath the controls.
   const upright=()=>w<=680&&h>w
   const standard=()=>{
-    if(upright())return {a:-1.055,e:.764}
+    if(upright())return {a:mix(-.405,-1.055,K.smooth(1.06,1.82,h/w)),e:.764}
     const room=K.smooth(350,575,h)*K.smooth(.26,.59,h/Math.max(1,w))
     return {a:mix(.114,.389,room),e:mix(.389,.512,room)}
   }
   let view={...standard(),pan:0,up:0,zoom:1,dx:0,dy:0},target={...view},blend=0
-  let tour=null,guiding=false,startWord=null,bookmark=null
-  let looping=false,panning=false
+  let tour=null,guiding=false,startWord=null,bookmark=null,pinned=false
+  let looping=false,panning=false,returnToLoop=false
   const repeatButton=$('loop'),panButton=$('pan'),jumpButton=$('jump-work')
   const picker=$('follow-word'),tourButton=$('follow-toggle')
   const sketches=Array.from($('follow-note').querySelectorAll('g'))
@@ -132,7 +133,7 @@ function startFactory(T,renderer,$,input){
     if(!frame&&!document.hidden&&mode!=='compose'&&(visible||force||mode==='opening'))frame=requestAnimationFrame(render)
   }
   function indexButton(i,title){
-    const b=document.createElement('button');b.textContent=title;b.onclick=()=>select(i);$('stations').appendChild(b)
+    const b=document.createElement('button');b.textContent=title;b.onclick=()=>visit(i);$('stations').appendChild(b)
     return b
   }
   const all=indexButton(-1,'All')
@@ -153,9 +154,11 @@ function startFactory(T,renderer,$,input){
     s.power=(u,lift)=>{signal.position.y=y-.044+u*.166;if(!i)beacon.position.y=lift}
     s.tab=indexButton(i,s.small)
     s.btn=document.createElement('button')
-    s.btn.innerHTML='<span>0'+(i+1)+'</span><b>'+s.name+'</b><i>'+s.small+'</i>'
+    s.btn.innerHTML='<span>0'+(i+1)+'</span><b>'+s.name+'</b><i>'+s.small+'</i><small id="brief-'+i+'">'+briefs[i]+'</small>'
     s.btn.setAttribute('aria-label',s.name)
-    s.btn.onclick=()=>select(i)
+    s.btn.setAttribute('aria-describedby','brief-'+i)
+    s.btn.setAttribute('aria-controls','story')
+    s.btn.onclick=()=>visit(i)
     s.btn.onpointerenter=()=>highlight(i)
     s.btn.onpointerleave=()=>highlight(-1)
     s.btn.onfocus=()=>highlight(i);s.btn.onblur=()=>highlight(-1)
@@ -167,7 +170,7 @@ function startFactory(T,renderer,$,input){
   const display=buildRailDisplay(K,line)
   // The trolley parks at its last stop while the user leaves to orbit
   // the model. Free camera rotations cannot twist the articulated arm.
-  let railView=null,launch=true
+  let railView=null,restoreLabel=null
   K.bake(line)
   // Very soft pools of ink below the cast feet, plus a directional shadow
   // projected from the four moving stations into the paper.
@@ -266,10 +269,10 @@ function startFactory(T,renderer,$,input){
   }
   function tourAction(){
     const done=guiding&&elapsed>=duration
-    const name=done?(w<=680?'Explore':'Explore on loop'):guiding?'Full line':bookmark?'Resume tour':'Follow a group'
+    const name=done?(w<=680?'Explore':'Explore on loop'):guiding?'Full line':bookmark?'Resume tour':'Take the tour'
     if(tourButton.textContent!==name)tourButton.textContent=name
     tourButton.dataset.action=done?'explore':guiding?'out':'in'
-    tourButton.title=done?'Repeat this prompt with a free camera':guiding?'Explore the whole machine':bookmark?'Follow the current operation':'Follow the first group'
+    tourButton.title=done?'Repeat this prompt with a free camera':guiding?'Explore the whole machine':bookmark?'Follow the current operation':'Follow your prompt from the first cut'
   }
   function setDuration(){
     duration=guiding?run.duration:looping?flow.period:flow.duration
@@ -316,6 +319,8 @@ function startFactory(T,renderer,$,input){
   }
   panButton.onclick=()=>setPan(!panning)
   function setGuide(on){
+    unpin()
+    if(on&&!guiding)returnToLoop=looping
     if(on){setLoop(false);setPan(false)}
     guiding=on
     if(run)setDuration()
@@ -330,7 +335,6 @@ function startFactory(T,renderer,$,input){
     $('wide').hidden=on||focus<0
   }
   function follow(i,scroll=false){
-    launch=false
     startWord=i
     const task=run.jobs[i]
     // Picking the leading group of a new length includes its feed motion.
@@ -348,6 +352,7 @@ function startFactory(T,renderer,$,input){
     }
   }
   function detach(){
+    unpin()
     if(!guiding)return
     const done=elapsed>=duration
     const state=run.forGuide(run.frameAt(elapsed),startWord)
@@ -355,6 +360,7 @@ function startFactory(T,renderer,$,input){
     flow.restart()
     setGuide(false)
     elapsed=done?flow.duration:translate(state,flow)
+    if(!done&&returnToLoop)setLoop(true)
     // Start orbiting exactly where the tour left off.
     Object.assign(target,view)
     wake(true)
@@ -388,7 +394,7 @@ function startFactory(T,renderer,$,input){
       }
       return
     }
-    if(!bookmark&&elapsed===0){follow(0);startWord=null;return}
+    if(!bookmark){follow(0);startWord=null;return}
     const state=flow.frameAt(elapsed)
     const visible=state.lanes[focus]
     const watched=visible?.busy?visible:state
@@ -418,7 +424,6 @@ function startFactory(T,renderer,$,input){
       note.dataset.sketch=shot.sketch
       for(const el of sketches)el.classList.toggle('show',el.dataset.sketch===shot.sketch)
     }
-    shot.launch=launch&&shot.station===0&&shot.group===0&&!shot.summary
     type.update(run,shot,state,elapsed,reduce.matches)
     if($('live-note').textContent!==shot.line)$('live-note').textContent=shot.line
     if($('live-note').hidden)$('live-note').hidden=false
@@ -437,7 +442,34 @@ function startFactory(T,renderer,$,input){
     canvas.classList.toggle('hot',i>=0)
     stations.forEach((s,j)=>{s.guide.classList.toggle('lit',j===i);s.btn.classList.toggle('lit',j===i)})
   }
+  // A station visit borrows the tour's physical display, but never its
+  // clock. The four machines keep working under the same free camera.
+  function visit(i){
+    select(i)
+    if(i<0)return
+    pinned=true
+    body.classList.add('on-rail','visiting')
+    $('story').hidden=$('follow-note').hidden=false
+    $('free-learn').hidden=true
+    type.introduce(run,i)
+    Object.assign(target,composeShot(tour.stationView(i)))
+    if(park>=.999)railView={...target}
+    target.a+=Math.round((view.a-target.a)/(2*Math.PI))*2*Math.PI
+  }
+  function unpin(){
+    if(!pinned)return
+    pinned=false
+    body.classList.remove('on-rail','visiting')
+    $('story').hidden=$('follow-note').hidden=true
+    $('free-learn').hidden=focus<0
+    type.reset()
+  }
   function select(i,coin=false){
+    // The label returns only after the camera has cleared the screen.
+    const back=i<0&&focus>=0&&!guiding&&mode==='line'&&
+      (document.activeElement===$('wide')||$('story').contains(document.activeElement))
+    restoreLabel=back?stations[focus].btn:null
+    if(back)canvas.focus({preventScroll:true})
     detach()
     markFocus(i,coin)
     target.dx=target.dy=0
@@ -470,7 +502,7 @@ function startFactory(T,renderer,$,input){
     const oldWide=standard()
     // A change of orientation can move the whole line off screen at
     // high zoom. Keep the selected stretch in view across the reframe.
-    const turning=mode==='line'&&!guiding&&!drag&&w&&h&&r.width&&r.height&&
+    const turning=mode==='line'&&!guiding&&!pinned&&!drag&&w&&h&&r.width&&r.height&&
       (w!==r.width||h!==r.height)&&(target.dx||target.dy)
     const before=turning?panBounds(target):null
     w=r.width;h=r.height
@@ -478,7 +510,8 @@ function startFactory(T,renderer,$,input){
     if(mode==='line'&&focus<0&&!drag&&Math.abs(target.a-oldWide.a)<.001&&Math.abs(target.e-oldWide.e)<.001){
       Object.assign(target,standard())
     }
-    if(focus===3&&!guiding&&w&&h)target.zoom*=pressLens()/lens
+    if(pinned)Object.assign(target,composeShot(tour.stationView(focus)))
+    else if(focus===3&&!guiding&&w&&h)target.zoom*=pressLens()/lens
     if(before){
       reframe(target,before)
       if(focus<0&&blend===0)Object.assign(view,target)
@@ -490,7 +523,7 @@ function startFactory(T,renderer,$,input){
     renderer.setSize(rw,rh,false)
     if(mode==='opening')opening.measure()
     display.size(w,h,portrait.matches)
-    if(guiding)type.fit()
+    if(guiding||pinned)type.fit()
     if(mode==='compose')validatePrompt()
     wake()
   }
@@ -524,15 +557,19 @@ function startFactory(T,renderer,$,input){
     const {rw,rh,midX,midY}=bounds
     const shot=opening.draw(t,mobile.matches)
     shadowMat.uniforms.appear.value=smooth(.36,1.18,t)
-    const end=composeShot(tour.firstView)
+    const end=standard()
     const {reveal}=shot
     const a=mix(shot.a,end.a,reveal),e=mix(shot.e,end.e,reveal)
     const spacing=Math.min(rw/shot.closeWidth,rh/(mobile.matches?5.75:6.56))
-    const density=mix(mix(shot.unit,spacing,shot.zoom),w*end.zoom/Math.max(6.87,7.19*w/h),reveal)
-    const x=mix(shot.x,end.pan,reveal), y=mix(shot.y,end.up,reveal)
-    const anchorX=mix(mix(shot.sourceX,rw*.5,shot.orient),midX+end.dx*w,reveal)
-    const anchorY=mix(mix(shot.sourceY,rh*.49,shot.orient),midY+end.dy*h,reveal)
-    const aim=new T.Vector3(x,y,0)
+    // Ease out from the paper to the same lens and pivot as Full line.
+    // Move the cutter across the screen in proportion to the widening
+    // field so it stays in view throughout the long diagonal phone turn.
+    const start=mix(shot.unit,spacing,shot.zoom),wide=w/fitWidth(a,e)
+    const density=start*Math.pow(wide/start,reveal)
+    const shift=reveal*wide/density
+    const anchorX=mix(mix(shot.sourceX,rw*.5,shot.orient),midX,reveal)
+    const anchorY=mix(mix(shot.sourceY,rh*.49,shot.orient),midY,reveal)
+    const aim=new T.Vector3(mix(shot.x,(opening.left+railEnd)*.5,shift),mix(shot.y,1.14,shift),-1.75*shift)
     camera.position.set(Math.sin(a)*Math.cos(e)*59,Math.sin(e)*59,Math.cos(a)*Math.cos(e)*59).add(aim)
     camera.lookAt(aim)
     camera.left=-anchorX/density;camera.right=(rw-anchorX)/density
@@ -543,7 +580,7 @@ function startFactory(T,renderer,$,input){
     // in as a single assembly avoids popping a full tabletop into view.
     line.visible=floor.visible=t>.314
     line.position.x=floor.position.x=(6+rw/(2*shot.unit))*(1-smooth(.314,.996,t))
-    display.draw(end,portrait.matches,0,true,false,0,0,0,null,1-smooth(3.29,4.68,t),shot.bridgeLift)
+    display.draw(composeShot(tour.firstView),portrait.matches,2800,false,false,1,0,0,null,1-smooth(3.29,4.68,t),shot.bridgeLift)
     transport({...shot,separated:0,slice:0,byteTime:0})
     body.style.setProperty('--intro-copy',1-smooth(.01,.312,t))
     body.style.setProperty('--depress',2*(1-smooth(.036,.156,t))+'px')
@@ -580,15 +617,10 @@ function startFactory(T,renderer,$,input){
     shadowMat.uniforms.appear.value=1
     resetView();elapsed=0
     railView=composeShot(tour.firstView)
-    launch=true
-    park=readingPose=0
+    park=1;readingPose=0
     tourButton.hidden=false
-    setGuide(!reduce.matches)
-    if(guiding){
-      direct(run.frameAt(0))
-      Object.assign(view,target)
-      blend=1
-    }
+    setGuide(false)
+    setLoop(!reduce.matches)
     resize();play(!reduce.matches)
     canvas.focus({preventScroll:true})
     for(const prop of ['--intro-copy','--intro-form','--corner','--depress','--arrive','--arrive-vis'])body.style.removeProperty(prop)
@@ -600,7 +632,6 @@ function startFactory(T,renderer,$,input){
     input.blur()
     prepareRun(plan)
     body.style.setProperty('--rim',1)
-    body.classList.toggle('guiding',!reduce.matches)
     mode=body.dataset.mode='opening'
     $('entry').inert=true
     $('skip').style.opacity=0;$('skip').hidden=false
@@ -645,15 +676,19 @@ function startFactory(T,renderer,$,input){
     if(readingPose)display.inspect(camera,portrait.matches,readingPose)
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     K.scale.value=dist/w*clamp(w/1100,.78,1.23)
-    const visible=focus<0&&blend<.18&&zoom<1.14&&Math.abs(dx)+Math.abs(dy)<.08&&Math.cos(a-standard().a)>.93&&Math.abs(e-standard().e)<.19
+    const visible=focus<0&&park>.9&&blend<.18&&zoom<1.14&&Math.abs(dx)+Math.abs(dy)<.08&&Math.cos(a-standard().a)>.93&&Math.abs(e-standard().e)<.19
     hud.hidden=!visible;leaders.style.display=visible?'block':'none'
-    if(visible)drawLabels()
+    if(visible){
+      drawLabels()
+      if(restoreLabel&&document.activeElement===canvas)restoreLabel.focus({preventScroll:true})
+      restoreLabel=null
+    }
     return moving
   }
   function drawLabels(){
     const phone=upright(),compact=h<=540||w<940
-    const xList=phone?[.167,.802,.235,.794]:[.306,.526,.706,.875]
-    const yList=phone?[.407,.73,.244,.137]:[.163,.21,.163,.21]
+    const xList=phone?[.171,.81,.21,.799]:compact?[.18,.417,.659,.88]:[.24,.462,.672,.874]
+    const yList=phone?[.417,.722,.219,.136]:[.201,.201,.201,.201]
     // Each label owns its entire tap target, even where two leaders
     // would meet. Fit them along one datum above a short machine.
     const half=stations.map(s=>s.btn.offsetWidth*.5+4)
@@ -664,11 +699,12 @@ function startFactory(T,renderer,$,input){
     stations.forEach((s,i)=>{
       const head=s.head
       const [tx,ty]=project((i===0?cutBed.left-.472:s.x)+(head?.x||0),s.y,s.z+(head?.z||0))
-      const left=lefts[i],top=phone?Math.max(75,h*yList[i]):compact?Math.max(65,h*.203):h*yList[i]
+      const gap=s.btn.offsetHeight*.5
+      const left=lefts[i],top=Math.max((h<=500?46:55)+gap,h*yList[i])
       s.btn.classList.toggle('working',working[i])
       s.guide.classList.toggle('working',working[i])
       s.btn.style.left=left+'px';s.btn.style.top=top+'px'
-      const origin=top+(ty>top?18:-18),end=ty+(ty>top?-5:5)
+      const origin=top+(ty>top?gap:-gap),end=ty+(ty>top?-5:5)
       s.guide.children[0].setAttribute('d','M'+left+' '+origin+' V'+(origin+(end-origin)*.34)+' L'+tx+' '+end)
       s.guide.children[1].setAttribute('cx',tx);s.guide.children[1].setAttribute('cy',end)
     })
@@ -678,7 +714,7 @@ function startFactory(T,renderer,$,input){
     else if(value&&elapsed>=duration){
       elapsed=0
       if(!guiding){flow.restart();setDuration()}
-      if(guiding){startWord=null;launch=false}
+      if(guiding)startWord=null
     }
     active=value
     controls()
@@ -751,6 +787,7 @@ function startFactory(T,renderer,$,input){
     const current=guiding?direct(state):inspect?inspectedIndex:shown.index
     if(!guiding){
       describeStage(run,shown,focus,inspect,current)
+      if(pinned)type.reflect(run,shown)
       stationCue(state)
     }
     if(selected!==current){
@@ -764,33 +801,37 @@ function startFactory(T,renderer,$,input){
     $('time').setAttribute('aria-valuetext',Math.round(t*100)+'%, token '+(selected+1)+' of '+run.tokens.length)
     $('time').parentElement.style.setProperty('--value',t*100+'%')
     const shot=type.current
-    const read=Number(guiding&&$('lesson').open)
+    const monitor=guiding||pinned
+    const read=Number(monitor&&$('lesson').open)
     const ease=reduce.matches?1:1-Math.exp(-dt*12)
     readingPose+=(read-readingPose)*ease
     if(Math.abs(read-readingPose)<.001)readingPose=read
     working=stations.map((_,i)=>guiding?i===shot.station:state.lanes[i].busy&&!state.lanes[i].holding)
+    const parked=Number(!monitor)
+    park=reduce.matches?parked:park+clamp(parked-park,-dt/.67,dt/.95)
+    if(Math.abs(park-parked)<.001)park=parked
     const moving=position(dt)
-    const track=composeShot(guiding?shot.view:tour.firstView)
+    const track=composeShot(guiding?shot.view:pinned?tour.stationView(focus):tour.firstView)
     const followEase=reduce.matches?1:1-Math.exp(-dt*(guiding?11:8))
     let tracking=false
-    if(guiding)for(const key of Object.keys(railView)){
+    if(monitor)for(const key of Object.keys(railView)){
       const delta=track[key]-railView[key]
       if(Math.abs(delta)<.0003||reduce.matches)railView[key]=track[key]
       else {railView[key]+=delta*followEase;tracking=true}
     }
-    // One launch per journey. From then on the same carriage follows the
-    // shot across every station, including backwards trips for later words.
-    const parked=Number(!guiding)
-    park=reduce.matches?parked:park+clamp(parked-park,-dt/.67,dt/.95)
-    if(Math.abs(park-parked)<.001)park=parked
-    const railTime=shot?.launch?shot.since:2800
+    // The overhead view already shows the finished carriage. It only
+    // has to unfold from its parked position when a station is selected.
     const travel=guiding&&!reduce.matches?Math.tanh((track.pan-railView.pan)*2.25):0
     const phase=state.slice%1
     const shock=!guiding||reduce.matches?0:focus===0?K.smooth(.438,.5,phase)-K.smooth(.5,.69,phase):
       focus===3&&state.strike?state.strike.shake*21:0
-    display.draw(railView,portrait.matches,mix(railTime,Math.max(railTime,2100),readingPose),
+    display.draw(railView,portrait.matches,2800,
       false,reduce.matches,park,shock,travel,shot)
-    if(guiding)display.project(camera,w,h)
+    if(monitor){
+      display.project(camera,w,h)
+      if(pinned)$('story').style.opacity=1-K.smooth(.02,.23,park)
+      $('story').inert=park>.2
+    }
     renderer.render(scene,camera)
     if(moving||tracking||active||drag||readingPose!==read||park!==parked)wake()
   }
@@ -835,7 +876,7 @@ function startFactory(T,renderer,$,input){
   }
   $('learn').onclick=$('free-learn').onclick=()=>lesson(focus)
   $('story').addEventListener('click',e=>{
-    if(guiding&&!e.target.closest('button'))lesson(focus)
+    if((guiding||pinned)&&!e.target.closest('button'))lesson(focus)
   })
   $('ledger-open').onclick=()=>showDialog($('record'))
   for(const id of ['lesson','record']){
@@ -862,6 +903,15 @@ function startFactory(T,renderer,$,input){
   function pick(x,y,radius=0){
     coinHit=null
     const b=canvas.getBoundingClientRect()
+    // Each ink dot deliberately sits just clear of the machine's edge.
+    // Tapping that dot should work even when the ray misses the metal.
+    if(!hud.hidden){
+      const i=stations.findIndex(s=>{
+        const dot=s.guide.lastElementChild
+        return Math.hypot(x-b.left-dot.cx.baseVal.value,y-b.top-dot.cy.baseVal.value)<=Math.max(6,radius)
+      })
+      if(i>=0)return i
+    }
     const surfaces=pickTargets.filter(m=>{
       let parent=m
       while(parent){if(!parent.visible)return false;parent=parent.parent}
@@ -921,12 +971,14 @@ function startFactory(T,renderer,$,input){
           after.by-before.offset*after.y+(base.dy-before.cy)*keep)
   }
   function orbit(base,a,e){
+    unpin()
     const before=panBounds(base)
     target.a=a;target.e=clamp(e,.08,1.39)
     reframe(base,before)
   }
   // Keep the point under the cursor or pinch midpoint fixed during zoom.
   function magnify(base,z,x=0,y=0,moveX=0,moveY=0){
+    unpin()
     const to=clamp(z,.7,focus<0?9:3)
     const scale=to/base.zoom
     target.zoom=to
@@ -1016,7 +1068,7 @@ function startFactory(T,renderer,$,input){
         $('sequence').scrollLeft=chip.offsetLeft-( $('sequence').clientWidth-chip.offsetWidth)/2
       }
     }else if(guiding||i===focus)lesson(i)
-    else select(i)
+    else visit(i)
   })
   canvas.addEventListener('pointerup',finish)
   canvas.addEventListener('pointercancel',finish)
@@ -1060,6 +1112,12 @@ function startFactory(T,renderer,$,input){
       if(document.body.classList.contains('immersive'))fullscreen(false)
       else select(-1)
     }
+    if(hud.contains(e.target)&&['ArrowLeft','ArrowRight'].includes(e.key)){
+      const i=stations.findIndex(s=>s.btn===e.target)
+      stations[(i+(e.key==='ArrowRight'?1:3))%4].btn.focus({preventScroll:true})
+      e.preventDefault()
+      return
+    }
     if(e.target.matches('input,textarea,button,a')||e.metaKey||e.ctrlKey||e.altKey)return
     if(e.shiftKey&&e.key.startsWith('Arrow')){
       detach()
@@ -1069,8 +1127,8 @@ function startFactory(T,renderer,$,input){
     }
     if(e.key==='ArrowUp'||e.key==='ArrowDown')detach()
     if(e.key===' ')play(!active)
-    else if(e.key==='ArrowRight')select((focus+2)%5-1)
-    else if(e.key==='ArrowLeft')select((focus+5)%5-1)
+    else if(e.key==='ArrowRight')visit((focus+2)%5-1)
+    else if(e.key==='ArrowLeft')visit((focus+5)%5-1)
     else if(e.key==='ArrowUp')orbit(target,target.a,target.e+.14)
     else if(e.key==='ArrowDown')orbit(target,target.a,target.e-.14)
     else if(e.key==='+'||e.key==='=')zoomBy(1.22)

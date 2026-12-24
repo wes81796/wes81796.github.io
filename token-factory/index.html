@@ -6,12 +6,15 @@
 <meta name="theme-color" content="#f8f6ef">
 <meta name="description" content="A working illustration of Tiny Dreamer’s tokenizer. Turn the machinery and follow a short phrase from paper to numbered tokens.">
 <title>The Token Factory · Tiny Dreamer</title>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="icon" type="image/svg+xml" href="../lemni.svg">
 <link rel="stylesheet" href="../edition.css?v=f96a72971db5">
-<link rel="stylesheet" href="mint.css?v=d505013de51b">
-<link rel="stylesheet" href="follow.css?v=ed1d36ab4ac7">
-<link rel="stylesheet" href="type.css?v=0ad338457f22">
-<link rel="stylesheet" href="rail.css?v=f101f99be702">
+<link rel="stylesheet" href="mint.css?v=a41cdabeb6a6">
+<link rel="stylesheet" href="follow.css?v=c7fb72e7020a">
+<link rel="stylesheet" href="type.css?v=c9146fbbde4b">
+<link rel="stylesheet" href="rail.css?v=d9b37693ef2f">
+<script defer src="../turn.js?v=d9bab45eae20" blocking="render"></script>
+<script defer src="entrance.js?v=a1f2a8931d45" blocking="render"></script>
 <script defer src="../software/three.min.js?v=9274bbcec8d9"></script>
 <script defer src="bpe-data.js?v=b0a260b1ec20"></script>
 <script defer src="bpe.js?v=9364799058e8"></script>
@@ -28,18 +31,18 @@
 <script defer src="escapement.js?v=3150e45cf438"></script>
 <script defer src="line.js?v=45bbbd9ff4d9"></script>
 <script defer src="spindle.js?v=62a77df8fb5c"></script>
-<script defer src="opening.js?v=bf891f7c868a"></script>
-<script defer src="follow.js?v=f98e11ee55c1"></script>
-<script defer src="type.js?v=c9a1a3fcfffc"></script>
+<script defer src="opening.js?v=c88308eeac50"></script>
+<script defer src="follow.js?v=4e246791723d"></script>
+<script defer src="type.js?v=485e066852cf"></script>
 <script defer src="rail.js?v=c93ca889dcb6"></script>
-<script defer src="mint.js?v=d1c4776c13f3"></script>
+<script defer src="mint.js?v=00f1b4af4807" blocking="render"></script>
 </head>
 <body class="edition mint" data-mode="compose">
 <section id="entry" aria-label="Send a prompt through Tiny Dreamer">
   <div class="folio"><a class="back" href="../"><span>←</span> Wes Smith</a>
-    <span class="overline"><span>Fig. 1 &nbsp; / &nbsp; </span>The Token Factory</span></div>
+    <span class="overline"><span>Fig. 1 &nbsp; / &nbsp; </span><span id="factory-title">The Token Factory</span></span></div>
   <div id="sheet">
-    <h2>What would you like to<br><i>turn into tokens?</i></h2>
+    <h2><span>What would you like to</span><br><i>turn into tokens?</i></h2>
     <form id="composer" autocomplete="off">
       <textarea rows="1" id="prompt" aria-label="Prompt" aria-describedby="example notice" placeholder="Type a prompt…" enterkeyhint="send" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
       <button id="send" aria-label="Tokenize prompt" title="Tokenize prompt" type="submit" disabled>
@@ -70,7 +73,7 @@
         <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg>
         <select id="follow-word" aria-label="Follow a group from the cutter"></select>
       </label>
-      <button id="follow-toggle" class="close" type="button" aria-controls="follow-note" hidden>Follow a group</button>
+      <button id="follow-toggle" class="close" type="button" aria-controls="follow-note" hidden>Take the tour</button>
       <div id="live-note" hidden></div>
       <button type="button" id="jump-work" hidden></button>
       <div class="tone" aria-hidden="true"></div>

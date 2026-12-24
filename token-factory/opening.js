@@ -258,7 +258,7 @@ function buildOpening(K,root,feed,groups){
   // The shortest sheets have less travel. Leave a beat to read a full
   // line before the first cut. Seeking uses the same encoder as playback.
   const startFeed=5.26
-  const ready=startFeed+mix(1.69,2.48,clamp(stock.width/6.46)),duration=ready+1.08
+  const ready=startFeed+mix(1.69,2.48,clamp(stock.width/6.46)),duration=ready+1.95
   const parked=mid-width*.28
   let lastTravel
   function dispense(spool){
@@ -364,7 +364,7 @@ function buildOpening(K,root,feed,groups){
     // carriage across the table, then open the shot for the entire line.
     const orient=smooth(.284,1.029,t)
     const zoom=smooth(.303,1.234,t)
-    const reveal=smooth(ready+.21,duration,t)
+    const reveal=smooth(ready+.33,duration,t)
     const winding=smooth(1.42,3.39,t)
     const close=smooth(1.72,3.49,t)*(1-smooth(3.67,5.6,t))
     const feedMove=smooth(startFeed-.34,ready,t)

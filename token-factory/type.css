@@ -43,7 +43,7 @@
 #lesson .example{display:block;font:italic clamp(21px,2.55vw,48px)/1.33 var(--book);color:var(--accent);margin:.6em 0;overflow-wrap:anywhere}
 #lesson-close{font-style:normal;font-size:16px}
 body:has(#lesson[open]) :is(#story,#live-note,#labels,#leaders){visibility:hidden}
-body:not(.guiding):has(#lesson[open]) #drawing{mask-image:linear-gradient(90deg,transparent 37%,black 60%)}
+body:not(.on-rail):has(#lesson[open]) #drawing{mask-image:linear-gradient(90deg,transparent 37%,black 60%)}
 body:has(dialog[open]) :is(#follow-picker,#wide,#follow-toggle,#replay,.transport,figcaption){opacity:.24}
 #record{--pad:clamp(20px,4vw,66px);position:fixed;width:min(1250px,93vw);max-height:88dvh;margin:auto;padding:0 var(--pad) var(--pad);scroll-padding-top:63px;background:var(--bg) url('../paper.svg');box-shadow:0 12px 60px #16202d1b;overscroll-behavior:contain}
 #record::backdrop{background:#222f4055;backdrop-filter:blur(4px)}
@@ -89,7 +89,7 @@ body:has(dialog[open]) :is(#follow-picker,#wide,#follow-toggle,#replay,.transpor
   #lesson p{font-size:clamp(16px,2.1dvh,23px);max-width:32em}
   #lesson .example{font-size:clamp(21px,3dvh,38px)}
   .guiding #drawing{mask-image:linear-gradient(0deg,rgba(0,0,0,var(--rim,0)) 5%,#000 14% 52%,rgba(0,0,0,var(--rim,0)) 58%)}
-  body:not(.guiding):has(#lesson[open]) #drawing{mask-image:linear-gradient(0deg,black 27%,transparent 48%)}
+  body:not(.on-rail):has(#lesson[open]) #drawing{mask-image:linear-gradient(0deg,black 27%,transparent 48%)}
 }
 @media(max-aspect-ratio:11/10) and (max-height:720px){
   #story{top:max(8.5dvh,51px);--display:min(11.6vw,7dvh);--copy:15px;--space:1.1dvh}
