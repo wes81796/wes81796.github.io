@@ -168,6 +168,8 @@ body[data-mode="opening"] #composer{opacity:var(--intro-form,1);border-radius:ca
 .record-head,.notation{display:flex;justify-content:space-between;align-items:end;gap:30px}
 .record-head h2{margin:.2em 0 0;font:400 clamp(44px,4.6vw,80px)/1.08 var(--book);letter-spacing:-.055em}
 .record-head h2 i,.notation b,.join bdi:last-child{color:var(--accent)}
+#coin-answer i{color:var(--accent);white-space:nowrap}
+#record:has(#coin-answer:not([hidden])) #sequence .coin-label:nth-child(3){margin-left:14px}
 .record-head p{width:49%;max-width:32em;margin:0;font:clamp(17px,1.46vw,24px)/1.45 var(--book)}
 .notation{margin:38px 0 19px;font:14px/1.55 var(--sans);color:var(--muted)}
 .notation b{font:14px var(--type)}
@@ -224,5 +226,5 @@ body[data-mode="opening"] #composer{opacity:var(--intro-form,1);border-radius:ca
 }
 #prompt{display:block;width:100%;resize:none;min-height:1.25em;max-height:3.75em;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin}
 #composer{align-items:flex-end}
-.paper-only :is(.transport,#stations,figcaption,#drawing,#labels,#leaders,.tone){display:none}
+.paper-only :is(.transport,#stations,figcaption,#drawing,#coin-question,#labels,#leaders,.tone){display:none}
 .paper-only button:disabled{color:inherit;cursor:default}

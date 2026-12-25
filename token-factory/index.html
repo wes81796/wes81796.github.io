@@ -9,8 +9,8 @@
 <style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="icon" type="image/svg+xml" href="../lemni.svg">
 <link rel="stylesheet" href="../edition.css?v=f96a72971db5">
-<link rel="stylesheet" href="mint.css?v=8e16c1e1ba98">
-<link rel="stylesheet" href="follow.css?v=c7fb72e7020a">
+<link rel="stylesheet" href="mint.css?v=6a8f237bfe2e">
+<link rel="stylesheet" href="follow.css?v=ce2a9148f845">
 <link rel="stylesheet" href="type.css?v=c9146fbbde4b">
 <link rel="stylesheet" href="rail.css?v=d9b37693ef2f">
 <script defer src="../turn.js?v=56e966240337" blocking="render"></script>
@@ -18,9 +18,9 @@
 <script defer src="../software/three.min.js?v=9274bbcec8d9"></script>
 <script defer src="bpe-data.js?v=b0a260b1ec20"></script>
 <script defer src="bpe.js?v=9364799058e8"></script>
-<script defer src="timeline.js?v=06b9ab185870"></script>
+<script defer src="timeline.js?v=5c6fa66f8b37"></script>
 <script defer src="flow.js?v=ab3045b9f659"></script>
-<script defer src="paper.js?v=16f12843f976"></script>
+<script defer src="paper.js?v=b879cb9f3a4e"></script>
 <script defer src="drawing.js?v=886fb091ebb7"></script>
 <script defer src="cutter.js?v=36f4f7b62fa5"></script>
 <script defer src="rollers.js?v=9e095490ac39"></script>
@@ -33,9 +33,9 @@
 <script defer src="spindle.js?v=62a77df8fb5c"></script>
 <script defer src="opening.js?v=c88308eeac50"></script>
 <script defer src="follow.js?v=4e246791723d"></script>
-<script defer src="type.js?v=485e066852cf"></script>
+<script defer src="type.js?v=de26c2413b0a"></script>
 <script defer src="rail.js?v=c93ca889dcb6"></script>
-<script defer src="mint.js?v=ce35d2c67e72" blocking="render"></script>
+<script defer src="mint.js?v=8a76e59fee8b" blocking="render"></script>
 </head>
 <body class="edition mint" data-mode="compose">
 <section id="entry" aria-label="Send a prompt through Tiny Dreamer">
@@ -65,6 +65,10 @@
     <div class="stage" id="stage">
       <canvas id="drawing" tabindex="0" aria-label="Working three-dimensional token factory. Drag to turn or use Pan to move. Pinch or scroll to zoom. Arrow keys change the view. Shift and arrows pan. Space plays or pauses."></canvas>
       <svg id="leaders" aria-hidden="true"></svg>
+      <button type="button" id="coin-question" aria-haspopup="dialog" aria-controls="record" hidden>
+        <span>You typed the same word twice.</span>
+        <i>So why did I give you three coins?<span class="query-plus" aria-hidden="true"></span></i>
+      </button>
       <div id="labels" role="group" aria-label="Look closer"></div>
       <button class="close" id="wide" hidden>↙ &nbsp; Full line</button>
       <label id="follow-picker" hidden>
@@ -145,9 +149,9 @@
       <input type="range" id="time" min="0" step="1" value="0" aria-label="Position in prompt">
     </div>
     <button id="rate" title="Change speed" aria-label="Playback speed">1×</button>
-    <button type="button" id="ledger-open" aria-haspopup="dialog" aria-label="Inspect all tokens">
+    <button type="button" id="ledger-open" aria-haspopup="dialog" aria-controls="record">
       <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8.6" ry="3.4"/><path d="M3.4 6v11c0 4.5 17.2 4.5 17.2 0V6M3.4 11.5c0 4.5 17.2 4.5 17.2 0"/></svg>
-      <span id="token-count">Tokens</span>
+      <span>See <span id="token-count">tokens</span></span>
     </button>
     <div class="readout"><span id="rank">01</span> / <span id="total"></span></div>
   </div>
@@ -166,9 +170,10 @@
     <p id="noGL" hidden>This browser can’t draw the 3D machine. You can still read the steps below.</p>
     <div class="record-head">
       <div>
-        <h2 id="record-title" tabindex="-1" autofocus>What’s a <i>token?</i></h2>
+        <h2 id="record-title" tabindex="-1" autofocus><span id="definition-title">What’s a <i>token?</i></span><span id="answer-title" hidden>It’s the <i>space.</i></span></h2>
       </div>
-      <p>Tiny Dreamer reads text in pieces called tokens. A token can be a whole word, part of a word, a space or even part of one character. Each token has a number called its ID.</p>
+      <p id="token-definition">Tiny Dreamer reads text in pieces called tokens. A token can be a whole word, part of a word, a space or even part of one character. Each token has a number called its ID.</p>
+      <p id="coin-answer" hidden>Each coin is a token. I had to split the first “tiny” into <i>t</i> and <i>iny</i>. The second one brought the space along. Tiny Dreamer has a single token for <i>␣tiny</i>.</p>
     </div>
     <div class="sample">
       <div id="totals" class="overline"></div>

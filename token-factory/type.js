@@ -27,13 +27,13 @@ function factoryStory(smooth){
   function bladeHeading(g){
     if(g.special)return ['End of','text.','All those letters and symbols tell Tiny Dreamer one thing. The text ends here.','What is it?']
     if(!g.nextWord)return [g.start?'Last group.':'One group.','No cut.',
-      g.start?'We’ve run out of paper. How many coins do you think we’ll get out of this last piece?':
-      'We made it past the blade in one piece. Will we get to the press that way?','Why no cut?']
+      g.start?'The paper ends here. How many coins will this last piece make?':
+      'One piece of paper can still give us several coins.','Why no cut?']
     let note='Once I make this cut, the pieces on either side can never be part of the same token.'
     if(/^\s+$/u.test(g.text))note='I marked the spaces and line breaks so you could see how much is on a blank piece of paper.'
     else if(/^␣\p{L}+$/u.test(g.nextWord)){
       const word=g.nextWord.slice(1)
-      const subject=/^[A-Za-z]{1,12}$/.test(word)?'“'+word+'” in that sentence':'the next word'
+      const subject=g.text===word&&word.length<=12?'the second “'+word+'”':/^[A-Za-z]{1,12}$/.test(word)?'“'+word+'”':'the next word'
       note=g.start?'Watch where the blade comes down. The space (␣) goes with the word that follows it.':
         'If I asked you to circle '+subject+', would you include the space?'
     }else if(/^[.,?!;:]/u.test(g.nextWord))note='We rarely leave a space before punctuation. The blade still makes a cut here.'
@@ -42,7 +42,7 @@ function factoryStory(smooth){
     else if(g.bytes[0]===32&&g.bytes.length>1)note='Notice what’s still attached to this piece of paper. The space (␣) came with it.'
     return [g.start?'Next cut.':'First cut.', '', note,'Why here?']
   }
-  function headings(o,g,phase,token){
+  function headings(o,g,phase,token,threeCoins=false){
     if(o.summary){
       const {jobs,stamps}=o.batch
       const qty=(n,noun)=>String(n)+' '+noun+(n===1?'':'s')
@@ -52,14 +52,14 @@ function factoryStory(smooth){
         return ['One marker.','One token.','Tiny Dreamer already has a number for this marker. It will stay in one piece.','What is it?']
       if(o.station===0)return [qty(jobs.length,'group'),'on the belt.',
         special?'Each reserved marker keeps its own ID. Other groups go through the byte rollers.':
-        'Keep that number in mind. We’ll count again just before we stamp the coins.','Why groups?']
+        threeCoins?'The space went with the second “tiny”.':'Each group makes at least one coin.','Why groups?']
       if(o.station===1)return [qty(tiles,'tile'),'in '+qty(jobs.length,'group')+'.',
         special?'Each reserved marker travels on its own tile. The other tiles each carry one byte.':
-        tiles===1?'We only have one tile to work with. This one gets a coin of its own.':
-        'We’ve taken your text apart. Now we get to see how much of it we can put back together.',special?'Why a marker?':'How many tiles?']
+        threeCoins?'Four letters each. Why does the second “tiny” have five tiles?':
+        tiles===1?'This tile gets a coin of its own.':'One tile for each byte, spaces included.',special?'Why a marker?':'How many tiles?']
       return [qty(stamps.length,'token'),'to stamp.',
-        stamps.length===1?'We’re down to one piece. All we have left to do is stamp its number on a coin.':
-        'Count the pieces now. This time you know exactly how many coins you’ll get.','What’s a token?']
+        threeCoins?'Two coins for the first “tiny”. One for the second.':
+        stamps.length===1?'It all fits on one coin.':'One coin for each piece left on the table.','What’s a token?']
     }
     if(o.station===0)return bladeHeading(g)
     if(o.station===1)return g.special?
@@ -75,9 +75,15 @@ function factoryStory(smooth){
       return [g.tokens.length===1?'One token':g.tokens.length+' tokens','from this group.',
         g.tokens.length===1?'We took this piece of paper apart and put the whole thing back together.':'We’ve run out of pairs we can join. Each piece left on the table gets a coin.','Why stop?']
     }
+    if(o.done&&threeCoins)return ['It’s the','space.','“tiny” took two coins. “␣tiny” fit on one. Tap the stack to see how.','Why the space?']
     if(o.done&&o.batch.stamps.length===1&&o.batch.id===0)return ['One token,','one number.','Your whole prompt fits on one coin. Tap the coin to see your text and its ID.','What’s a token?']
     if(o.done)return ['Your prompt','in numbers.','Tap the stack. See if the words came apart where you thought they would.','What’s a token?']
     if(g.special)return ['Token ID','', 'Tiny Dreamer reserves this number for the end of a text.','What is it?']
+    if(threeCoins)return ['Token ID','',[
+      'I got as far as “t”. Tiny Dreamer has no rule for joining it to “iny”.',
+      'That leaves “iny” on a coin of its own.',
+      'This time the “t” came with a space. Now the arms can make one more join.'
+    ][token.index],'Why a number?']
     return ['Token ID','', token.bytes.length===1&&token.bytes[0]===32?
       'This coin is for a space. Leave it out and you change what you wrote.':
       token.word.startsWith('0x')?'This coin holds only part of a character. Other coins carry the rest.':
@@ -179,71 +185,68 @@ function factoryStory(smooth){
     if(!g.merges.length)return compact(g.word,8)+' · no match'
     return compact(pieces(g),17)
   }
-  // Give someone who picks a machine one steady explanation. Use an
-  // example from their own strip even if that machine is between pieces.
+  // Explore follows the selected lane, not the token under another machine.
+  // Between pieces keep the printed example and its explanation together.
   function introduce(run,station){
-    const normal=run.groups.find(g=>!g.special)
-    const join=run.groups.find(g=>g.merges.length)
-    const g=station===0?run.groups[0]:station===2&&join?join:normal||run.groups[0]
-    const token=g.tokens[0]
-    const marker=g.special
-    const sketch=['blade','roll',join?'join':'align','press'][station]
-    current={station,sketch,since:2800}
+    const normal=run.groups.find(g=>!g.special)||run.groups[0]
+    const g=station===0?run.groups[0]:station===2?run.groups.find(g=>g.merges.length)||normal:normal
+    current={station,since:2800}
     key=specKey=''
     parts=[]
-    const cards=[
-      ['Where to','cut?',g.nextWord?'Tiny Dreamer groups the text first. Once I cut the paper, nothing on one side can join anything on the other.':'Your text fits in one group. The blade stays up. You might still get more than one token.',bladeSample(g,8).join(' │ ')],
-      ['One tile,','one byte.','Each tile holds a number from 0 to 255. The letter A needs one tile. A single emoji can need four.',marker?'':run.glyph([g.bytes[0]])+'  →  '+g.bytes[0]],
-      ['Which','pair?',join?'The arms join the neighboring pair highest on Tiny Dreamer’s list. Then they check the list again.':'The arms only join neighbors on Tiny Dreamer’s list. This time, every tile gets a coin of its own.',join||marker?'':armResult(g)],
-      ['One token,','one ID.','Every piece left after the last join gets a number. Give me the same piece again and I’ll stamp the same number.',compact(token.word,9)+'  →  '+token.id]
-    ]
-    if(station===2&&run.groups.every(piece=>!piece.special&&piece.bytes.length===1)){
-      const why=run.groups.length===1?'There’s only one tile on the table. It needs a neighbor to make a pair, so it goes straight to the press.':'Each group fits on one tile. The arms can’t reach across a cut for a neighbor, so each tile goes to the press on its own.'
-      cards[2]=['Just one','tile.',why,armResult(g)]
-    }
-    if(station===2&&join){
-      const {start,mid,end}=g.merges[0]
-      const piece=(a,b)=>run.glyph(g.bytes.slice(a,b))
-      cards[2][3]=piece(start,mid)+' + '+piece(mid,end)+' → '+piece(start,end)
-    }
-    const [a,b,desc,example]=marker&&station!==3?
-      ['One special','marker.','Tiny Dreamer recognizes this end marker before any cuts or joins. It goes straight through with its own ID.',g.word+'  →  0']:cards[station]
     page.dataset.scene=String(station)
     page.style.opacity=0
-    const note=$('follow-note')
-    note.dataset.sketch=sketch
-    for(const el of note.querySelectorAll('g'))el.classList.toggle('show',el.dataset.sketch===sketch)
     $('chapter').textContent='0'+(station+1)+'  /  '+names[station]
-    showTitle(line1,a);showTitle(line2,b)
-    copy.textContent=desc
-    $('question').textContent='Look closer'
     sample.replaceChildren()
-    add(sample,'bdi',example,'pairing')
-    for(const el of [note,copy,sample,$('learn')])pose(el,1,0,0)
-    fit()
+    add(sample,'bdi','','pairing')
+    for(const el of [$('follow-note'),copy,sample,$('learn')])pose(el,1,0,0)
+    reflect(run,null,g)
   }
-  // The headline stays put during a visit. The little specimen underneath
-  // reads just the selected machine, including overlapping passes.
-  function reflect(run,f){
-    if(!f.busy)return
-    const g=f.j.g
+  function visitHeading(station,g,phase,token){
+    if(g.special)return ['One special','marker.','Tiny Dreamer already has a number for this whole marker. It skips the cuts and joins.','What is it?']
+    if(station===0&&g.nextWord)return ['Where to','cut?',bladeHeading(g)[2],'Why here?']
+    if(station===1)return ['One tile,','one byte.','The e in cafe fits on one tile. Put an accent on it, as in café, and now it takes two.','What’s a byte?']
+    if(station===2&&phase==='join')return ['Which','pair?','The arms join the neighboring pair highest on Tiny Dreamer’s list. Then they check again.','Why this pair?']
+    if(station===3)return ['One token,','one ID.','Give me the same piece a hundred times and I’ll stamp the same number every time.','Why a number?']
+    return headings({station},g,phase,token)
+  }
+  function reflect(run,f,g=f.j.g){
+    if(f&&!f.busy)return
+    const {station}=current
+    const token=station===3&&f?f.step.t:g.tokens[0]
+    const byte=f?Math.floor(f.byteTime):0
+    const aligning=station===2&&f&&(!f.initial||f.picking)
+    const op=station===2&&!aligning&&g.merges[f?Math.floor(f.join):0]
+    const phase=aligning?'align':op?'join':'ready'
+    current.visit={g,token,frame:f,byte}
+    const next=g.first+'-'+phase
+    let changed=key!==next
+    if(changed){
+      key=next
+      const [a,b,desc,question]=visitHeading(station,g,phase,token)
+      const note=$('follow-note')
+      current.sketch=['blade','roll',op?'join':'align','press'][station]
+      note.dataset.sketch=current.sketch
+      for(const el of note.querySelectorAll('g'))el.classList.toggle('show',el.dataset.sketch===current.sketch)
+      showTitle(line1,a);showTitle(line2,b)
+      copy.textContent=desc
+      $('question').textContent=question
+    }
     let example
     if(g.special)example=g.word+'  →  0'
-    else if(f.station===0)example=bladeSample(g,8).join(' │ ')
-    else if(f.station===1){
-      const b=g.bytes[Math.floor(f.byteTime)]
-      if(b===undefined)return
+    else if(station===0)example=bladeSample(g,8).join(' │ ')
+    else if(station===1){
+      const b=g.bytes[byte]
       example=run.glyph([b])+'  →  '+b
-    }else if(f.station===2){
-      const op=f.initial&&!f.picking&&g.merges[Math.floor(f.join)]
+    }else if(station===2){
       const read=(a,b)=>compact(run.glyph(g.bytes.slice(a,b)),7)
       example=op?read(op.start,op.mid)+' + '+read(op.mid,op.end)+' → '+read(op.start,op.end):
-        f.picking&&g.bytes.length>1?g.bytes.slice(f.pickFrom,f.pickTo+1).map(b=>run.glyph([b])).join('   '):armResult(g)
-    }else example=compact(f.step.t.word,9)+'  →  '+f.step.t.id
+        aligning&&g.bytes.length>1?g.bytes.slice(f.pickFrom,f.pickTo+1).map(b=>run.glyph([b])).join('   '):armResult(g)
+    }else example=compact(token.word,9)+'  →  '+token.id
     if(example!==sample.textContent){
       sample.firstElementChild.textContent=example
-      fit()
+      changed=true
     }
+    if(changed)fit()
   }
   function update(run,o,f,ms,still){
     const g=run.groups[o.group]
@@ -254,7 +257,7 @@ function factoryStory(smooth){
     let changed=key!==next
     if(changed){
       key=next
-      const [a,b,desc,question]=headings(o,g,phase,token)
+      const [a,b,desc,question]=headings(o,g,phase,token,isThreeCoinExample(run))
       showTitle(line1,a);showTitle(line2,b)
       copy.textContent=desc
       $('question').textContent=question
@@ -351,7 +354,15 @@ function explainMachine(run,station,g,token,done,byte=0,shot=null,frame=null){
   const summary=shot?.summary,groupList=summary?shot.batch.jobs.map(j=>j.g):[g]
   const title=s=>{$('lesson-title').textContent=s}
   $('lesson-chapter').textContent=done?'The collection tray':['01  /  Group cutter','02  /  Byte rollers','03  /  Merging arms','04  /  Token press'][station]
-  if(done||summary&&station===2){
+  if(done&&isThreeCoinExample(run)){
+    const {bytes,merges}=run.groups[1]
+    const {start,mid,end}=merges.at(-1)
+    const piece=(a,b)=>run.glyph(bytes.slice(a,b))
+    title('Why the space?')
+    write('I can’t join “t” and “iny”. That pair isn’t on Tiny Dreamer’s list. But look what happens when the “t” brings the space (␣) along.')
+    write(piece(start,mid)+' + '+piece(mid,end)+'  →  '+piece(start,end),true)
+    write('That’s one more join for the arms and one fewer coin for the press.')
+  }else if(done||summary&&station===2){
     const ts=done?run.tokens:shot.batch.stamps.map(s=>s.t)
     title('What’s a token?')
     write('One coin, one token. It might be a word, a space or even part of a letter.')

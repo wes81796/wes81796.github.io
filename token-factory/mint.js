@@ -74,7 +74,7 @@ function startFactory(T,renderer,$,input){
     {x:plant.jaws,y:2.91,z:-.1,name:'Merging arms',small:'Arms',builder:buildMerger,aim:[0,1.12,.17]},
     {x:plant.die,y:4.88,z:1.04,name:'Token press',small:'Press',builder:buildPress,aim:[0,1.71,.31]}
   ]
-  const briefs=['Cuts text into groups.','Turn text into bytes.','Join neighboring pairs.','Stamps each token’s ID.']
+  const briefs=['Nothing can join across a cut.','One letter can take several tiles.','Which neighbors belong together?','These are the numbers the model sees.']
   const rates=[1,1.5,2,4,8,.25,.5,.75]
   const mobile=matchMedia('(max-width:680px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let w=0,h=0,focus=-1,inspect=false
@@ -83,7 +83,12 @@ function startFactory(T,renderer,$,input){
   // the first and last rollers otherwise run underneath the controls.
   const upright=()=>w<=680&&h>w
   const standard=()=>{
-    if(upright())return {a:mix(-.405,-1.055,K.smooth(1.06,1.82,h/w)),e:.764}
+    if(upright()){
+      // Use the same angle throughout the pullback, leaving room for the
+      // sample question and the label above the press on shorter phones.
+      const room=run&&isThreeCoinExample(run)?mix(.68,1,K.smooth(520,800,h)):1
+      return {a:mix(-.405,-1.055,K.smooth(1.06,1.82,h/w))*room,e:.764}
+    }
     const room=K.smooth(350,575,h)*K.smooth(.26,.59,h/Math.max(1,w))
     return {a:mix(.114,.389,room),e:mix(.389,.512,room)}
   }
@@ -91,6 +96,7 @@ function startFactory(T,renderer,$,input){
   let tour=null,guiding=false,startWord=null,bookmark=null,pinned=false
   let looping=false,panning=false,returnToLoop=false
   const repeatButton=$('loop'),panButton=$('pan'),jumpButton=$('jump-work')
+  const question=$('coin-question')
   const picker=$('follow-word'),tourButton=$('follow-toggle')
   const sketches=Array.from($('follow-note').querySelectorAll('g'))
   const type=factoryStory(K.smooth)
@@ -259,7 +265,6 @@ function startFactory(T,renderer,$,input){
     register(feed,true)
     sentence=printRun(plan,seek,showStage,follow)
     $('token-count').textContent=plan.tokens.length+(plan.tokens.length===1?' token':' tokens')
-    $('ledger-open').setAttribute('aria-label','Inspect '+$('token-count').textContent)
     tour=followLine(plan,K.smooth)
     startWord=null
     run.groups.forEach((g,i)=>{
@@ -693,6 +698,8 @@ function startFactory(T,renderer,$,input){
     const phone=upright(),compact=h<=540||w<940
     const xList=phone?[.171,.81,.21,.799]:compact?[.18,.417,.659,.88]:[.24,.462,.672,.874]
     const yList=phone?[.417,.722,.219,.136]:[.201,.201,.201,.201]
+    const header=Math.max(h<=500?46:55,question.hidden?0:question.offsetTop+question.offsetHeight+(h<720?0:10))
+    const labelTop=phone?header:Math.max(header,h*.201-stations[0].btn.offsetHeight*.5)
     // Each label owns its entire tap target, even where two leaders
     // would meet. Fit them along one datum above a short machine.
     const half=stations.map(s=>s.btn.offsetWidth*.5+4)
@@ -704,7 +711,7 @@ function startFactory(T,renderer,$,input){
       const head=s.head
       const [tx,ty]=project((i===0?cutBed.left-.472:s.x)+(head?.x||0),s.y,s.z+(head?.z||0))
       const gap=s.btn.offsetHeight*.5
-      const left=lefts[i],top=Math.max((h<=500?46:55)+gap,h*yList[i])
+      const left=lefts[i],top=phone?Math.max(header+gap,h*yList[i]):labelTop+gap
       s.btn.classList.toggle('working',working[i])
       s.guide.classList.toggle('working',working[i])
       s.btn.style.left=left+'px';s.btn.style.top=top+'px'
@@ -864,6 +871,12 @@ function startFactory(T,renderer,$,input){
   }
   function lesson(i){
     if(i<0)return
+    if(pinned&&i===type.current?.station){
+      const {g,token,byte,frame}=type.current.visit
+      explainMachine(run,i,g,token,false,byte,null,frame)
+      showDialog($('lesson'))
+      return
+    }
     const state=(guiding?run:flow).frameAt(elapsed)
     // A second belt can be live at the same time. Explain the motion
     // the visitor actually selected, including a later merge in a group.
@@ -882,7 +895,7 @@ function startFactory(T,renderer,$,input){
   $('story').addEventListener('click',e=>{
     if((guiding||pinned)&&!e.target.closest('button'))lesson(focus)
   })
-  $('ledger-open').onclick=()=>showDialog($('record'))
+  question.onclick=$('ledger-open').onclick=()=>showDialog($('record'))
   for(const id of ['lesson','record']){
     const dialog=$(id)
     $(id+'-close').onclick=()=>dismiss(dialog)
@@ -1028,7 +1041,7 @@ function startFactory(T,renderer,$,input){
   stage.addEventListener('pointerdown',e=>{
     const touch=e.pointerType==='touch'
     if(!touches.size)blockTap=false
-    if(e.target!==canvas&&!(touch&&e.target.closest('#labels button,#story')))return
+    if(e.target!==canvas&&!(touch&&e.target.closest('#labels button,#story,#coin-question')))return
     if(mode!=='line'||reading||e.button!==0||touches.size>=2)return
     if(drag?drag.touch!==touch:!e.isPrimary)return
     tap=null
@@ -1100,7 +1113,7 @@ function startFactory(T,renderer,$,input){
   canvas.addEventListener('lostpointercapture',finish)
   window.addEventListener('blur',cancelGesture)
   stage.addEventListener('click',e=>{
-    if(blockTap&&e.detail&&e.target.closest('#labels button,#story')){
+    if(blockTap&&e.detail&&e.target.closest('#labels button,#story,#coin-question')){
       e.preventDefault()
       e.stopPropagation()
     }

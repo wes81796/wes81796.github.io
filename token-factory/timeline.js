@@ -177,7 +177,7 @@ function planRun(text){
       // before that pocket lifts. A second blank in the same lane is ready.
       const first=step===steps[0]
       const newColumn=station===3&&step.t.index===jobs[step.t.group].g.first
-      const warm=first?[batch?670:0,1050,batch?1750:1050,1450][station]:[0,850,1275,newColumn?1160:0][station]
+      const warm=first?[batch?670:0,650,batch?1750:730,1030][station]:[0,485,600,newColumn?660:0][station]
       step.start=clock
       step.work=clock+warm+step.receive
       step.ready=step.work+step.action
@@ -214,10 +214,10 @@ function planRun(text){
       paperDrive+=distance+paperPitch
       // The first group reaches the stop farthest from the flipper.
       // Leave enough time to clear the landing area before the next.
-      const roll={receive:1850,action:work.pick,release:last?[1880,1460,1060,360][slot]:1060,fed}
+      const roll={receive:1430,action:work.pick,release:last?[1450,1100,830,360][slot]:790,fed}
       fed+=byteTravel(g,work.pieces)
       const unload=1350*g.tokens.length
-      const arm={receive:slot?1110:1380,action:work.eject-work.pick,unload,
+      const arm={receive:slot?880:1040,action:work.eject-work.pick,unload,
         release:unload+[2580,2260,2030,420][slot]}
       const coins=g.tokens.map(t=>{
         const step={t,span:blankSpan(g,t),receive:t===g.tokens[0]&&slot?2820+slot*240:t===g.tokens[0]?1850:1620,action:2050,release:1160}
@@ -228,9 +228,11 @@ function planRun(text){
       jobs.push(job);batch.jobs.push(job)
     }
     const pass=(station,key,hold)=>queue(batch,station,batch.jobs.map(j=>j[key]),hold)
-    pass(0,'cut',3250)
-    pass(1,'roll',3250)
-    pass(2,'arm',3650)
+    // The shorter captions need less dwell between stations. Keep the
+    // actual strokes and the final view of the coins at their usual pace.
+    pass(0,'cut',2400)
+    pass(1,'roll',2650)
+    pass(2,'arm',2450)
     queue(batch,3,batch.stamps,2730)
   }
   for(const wave of waves){

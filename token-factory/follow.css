@@ -24,8 +24,14 @@ body:not([data-mode=line]) :is(#replay,.transport,figcaption,#stations){visibili
 #play{width:40px;height:40px}
 #play svg{width:19px;height:19px}
 #prev svg,#next svg{width:15px}
-#ledger-open{font:italic 18px var(--book);width:auto;display:flex;gap:9px;align-items:center;white-space:nowrap;margin-left:20px}
-#ledger-open svg{width:20px;color:var(--accent)}
+#ledger-open{
+  display:flex;align-items:center;flex:none;width:auto;height:42px;gap:8px;margin-left:16px;
+  padding:0 14px;font:italic 18px var(--book);white-space:nowrap;color:var(--accent);
+  background:#fffaf0;border:1px solid currentColor;border-radius:5px;box-shadow:0 2px 0 var(--accent)
+}
+#ledger-open svg{width:19px}
+@media(hover:hover){#ledger-open:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}}
+#ledger-open:active{transform:translateY(2px);box-shadow:none}
 .readout{display:none}
 .rail:before{opacity:.45}
 .rail span:after{width:9px;height:9px;top:-3.5px}
@@ -45,7 +51,7 @@ figcaption{bottom:calc(var(--foot) + 53px);min-height:38px;gap:22px;justify-cont
   #replay,#ledger-open{gap:5px}
   #follow-toggle:before{width:10px;height:10px;margin-right:5px}
   #follow-picker .overline,#fig,.hint{display:none}
-  #ledger-open{font-size:15px;margin-left:6px;gap:4px}
+  #ledger-open{font-size:15px;margin-left:6px;gap:4px;padding:0 9px}
   #ledger-open svg{width:17px}
   .transport button{width:30px}
   #play{width:36px;height:36px;margin-right:1px}
@@ -65,7 +71,7 @@ figcaption{bottom:calc(var(--foot) + 53px);min-height:38px;gap:22px;justify-cont
 }
 @media(max-width:360px){
   #replay svg,#follow-toggle:before{display:none}
-  #ledger-open{font-size:14px;margin-left:3px}
+  #ledger-open{font-size:14px;margin-left:3px;padding:0 7px}
 }
 @media(max-height:500px) and (orientation:landscape){
   .mint{--top:0px;--foot:max(2px,env(safe-area-inset-bottom))}
@@ -93,6 +99,7 @@ figcaption{bottom:calc(var(--foot) + 53px);min-height:38px;gap:22px;justify-cont
 @media(max-width:680px) and (orientation:portrait){
   #labels button span{display:inline;font-size:clamp(9px,2.45vw,11px);margin-right:5px}
   #labels button small{width:31vw;font-size:clamp(11px,3.25vw,14px)}
+  #labels button:last-child small{width:37vw;letter-spacing:-.02em}
 }
 @media(max-height:500px) and (orientation:landscape){
   #labels button small{font-size:clamp(10px,1.55vw,12px);margin-top:2px}
@@ -120,11 +127,15 @@ figcaption{bottom:calc(var(--foot) + 53px);min-height:38px;gap:22px;justify-cont
   #follow-picker{max-width:calc(100% - 226px)}
   .transport button{width:34px}
   #rate{min-width:39px}
-  #ledger-open{min-height:42px}
+  #ledger-open{min-height:42px;padding:0 7px;margin-left:2px}
+  #ledger-open svg{display:none}
 }
 @media(max-width:360px){
   #follow-picker{max-width:calc(100% - 188px)}
-  .transport button{width:30px}
+  .transport{left:12px;right:12px;gap:1px}
+  .transport button{width:29px}
+  #rate{min-width:30px}
+  #ledger-open{padding-inline:6px}
   .scrub{margin:0 7px}
 }
 
@@ -153,6 +164,32 @@ body[data-mode=line]:not(.guiding) #drawing{
 #pan[aria-pressed=true]:after,#loop[aria-pressed=true]:after{content:'';position:absolute;bottom:3px;width:4px;height:4px;border-radius:100%;background:var(--accent)}
 #loop[aria-pressed=true]:after{left:7px;bottom:5px}
 body.panning #drawing{cursor:move}
+
+/* The sample has a question in the margin. It leaves with the station
+   labels when the reader gets closer or takes control of the camera. */
+#coin-question{
+  position:absolute;left:50%;top:var(--top);transform:translateX(-50%);z-index:1;
+  display:grid;justify-items:center;align-content:center;gap:2px;min-height:44px;
+  white-space:nowrap;font:clamp(17px,2.32dvh,26px)/1.12 var(--book);
+  letter-spacing:-.024em;touch-action:none;user-select:none;-webkit-user-select:none
+}
+#coin-question i{display:flex;align-items:center;gap:.36em;font-size:1.31em;letter-spacing:-.038em;color:var(--accent)}
+#coin-question .query-plus{font-size:.64em;min-width:14px;min-height:14px}
+#coin-question:is(:hover,:focus-visible) i{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
+body:not([data-mode=line]) #coin-question,#coin-question:has(+ #labels[hidden]){display:none}
+@media(prefers-reduced-motion:no-preference){
+  #coin-question{animation:label-in .34s .12s both}
+}
+@media(max-width:940px),(max-height:600px){
+  #coin-question{font-size:clamp(13px,min(2.35vw,3.05dvh),17px)}
+}
+@media(max-width:680px) and (orientation:portrait){
+  #coin-question{top:calc(var(--top) + 46px);font-size:clamp(14px,4.16vw,18px)}
+}
+@media(max-width:550px) and (orientation:landscape){
+  #coin-question{font-size:clamp(10px,2.22vw,13px)}
+  #coin-question .query-plus{display:none}
+}
 #jump-work{position:absolute;bottom:calc(var(--foot) + 98px);left:50%;transform:translateX(-50%);min-height:38px;padding:3px 14px;color:var(--accent);font:italic 16px var(--book);background:var(--bg);white-space:nowrap;z-index:1}
 body:has(dialog[open]) #jump-work,.guiding #jump-work,body:not([data-mode=line]) #jump-work{visibility:hidden}
 #loop:focus-visible,#pan:focus-visible,#jump-work:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}

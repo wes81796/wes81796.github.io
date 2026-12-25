@@ -14,6 +14,11 @@ function validatePrompt(){
   field.setAttribute('aria-invalid',String(over))
   return count>0&&!over
 }
+// Ask the question only when the actual tokenizer produced this split.
+function isThreeCoinExample(run){
+  return run.text==='tiny tiny' && run.groups.length===2 && run.groups[1].merges.length>0 && run.tokens.length===3 &&
+    run.tokens[0].word==='t' && run.tokens[1].word==='iny' && run.tokens[2].word==='␣tiny'
+}
 function printRun(run,inspect,showStage,follow){
   const $=id=>document.getElementById(id)
   const element=(parent,tag,name,text)=>{
@@ -34,6 +39,9 @@ function printRun(run,inspect,showStage,follow){
   }
   const quantity=(n,noun)=>n+' '+noun+(n===1?'':'s')
   const {groups,tokens,glyph}=run
+  const example=isThreeCoinExample(run)
+  $('coin-question').hidden=$('coin-answer').hidden=$('answer-title').hidden=!example
+  $('token-definition').hidden=$('definition-title').hidden=example
   const byteCount=groups.reduce((n,g)=>n+(g.special?0:g.bytes.length),0)
   $('totals').textContent=[quantity(groups.length,'group'),quantity(byteCount,'byte'),quantity(tokens.length,'token')].join(' · ')
   $('total').textContent=String(tokens.length).padStart(2,'0')
