@@ -76,6 +76,7 @@ button.space{display:block;width:100%;padding:0;border:0;position:relative}
 .space:hover #hint,.space:focus-visible #hint{text-decoration:underline;text-underline-offset:3px}
 nav .brand{font-size:21px;gap:9px}
 .front .intro p+p{max-width:26em}
+.front .intro p a{white-space:nowrap;text-decoration:underline 1px var(--accent);text-underline-offset:.18em}
 .front .index .preview{
  display:grid;grid-template-columns:29% 1fr 32px;gap:1%;align-items:baseline;
  padding:22px 0;text-decoration:none;border-top:1px solid var(--rule)
