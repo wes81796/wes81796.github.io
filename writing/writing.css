@@ -1,11 +1,14 @@
 .writing{--ink:#303d4a;--bg:#f6f4ec;line-height:1.55}
+/* The return trip keeps its original canvas size. Crop its far edge on
+   rotation without stretching Lemni or widening the page. */
+.writing>#lemni-traveler{max-width:100%!important;object-fit:cover;object-position:top left}
 nav,footer{font-family:'Helvetica Neue',Arial,sans-serif}
 header,.spread{display:grid;grid-template-columns:1.4fr 1fr;gap:8%}
 header{padding:clamp(40px,7vw,86px) 0;align-items:center}
 header h1{margin:0;font-weight:400;font-size:clamp(72px,9vw,120px)}
 .definition{font-size:clamp(18px,1.7vw,24px)}
 .definition span{margin-right:10px;font-size:.85em}
-.definition i,h3 i,a:hover,summary,article>a{color:var(--mark)}
+.definition i,h3 i,a:hover,article>a{color:var(--mark)}
 h2,small{font:12px Menlo,monospace;letter-spacing:.1em;text-transform:uppercase}
 h2{border-top:1px solid currentColor;border-bottom:1px solid var(--rule);padding:16px 0}
 .writing small{margin:0;color:var(--mark);letter-spacing:.04em}
@@ -17,10 +20,6 @@ h3 a:hover{text-decoration:underline;text-decoration-thickness:1px}
 article p,aside p{margin-bottom:18px}
 article p{font-size:clamp(19px,1.7vw,23px)}
 aside h3{margin-top:30px}
-summary{cursor:pointer}
-details{border-top:1px solid var(--rule);padding-top:16px}
-ul{list-style:none;margin:10px 0;padding:0}
-li{padding:5px 0}
 @media(max-width:760px){header,.spread{display:block}.definition{margin-top:16px}article{padding-bottom:40px}}
 .essays article+article{border-top:1px solid var(--rule)}
 
@@ -29,11 +28,37 @@ li{padding:5px 0}
 .essays h3{margin:0 0 14px}
 .essays article p{margin-bottom:0}
 .essays article+article h3{margin-top:12px}
-.writing .spread aside p{font-size:clamp(20px,1.75vw,24px);line-height:1.44;letter-spacing:-.018em}
-.spread details li a{font-family:var(--book);font-size:18px;color:var(--ink);text-decoration-color:var(--rule)}
-.spread details li a:is(:hover,:focus-visible){color:var(--accent);text-decoration-color:currentColor}
-.spread details li{padding:4px 0}
-.spread details ul{margin-top:14px}
+.writing .spread aside>p{font-size:clamp(20px,1.75vw,24px);line-height:1.44;letter-spacing:-.018em}
+
+/* The four senses keep their numbering from Who was driving? */
+.ideas{--margin:1.75rem;border-top:1px solid var(--rule)}
+.ideas h4{margin:16px 0 7px;font:italic 19px/1.4 var(--book);color:var(--accent)}
+.ideas details{scroll-margin-block:16px}
+.ideas details+details{border-top:1px solid var(--rule)}
+.ideas summary{
+ display:flex;align-items:baseline;min-height:46px;padding:10px 0;
+ font:clamp(20px,1.6vw,23px)/1.3 var(--book);letter-spacing:-.025em;
+ cursor:pointer;list-style:none
+}
+.ideas summary::-webkit-details-marker{display:none}
+.ideas summary i{flex:none;width:var(--margin);font-size:17px;color:var(--accent);letter-spacing:0}
+.ideas summary::after{
+ content:"";width:14px;height:14px;margin:0 5px 0 auto;align-self:center;
+ color:var(--accent);background:linear-gradient(currentColor 0 0) center/100% 1.5px no-repeat,
+ linear-gradient(currentColor 0 0) center/1.5px 100% no-repeat
+}
+.ideas [open] summary::after{background-size:100% 1.5px,1.5px 0}
+.ideas [open] summary,.ideas summary:focus-visible{color:var(--accent)}
+@media(hover:hover){.ideas summary:hover{color:var(--accent)}}
+.ideas .entry{margin-left:var(--margin);padding:0 0 6px}
+.edition .spread aside .entry p{font:18px/1.48 var(--book);letter-spacing:0;margin:0}
+.entry a{display:inline-block;padding:10px 0;min-height:44px;color:var(--accent);font:16px/1.5 var(--book);text-decoration:none}
+.entry a:is(:hover,:focus-visible){text-decoration:underline;text-decoration-thickness:1px}
+.entry a span{margin-left:.3em}
+@media(prefers-reduced-motion:no-preference){
+ .ideas [open] .entry{animation:open-entry .2s ease-out}
+ @keyframes open-entry{from{opacity:0;transform:translateY(-3px)}}
+}
 @media(max-width:760px){
  .essays article{padding:24px 0 27px}
  .essays h3{margin-bottom:11px}

@@ -203,7 +203,7 @@
    if(!el)return false
    const b=el.getBoundingClientRect()
    if(!b.width || b.top>=innerHeight || b.bottom<=0)return false
-   if(el.matches('details,article>a')){
+   if(el.matches('.ideas,article>a')){
     animate(el,[{opacity:0},{opacity:1}],at,time,'ease-out')
    }else{
     const lines=linesOf(el,ink||el.matches('small,h3'))
@@ -236,8 +236,8 @@
     setType(article.querySelector('p'),at,465)
     setType(article.querySelector(':scope > a'),at+425,125)
    })
-   book.querySelectorAll('p').forEach((p,i)=>setType(p,script.bookCopy+i*185,220))
-   setType(book.querySelector('details'),duration-145,120)
+   setType(book.querySelector(':scope > p'),script.bookCopy,220)
+   setType(book.querySelector('.ideas'),duration-145,120)
   }
 
   function printEssay(){
@@ -334,6 +334,26 @@
   }
  }
  window.printWriting.duration=duration
+
+ // Keep open definitions with this history entry, so a trip into the essay
+ // and back preserves the reader's place without affecting a fresh visit.
+ const ideas=[...document.querySelectorAll('#book .ideas details')]
+ const passage=idea=>idea.querySelector('a').hash
+ for(const idea of ideas){
+  if(history.state?.bookIdeas?.includes(passage(idea)))idea.open=true
+  idea.addEventListener('toggle',()=>{
+   const bookIdeas=ideas.filter(item=>item.open).map(passage)
+   try{history.replaceState({...history.state,bookIdeas},'')}catch{}
+  })
+  idea.querySelector('summary').addEventListener('click',()=>{
+   requestAnimationFrame(()=>{
+    if(!idea.open||idea.getBoundingClientRect().bottom<=innerHeight)return
+    const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+    idea.scrollIntoView({block:'nearest',behavior:quiet?'instant':'smooth'})
+   })
+  })
+ }
+
  function markPassage(target){
   if(!target?.matches('.prose [id]'))return
   // A passage link may land many screens into the essay. Run the nib
