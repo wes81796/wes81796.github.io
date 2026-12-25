@@ -27,11 +27,11 @@ svg{font-size:13px;fill:currentColor;overflow:visible}
 figcaption{margin-top:12px;color:#495968}
 em{font:italic 16px Georgia,serif;margin-right:8px}
 output{display:block;margin:6px 0 0}
-.pair button{width:100%;text-align:left;position:relative;padding:12px 14px 32px;line-height:1.5}
+.pair button{width:100%;text-align:left;position:relative;padding:12px 14px 9px;line-height:1.5;text-wrap:pretty}
 .pair small{margin-bottom:5px}
 .pair span{border-bottom:1px solid var(--rust)}
 .pair i{font:21px 'Bradley Hand',cursive;color:var(--rust);fill:var(--rust)}
-.pair i{position:absolute;bottom:4px;right:20px;transform:rotate(-4deg);opacity:0;transition:.3s}
+.pair i{display:block;width:fit-content;margin:8px 6px 0 auto;transform:rotate(-4deg);opacity:0;transition:opacity .3s}
 .pair :is(button:hover,button:focus-visible,.marked) i{opacity:1}
 .pair :is(button:hover,button:focus-visible,.marked) span{background:color-mix(in srgb,var(--accent) 15%,transparent)}
 .route:hover path{animation:trace 3s linear infinite}
